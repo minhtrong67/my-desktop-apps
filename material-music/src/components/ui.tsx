@@ -265,7 +265,7 @@ export function Snackbar() {
 }
 
 export function Logo({ size = 28 }: { size?: number }) {
-  return <img src="/icon.png" width={size} height={size} alt="" draggable={false} className="rounded-lg" />;
+  return <img src="/icon.png" width={size} height={size} alt="" draggable={false} />;
 }
 
 /** Material ripple: spawns an expanding wave from the pointer on any `.ripple` element */

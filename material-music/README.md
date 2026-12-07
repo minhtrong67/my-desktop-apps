@@ -23,7 +23,8 @@ English · [Tiếng Việt](README.vi.md)
 
 Material Music plays the songs stored on your computer. It is **offline-first and focused on local files**: no accounts, no streaming, no tracking. Built with [Tauri](https://tauri.app), React and Rust, it starts quickly and stays light on memory.
 
-- **Material 3 Expressive** interface: shape-morphing buttons, spring motion, tonal surfaces and a scalloped app icon.
+- **Material 3 Expressive** interface: Roboto Flex, shape-morphing buttons, real spring motion, tonal surfaces and a cookie-shaped app icon.
+- **Shape-shifting cover**: the artwork is a squircle when paused and morphs into a cookie while music plays.
 - **Material You colors**: follow your device accent color, pick one of 15 presets, choose a custom color, or let the album art decide.
 - **English and Vietnamese**, or follow the system language.
 
@@ -48,7 +49,7 @@ Material Music plays the songs stored on your computer. It is **offline-first an
 - Safe storage: atomic writes, automatic recovery, daily backups, manual backup and restore.
 
 **Playback**
-- Gapless playback, crossfade, ReplayGain, 10-band equalizer, playback speed and visualizer.
+- Gapless playback, crossfade, ReplayGain, 10-band equalizer, playback speed and an Expressive wave visualizer.
 - Queue with drag to reorder, sleep timer with fade-out, mini player, audio output selection.
 - Synced lyrics from `.lrc` files or embedded tags. Missing lyrics can be looked up on [LRCLIB](https://lrclib.net) when you ask for it.
 - Optional [ListenBrainz](https://listenbrainz.org) scrobbling (off by default).

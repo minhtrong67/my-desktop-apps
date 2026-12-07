@@ -2,6 +2,23 @@
 
 All notable changes to Material Music. The format follows [Keep a Changelog](https://keepachangelog.com/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.7.0] - 2026-12-07
+
+### Added
+- **Shape-shifting cover** (the app's signature): the cover art is a squircle while paused and morphs into a scalloped cookie while music plays, in the player bar and in Now Playing.
+- **Expressive wave visualizer**: three layered wavy ribbons whose swell follows the bass, mids and highs.
+- Statistics rebuilt: listening-time hero, day streak, peak hour, songs per active day, change vs the previous period, activity chart (7 days, 30 days, 12 months), a 24-hour heat strip, a featured most-played song and artist avatars.
+- New tonal app background with soft Expressive shapes.
+
+### Changed
+- The app uses **Roboto Flex** (the Material 3 Expressive typeface), bundled and variable; the font setting is gone.
+- **New app icon**: an 8-lobe cookie shape with a bold note and a wavy line; full icon set regenerated, including installer and uninstaller art.
+- Spring motion now uses real Expressive springs with a slight overshoot for spatial movement.
+- Settings use segmented tiles (large outer corners, small inner ones) and fewer rows.
+
+### Removed
+- Font picker, and the bars and circle visualizers (only the wave remains).
+
 ## [1.6.0] - 2026-12-06
 
 ### Removed

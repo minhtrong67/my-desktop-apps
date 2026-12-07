@@ -3,6 +3,7 @@ import { tr } from '../lib/i18n';
 import { IconButton, Slider } from './ui';
 import { SeekBar, TransportControls } from './PlayerControls';
 import { useCurrent, useStore } from '../lib/store';
+import { SHAPE_COOKIE, SHAPE_SQUIRCLE } from '../lib/shapes';
 
 /** loads the (lazy) full-screen view ahead of time so it opens with no delay */
 const preloadNowPlaying = () => void import('./NowPlaying');
@@ -11,6 +12,7 @@ export function PlayerBar() {
   const t = useCurrent();
   const volume = useStore((s) => s.settings.volume);
   const muted = useStore((s) => s.settings.muted);
+  const playing = useStore((s) => s.isPlaying);
   const liked = useStore((s) => (t ? !!s.liked[t.id] : false));
   const showQueue = useStore((s) => s.showQueue);
   const sleeping = useStore((s) => s.sleepAt !== null || s.sleepEndOfTrack);
@@ -21,7 +23,7 @@ export function PlayerBar() {
     <div data-player-bar className="toolbar-float h-[88px] shrink-0 mx-3 mb-3 rounded-[32px] bg-surface-container-high flex items-center px-4 gap-4">
       <div className="w-[28%] min-w-0 flex items-center gap-3">
         <button data-np-thumb className="shrink-0 group relative" onPointerEnter={preloadNowPlaying} onClick={() => t && st.set({ showNowPlaying: true })} aria-label={tr('openNowPlaying')} disabled={!t}>
-          <Cover track={t} eager className="w-16 h-16 rounded-2xl" iconSize={28} />
+          <Cover track={t} eager className="morph-shape w-16 h-16" style={{ clipPath: playing ? SHAPE_COOKIE : SHAPE_SQUIRCLE }} iconSize={28} />
         </button>
         <div key={t?.id} className="min-w-0 title-in">
           <div className="truncate text-title-sm text-on-surface">{t?.title ?? tr('nothingPlaying')}</div>

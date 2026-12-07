@@ -63,7 +63,6 @@ export interface Settings {
   /** take the theme colour from the device accent colour */
   materialYou: boolean;
   dynamicColor: boolean;
-  fontFamily: string;
   volume: number;
   muted: boolean;
   playbackRate: number;
@@ -88,8 +87,6 @@ export interface Settings {
   audioDevice: string;
   /** Fade the music out over the last seconds of the sleep timer */
   sleepFade: boolean;
-  /** Now Playing visualizer style */
-  visualizer: 'bars' | 'wave' | 'circle';
   /** System-wide hotkeys (Ctrl+Alt+...) */
   globalHotkeys: boolean;
   /** In-app shortcuts the user changed: action id -> key combo */
@@ -106,7 +103,6 @@ export const defaultSettings: Settings = {
   seedColor: '#2196F3',
   materialYou: false,
   dynamicColor: false,
-  fontFamily: 'system',
   volume: 0.8,
   muted: false,
   playbackRate: 1,
@@ -128,7 +124,6 @@ export const defaultSettings: Settings = {
   watchFolders: true,
   audioDevice: '',
   sleepFade: true,
-  visualizer: 'bars',
   globalHotkeys: false,
   keymap: {},
   scrobble: false,

@@ -25,11 +25,3 @@ encoding_rs = "0.8"
 [target.'cfg(windows)'.dependencies]
 window-vibrancy = "0.8"
 winreg = "0.56"
-
-# Smaller binary and faster startup for the installer build
-[profile.release]
-opt-level = 3
-lto = "thin"
-codegen-units = 1
-panic = "abort"
-strip = true

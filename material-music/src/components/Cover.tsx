@@ -6,7 +6,7 @@ import type { Track } from '../lib/types';
 import { Icon } from './ui';
 
 /** Cover art. Loads when it scrolls into view, fades in, and repairs itself if the cached image file is missing. */
-export function Cover({ track, className = '', iconSize = 24, round = false, eager = false }: { track?: Track; className?: string; iconSize?: number; round?: boolean; eager?: boolean }) {
+export function Cover({ track, className = '', iconSize = 24, round = false, eager = false, style }: { style?: React.CSSProperties; track?: Track; className?: string; iconSize?: number; round?: boolean; eager?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(eager);
   const [override, setOverride] = useState<{ id: string; url: string } | null>(null);
@@ -39,7 +39,7 @@ export function Cover({ track, className = '', iconSize = 24, round = false, eag
   };
 
   return (
-    <div ref={ref} className={`relative overflow-hidden bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0 ${round ? 'rounded-full' : ''} ${className}`}>
+    <div ref={ref} style={style} className={`relative overflow-hidden bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0 ${round ? 'rounded-full' : ''} ${className}`}>
       {!(src && !failed) ? (
         <Icon name="music_note" size={iconSize} fill />
       ) : (

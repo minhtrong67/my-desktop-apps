@@ -23,7 +23,8 @@
 
 Material Music phát các bài hát lưu trên máy tính của bạn. Ứng dụng **ưu tiên offline và chỉ dành cho tệp nội bộ**: không tài khoản, không streaming, không theo dõi. Xây dựng bằng [Tauri](https://tauri.app), React và Rust nên khởi động nhanh và dùng ít RAM.
 
-- Giao diện **Material 3 Expressive**: nút đổi hình, chuyển động lò xo, bề mặt tonal và biểu tượng app dạng hoa.
+- Giao diện **Material 3 Expressive**: phông Roboto Flex, nút đổi hình, chuyển động lò xo thật, bề mặt tonal và biểu tượng app dạng cookie.
+- **Ảnh bìa đổi hình**: hình bo vuông khi tạm dừng, biến thành hình cookie khi đang phát nhạc.
 - **Màu Material You**: theo màu nhấn của thiết bị, chọn 1 trong 15 màu có sẵn, màu tùy chỉnh, hoặc theo ảnh bìa.
 - **Tiếng Anh và tiếng Việt**, hoặc theo ngôn ngữ hệ thống.
 
@@ -48,7 +49,7 @@ Material Music phát các bài hát lưu trên máy tính của bạn. Ứng d�
 - Lưu trữ an toàn: ghi nguyên tử, tự khôi phục, sao lưu hằng ngày, sao lưu và khôi phục thủ công.
 
 **Phát nhạc**
-- Phát liền mạch, crossfade, ReplayGain, equalizer 10 băng, đổi tốc độ và visualizer.
+- Phát liền mạch, crossfade, ReplayGain, equalizer 10 băng, đổi tốc độ và visualizer sóng nhạc M3E.
 - Hàng chờ kéo thả, hẹn giờ tắt có giảm dần âm lượng, mini player, chọn thiết bị âm thanh.
 - Lời bài hát đồng bộ từ tệp `.lrc` hoặc thẻ nhúng. Lời còn thiếu có thể tra trên [LRCLIB](https://lrclib.net) khi bạn yêu cầu.
 - Scrobble [ListenBrainz](https://listenbrainz.org) tùy chọn (mặc định tắt).

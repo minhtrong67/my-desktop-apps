@@ -18,7 +18,6 @@ import { AqiSheet, DaySheet } from './components/Sheets';
 import { SettingsDialog } from './components/SettingsDialog';
 import { AboutDialog, ConfirmHost, LocationDialog, ShortcutsDialog } from './components/Dialogs';
 import { EmptyState, ErrorState, Skeletons } from './components/States';
-import { Credit } from './components/Credit';
 import { WavyProgress } from './components/ui/Progress';
 import { MiniBar } from './components/MiniBar';
 
@@ -134,5 +133,5 @@ export default function App() {
 
 function Footer() {
   const t = useT();
-  return <div className="flex flex-wrap items-center justify-center gap-2 pt-2 text-xs text-on-surface-variant"><span>{t('about.data')}</span><span>·</span><Credit /></div>;
+  return <div className="flex flex-wrap items-center justify-center gap-2 pt-2 text-xs text-on-surface-variant"><span>{t('about.data')}</span></div>;
 }

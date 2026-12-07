@@ -6,7 +6,7 @@ import {
   SkipBack, SkipForward, SlidersHorizontal, SlidersVertical, Sparkles, Square, Sun, SunMoon, Trash2, Unlink, Upload, User, Volume1, Volume2,
   VolumeX, X, Languages, Type, Power, Pin, HardDrive, Wrench, ShieldAlert, Headphones, AppWindow, TriangleAlert, Eraser, DatabaseBackup, ArchiveRestore,
   CircleCheck, CircleAlert, LoaderCircle, Compass, Globe, Link2, ExternalLink, WifiOff, CloudOff, CloudDownload, TrendingUp, Gem, EyeOff, Save, Gauge,
-  ChartColumn, MonitorSpeaker, Merge, WandSparkles, Timer, Waves, Activity, RadioTower, RotateCcw, Trophy, CalendarDays, ListFilter, Circle, CopyCheck, Flame,
+  ChartColumn, MonitorSpeaker, Merge, WandSparkles, Timer, Waves, Activity, RadioTower, RotateCcw, Trophy, CalendarDays, ListFilter, Circle, CopyCheck, Flame, TrendingDown, Zap,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -18,6 +18,8 @@ export const ICONS: Record<string, LucideIcon> = {
   home: House,
   cloud_download: CloudDownload,
   trending_up: TrendingUp,
+  trending_down: TrendingDown,
+  bolt: Zap,
   gem: Gem,
   eye_off: EyeOff,
   save: Save,

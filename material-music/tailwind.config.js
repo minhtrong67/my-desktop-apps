@@ -18,8 +18,9 @@ export default {
   theme: {
     extend: {
       colors,
-      fontFamily: { sans: ['system-ui', '-apple-system', '"Segoe UI"', 'sans-serif'] },
+      fontFamily: { sans: ['var(--app-font)', 'system-ui', '-apple-system', '"Segoe UI"', 'sans-serif'] },
       fontSize: {
+        'display-md': ['45px', { lineHeight: '52px', fontWeight: '500' }],
         'display-sm': ['36px', { lineHeight: '44px', fontWeight: '400' }],
         'headline-lg': ['32px', { lineHeight: '40px', fontWeight: '400' }],
         'headline-md': ['28px', { lineHeight: '36px', fontWeight: '400' }],
@@ -31,6 +32,7 @@ export default {
         'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0.25px' }],
         'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.4px' }],
         'label-lg': ['14px', { lineHeight: '20px', fontWeight: '500', letterSpacing: '0.1px' }],
+        'label-sm': ['11px', { lineHeight: '16px', fontWeight: '500', letterSpacing: '0.5px' }],
         'label-md': ['12px', { lineHeight: '16px', fontWeight: '500', letterSpacing: '0.5px' }],
       },
       borderRadius: { 'm3-xl': '28px' },

@@ -23,10 +23,27 @@ describe('computeStats', () => {
     expect(computeStats(listens, byId, 'month', NOW).count).toBe(3);
     expect(computeStats(listens, byId, 'all', NOW).artists.map((x) => x.name)).toEqual(['A1', 'B1']);
   });
-  it('gives seven day buckets, oldest first, ending today', () => {
-    const w = computeStats(listens, byId, 'week', NOW).week;
+  it('gives buckets oldest first, ending today (7 days, 30 days, 12 months)', () => {
+    const w = computeStats(listens, byId, 'week', NOW).series;
     expect(w).toHaveLength(7);
-    expect(w[6].n).toBe(2); // today: 'a' and the missing song
+    expect(w[6].n).toBe(1); // today: 'a' (the song that no longer exists is ignored)
     expect(w[5].n).toBe(1); // yesterday
+    expect(computeStats(listens, byId, 'month', NOW).series).toHaveLength(30);
+    const all = computeStats(listens, byId, 'all', NOW).series;
+    expect(all).toHaveLength(12);
+    expect(all[11].n).toBe(3); // this month
+  });
+  it('computes streak, peak hour, unique songs and the change against the previous period', () => {
+    const s = computeStats(listens, byId, 'week', NOW);
+    expect(s.streak).toBe(2); // today + yesterday
+    expect(s.peakHour).toBe(14); // NOW - 1000 ms is 14:59:59
+    expect(s.unique).toBe(1);
+    expect(s.perDay).toBe(1);
+    expect(s.delta).toBe(100); // 2 listens now, 1 in the 7 days before
+    expect(computeStats(listens, byId, 'all', NOW).delta).toBeNull();
+  });
+  it('is empty-safe', () => {
+    const s = computeStats([], {}, 'week', NOW);
+    expect(s).toMatchObject({ count: 0, streak: 0, peakHour: null, perDay: 0, delta: null });
   });
 });

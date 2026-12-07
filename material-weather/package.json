@@ -17,7 +17,7 @@
   },
   "dependencies": {
     "@material/material-color-utilities": "^0.3.0",
-    "@tauri-apps/api": "^2.0.0",
+    "@tauri-apps/api": "~2.12.0",
     "@tauri-apps/plugin-notification": "~2.5.0",
     "@tauri-apps/plugin-opener": "^2.0.0",
     "lucide-react": "^0.460.0",

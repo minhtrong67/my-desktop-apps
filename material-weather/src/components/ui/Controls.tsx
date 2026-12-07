@@ -7,7 +7,7 @@ export function Switch({ checked, onChange, label }: { checked: boolean; onChang
   return (
     <button type="button" role="switch" aria-checked={checked} aria-label={label} onClick={() => onChange(!checked)} className="group relative shrink-0 rounded-full">
       <span className={cn('block h-8 w-[52px] rounded-full border-2 transition-colors duration-300', checked ? 'border-primary bg-primary' : 'border-outline bg-sc-highest')}>
-        <span className={cn('absolute top-1/2 grid -translate-y-1/2 place-items-center rounded-full transition-all duration-300 ease-spring group-active:w-7', checked ? 'left-[26px] size-6 bg-on-primary text-primary group-active:left-[22px]' : 'left-[6px] size-5 bg-outline text-sc-highest')}>
+        <span className={cn('absolute left-[6px] top-1/2 grid -translate-y-1/2 place-items-center rounded-full transition-[transform,width,height,background-color,color] duration-300 ease-spring will-change-transform group-active:w-7', checked ? 'size-6 translate-x-[20px] bg-on-primary text-primary group-active:translate-x-[16px]' : 'size-5 bg-outline text-sc-highest')}>
           {checked ? <Check size={14} strokeWidth={3} /> : <X size={12} strokeWidth={3} />}
         </span>
       </span>
@@ -38,7 +38,7 @@ export function Segmented<T extends string>({ value, options, onChange, label }:
               !on && (i === 0 ? 'rounded-l-full rounded-r-md' : i === n - 1 ? 'rounded-l-md rounded-r-full' : 'rounded-md'),
             )}
           >
-            <Check size={16} strokeWidth={2.6} className={cn('transition-all duration-300', on ? 'mr-1.5 w-4 opacity-100' : 'mr-0 w-0 opacity-0')} />
+            <Check size={16} strokeWidth={2.6} className={cn('transition-[width,margin,opacity] duration-300 ease-spring', on ? 'mr-1.5 w-4 opacity-100' : 'mr-0 w-0 opacity-0')} />
             {o.label}
           </button>
         );

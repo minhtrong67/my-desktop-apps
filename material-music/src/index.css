@@ -21,20 +21,20 @@
 }
 @supports (transition-timing-function: linear(0, 1)) {
   :root {
-  --spring-spatial-fast: linear(0, 0.0156, 0.056, 0.1128, 0.1796, 0.2516, 0.3252, 0.3978, 0.4675, 0.533, 0.5936, 0.6489, 0.6988, 0.7434, 0.7828, 0.8174, 0.8475, 0.8736, 0.8959, 0.9149, 0.931, 0.9446, 0.9559, 0.9653, 0.973, 0.9793, 0.9845, 0.9886, 0.9919, 0.9944, 0.9965, 0.998, 0.9992, 1, 1.0006, 1.001, 1.0013, 1.0015, 1.0015, 1.0015, 1);
-  --spring-spatial-fast-dur: 200ms;
-  --spring-spatial: linear(0, 0.0156, 0.0557, 0.1122, 0.1788, 0.2505, 0.3239, 0.3963, 0.4658, 0.5313, 0.5919, 0.6472, 0.6972, 0.7418, 0.7813, 0.816, 0.8462, 0.8723, 0.8948, 0.9139, 0.9301, 0.9438, 0.9552, 0.9647, 0.9725, 0.9789, 0.9841, 0.9883, 0.9916, 0.9942, 0.9963, 0.9979, 0.9991, 0.9999, 1.0006, 1.001, 1.0013, 1.0014, 1.0015, 1.0015, 1);
-  --spring-spatial-dur: 282ms;
-  --spring-spatial-slow: linear(0, 0.0155, 0.0555, 0.1119, 0.1783, 0.2499, 0.3231, 0.3954, 0.4649, 0.5303, 0.5908, 0.6462, 0.6961, 0.7408, 0.7804, 0.8151, 0.8454, 0.8716, 0.8941, 0.9133, 0.9296, 0.9433, 0.9548, 0.9643, 0.9722, 0.9786, 0.9839, 0.9881, 0.9915, 0.9941, 0.9962, 0.9978, 0.999, 0.9999, 1.0005, 1.001, 1.0013, 1.0014, 1.0015, 1.0015, 1);
-  --spring-spatial-slow-dur: 430ms;
-  --spring-effects-fast: linear(0, 0.0218, 0.0754, 0.1472, 0.2275, 0.3101, 0.3908, 0.467, 0.5372, 0.6007, 0.6575, 0.7075, 0.7513, 0.7894, 0.8222, 0.8503, 0.8743, 0.8947, 0.912, 0.9266, 0.9389, 0.9492, 0.9579, 0.9651, 0.9711, 0.9761, 0.9803, 0.9837, 0.9866, 0.989, 0.9909, 0.9925, 0.9939, 0.995, 0.9959, 0.9966, 0.9972, 0.9977, 0.9982, 0.9985, 1);
-  --spring-effects-fast-dur: 146ms;
-  --spring-effects: linear(0, 0.0213, 0.0737, 0.1441, 0.2231, 0.3046, 0.3845, 0.4601, 0.53, 0.5935, 0.6503, 0.7006, 0.7447, 0.7832, 0.8164, 0.845, 0.8695, 0.8904, 0.9081, 0.9231, 0.9358, 0.9465, 0.9555, 0.963, 0.9693, 0.9745, 0.9789, 0.9826, 0.9856, 0.9881, 0.9902, 0.9919, 0.9933, 0.9945, 0.9955, 0.9963, 0.997, 0.9975, 0.998, 0.9983, 1);
-  --spring-effects-dur: 222ms;
-  --spring-effects-slow: linear(0, 0.0213, 0.0737, 0.1441, 0.2232, 0.3047, 0.3845, 0.4602, 0.5301, 0.5935, 0.6504, 0.7007, 0.7448, 0.7832, 0.8165, 0.8451, 0.8696, 0.8904, 0.9082, 0.9232, 0.9359, 0.9465, 0.9555, 0.963, 0.9693, 0.9746, 0.9789, 0.9826, 0.9856, 0.9881, 0.9902, 0.9919, 0.9933, 0.9945, 0.9955, 0.9963, 0.997, 0.9975, 0.998, 0.9983, 1);
-  --spring-effects-slow-dur: 314ms;
-  --spring-bouncy: linear(0, 0.0415, 0.1467, 0.2889, 0.4465, 0.6026, 0.7455, 0.8676, 0.9652, 1.0378, 1.0866, 1.1147, 1.1257, 1.1237, 1.1126, 1.0957, 1.0762, 1.0562, 1.0375, 1.0212, 1.0079, 0.9977, 0.9907, 0.9864, 0.9843, 0.9841, 0.9852, 0.9872, 0.9896, 0.9921, 0.9946, 0.9967, 0.9985, 0.9999, 1.0009, 1.0016, 1.0019, 1.002, 1.0019, 1.0017, 1);
-  --spring-bouncy-dur: 536ms;
+  --spring-spatial-fast: linear(0, 0.0069, 0.0256, 0.0535, 0.0885, 0.1287, 0.1726, 0.2188, 0.2663, 0.3142, 0.3618, 0.4085, 0.4538, 0.4975, 0.5393, 0.5789, 0.6164, 0.6516, 0.6844, 0.715, 0.7434, 0.7696, 0.7937, 0.8158, 0.836, 0.8544, 0.8711, 0.8863, 0.8999, 0.9122, 0.9233, 0.9332, 0.942, 0.9499, 0.9569, 0.9631, 0.9685, 0.9733, 0.9776, 0.9812, 0.9845, 0.9872, 0.9896, 0.9917, 0.9935, 0.995, 0.9963, 0.9973, 1);
+  --spring-spatial-fast-dur: 156ms;
+  --spring-spatial: linear(0, 0.0129, 0.047, 0.0961, 0.1552, 0.2205, 0.2887, 0.3575, 0.4249, 0.4898, 0.5511, 0.6081, 0.6606, 0.7084, 0.7515, 0.79, 0.824, 0.854, 0.88, 0.9025, 0.9219, 0.9383, 0.9521, 0.9637, 0.9733, 0.9812, 0.9875, 0.9926, 0.9966, 0.9997, 1.002, 1.0037, 1.0049, 1.0057, 1.0061, 1.0063, 1.0063, 1.0061, 1.0058, 1.0055, 1.0051, 1.0046, 1.0042, 1.0038, 1.0034, 1.003, 1.0026, 1.0022, 1);
+  --spring-spatial-dur: 306ms;
+  --spring-spatial-slow: linear(0, 0.0129, 0.0467, 0.0956, 0.1545, 0.2195, 0.2874, 0.356, 0.4233, 0.488, 0.5492, 0.6063, 0.6588, 0.7066, 0.7498, 0.7883, 0.8225, 0.8525, 0.8787, 0.9013, 0.9208, 0.9373, 0.9513, 0.963, 0.9727, 0.9806, 0.9871, 0.9922, 0.9963, 0.9995, 1.0018, 1.0036, 1.0048, 1.0056, 1.0061, 1.0063, 1.0063, 1.0061, 1.0058, 1.0055, 1.0051, 1.0047, 1.0042, 1.0038, 1.0034, 1.003, 1.0026, 1.0023, 1);
+  --spring-spatial-slow-dur: 466ms;
+  --spring-effects-fast: linear(0, 0.014, 0.0498, 0.1, 0.1589, 0.2224, 0.2875, 0.352, 0.4143, 0.4735, 0.5289, 0.5802, 0.6272, 0.6701, 0.7088, 0.7437, 0.7749, 0.8028, 0.8275, 0.8494, 0.8687, 0.8858, 0.9007, 0.9138, 0.9253, 0.9353, 0.9441, 0.9517, 0.9583, 0.964, 0.969, 0.9733, 0.977, 0.9802, 0.983, 0.9854, 0.9875, 0.9893, 0.9908, 0.9921, 0.9933, 0.9942, 0.9951, 0.9958, 0.9964, 0.9969, 0.9974, 0.9977, 1);
+  --spring-effects-fast-dur: 138ms;
+  --spring-effects: linear(0, 0.0139, 0.0495, 0.0994, 0.1581, 0.2214, 0.2863, 0.3506, 0.4128, 0.4718, 0.5272, 0.5784, 0.6255, 0.6684, 0.7072, 0.7421, 0.7734, 0.8013, 0.8262, 0.8482, 0.8676, 0.8847, 0.8998, 0.913, 0.9245, 0.9346, 0.9434, 0.9511, 0.9577, 0.9635, 0.9686, 0.9729, 0.9767, 0.9799, 0.9827, 0.9852, 0.9873, 0.9891, 0.9906, 0.992, 0.9931, 0.9941, 0.995, 0.9957, 0.9963, 0.9968, 0.9973, 0.9977, 1);
+  --spring-effects-dur: 212ms;
+  --spring-effects-slow: linear(0, 0.0139, 0.0496, 0.0995, 0.1583, 0.2216, 0.2865, 0.3509, 0.4131, 0.4722, 0.5275, 0.5788, 0.6258, 0.6687, 0.7075, 0.7424, 0.7737, 0.8016, 0.8264, 0.8484, 0.8678, 0.8849, 0.8999, 0.9131, 0.9247, 0.9347, 0.9435, 0.9512, 0.9578, 0.9636, 0.9686, 0.973, 0.9767, 0.98, 0.9828, 0.9852, 0.9873, 0.9891, 0.9907, 0.992, 0.9931, 0.9941, 0.995, 0.9957, 0.9963, 0.9969, 0.9973, 0.9977, 1);
+  --spring-effects-slow-dur: 300ms;
+  --spring-bouncy: linear(0, 0.0189, 0.0699, 0.1447, 0.2358, 0.3366, 0.4416, 0.546, 0.6461, 0.7393, 0.8233, 0.8971, 0.9599, 1.0117, 1.0527, 1.0836, 1.1053, 1.1188, 1.1253, 1.1259, 1.1218, 1.1141, 1.1038, 1.0917, 1.0787, 1.0654, 1.0523, 1.04, 1.0286, 1.0185, 1.0097, 1.0023, 0.9963, 0.9917, 0.9882, 0.9859, 0.9846, 0.9841, 0.9842, 0.9849, 0.9861, 0.9875, 0.9891, 0.9907, 0.9924, 0.994, 0.9955, 0.9969, 1);
+  --spring-bouncy-dur: 410ms;
   }
 }
 
@@ -72,7 +72,7 @@
   --md-inverse-surface: 46 49 53;
   --md-inverse-on-surface: 239 240 247;
   --md-inverse-primary: 160 202 253;
-  --app-font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --app-font: 'Roboto Flex Variable', 'Roboto Flex', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 
 html, body, #root { height: 100%; }
@@ -181,20 +181,32 @@ button { -webkit-tap-highlight-color: transparent; }
 }
 @keyframes ripple { to { transform: scale(1); opacity: 0; } }
 
-/* Playing cover: soft breathing glow in the theme colour */
-@keyframes breathe {
-  0%, 100% { box-shadow: 0 10px 40px -8px rgb(var(--md-primary) / 0.35); transform: scale(1); }
-  50% { box-shadow: 0 18px 70px -4px rgb(var(--md-primary) / 0.65); transform: scale(1.025); }
-}
-.breathe { animation: breathe 3.2s ease-in-out infinite; }
+/* Signature: the cover is a squircle while paused and morphs into a scalloped cookie while playing */
+.morph-shape { transition: clip-path var(--spring-bouncy-dur) var(--spring-bouncy), transform var(--spring-spatial-slow-dur) var(--spring-spatial-slow); will-change: clip-path; }
+@keyframes breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.025); } }
+.breathe { animation: breathe 3.6s ease-in-out infinite; }
 
-/* Aurora blobs behind Now Playing */
-@keyframes aurora {
-  0% { transform: translate3d(-8%, -6%, 0) scale(1); }
-  50% { transform: translate3d(10%, 8%, 0) scale(1.25); }
-  100% { transform: translate3d(-4%, 12%, 0) scale(1.05); }
+/* Now Playing backdrop: two big Expressive shapes drifting slowly, tinted by the song colour */
+@keyframes np-drift {
+  from { transform: translate3d(-3%, -2%, 0) rotate(0deg) scale(1); }
+  to { transform: translate3d(5%, 6%, 0) rotate(28deg) scale(1.1); }
 }
-.aurora { position: absolute; border-radius: 50%; filter: blur(80px); opacity: 0.35; pointer-events: none; animation: aurora 14s ease-in-out infinite alternate; }
+.np-shape { position: absolute; opacity: 0.16; pointer-events: none; animation: np-drift 24s ease-in-out infinite alternate; }
+
+/* App background: soft tonal washes + two faint static shapes, no blur or filter (cheap to paint) */
+.app-bg {
+  background:
+    radial-gradient(60vmax 60vmax at 0% 0%, rgb(var(--md-primary-container) / 0.55), transparent 60%),
+    radial-gradient(50vmax 50vmax at 100% 100%, rgb(var(--md-tertiary-container) / 0.45), transparent 60%),
+    rgb(var(--md-surface));
+}
+.dark .app-bg {
+  background:
+    radial-gradient(60vmax 60vmax at 0% 0%, rgb(var(--md-primary-container) / 0.38), transparent 60%),
+    radial-gradient(50vmax 50vmax at 100% 100%, rgb(var(--md-tertiary-container) / 0.3), transparent 60%),
+    rgb(var(--md-surface));
+}
+.bg-shape { position: absolute; pointer-events: none; opacity: 0.07; }
 
 /* Splash logo: pulsing ring */
 @keyframes ring { 0% { transform: scale(0.85); opacity: 0.7; } 100% { transform: scale(1.7); opacity: 0; } }

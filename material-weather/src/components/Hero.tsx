@@ -72,7 +72,7 @@ export function Hero() {
           <h1 className="text-[1.65rem] font-semibold leading-tight">{m.place.name}</h1>
           <Tooltip label={t(isHome ? 'home.unset' : 'home.set')}>
             <button aria-label={t(isHome ? 'home.unset' : 'home.set')} onClick={() => toggleHome(m.place.id)} className="ripple grid size-8 place-items-center rounded-full transition-transform active:scale-90">
-              <Star size={19} className={cn('transition-all duration-300', isHome && 'scale-110 fill-yellow-300 text-yellow-300')} />
+              <Star size={19} className={cn('transition-[transform,fill,color] duration-300 ease-spring', isHome && 'scale-110 fill-yellow-300 text-yellow-300')} />
             </button>
           </Tooltip>
         </div>

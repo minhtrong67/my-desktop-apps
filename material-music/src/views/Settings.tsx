@@ -3,7 +3,7 @@ import { getActiveLang, tr } from '../lib/i18n';
 import { Button, Chip, Icon, Logo, Segmented, Select, Switch } from '../components/ui';
 import { engine } from '../lib/audio';
 import { getBackupDir, openFolder, scrobbleValidate } from '../lib/tauri';
-import { FONT_OPTIONS, MATERIAL_COLORS, useSystemAccent } from '../lib/theme';
+import { MATERIAL_COLORS, useSystemAccent } from '../lib/theme';
 import { useDerived, useStore } from '../lib/store';
 import { fmtSize } from '../lib/utils';
 
@@ -11,12 +11,13 @@ import { fmtSize } from '../lib/utils';
 
 function Section({ id, title, icon, children }: { id: string; title: string; icon: string; children: ReactNode }) {
   return (
-    <section id={`set-${id}`} className="mb-5 scroll-mt-20">
-      <h2 className="flex items-center gap-2.5 px-2 mb-2 text-title-md text-primary">
-        <Icon name={icon} size={20} />
+    <section id={`set-${id}`} className="mb-7 scroll-mt-20">
+      <h2 className="flex items-center gap-2.5 px-3 mb-2.5 text-title-sm uppercase tracking-wider text-primary">
+        <Icon name={icon} size={18} />
         {title}
       </h2>
-      <div className="rounded-3xl bg-surface-container overflow-hidden divide-y divide-outline-variant/50">{children}</div>
+      {/* Expressive "segmented list": every row is its own tile, only the outer corners are large */}
+      <div className="flex flex-col gap-[3px] [&>*]:bg-surface-container [&>*]:rounded-[10px] [&>*:first-child]:rounded-t-[28px] [&>*:last-child]:rounded-b-[28px]">{children}</div>
     </section>
   );
 }
@@ -24,7 +25,7 @@ function Section({ id, title, icon, children }: { id: string; title: string; ico
 /** A settings row: title + description on the left, control on the right (wraps below on narrow windows) */
 function Row({ title, desc, children, tone }: { title: string; desc?: string; children?: ReactNode; tone?: 'danger' }) {
   return (
-    <div className={`flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4 min-h-[68px] ${tone === 'danger' ? 'bg-error-container/30' : ''}`}>
+    <div className={`flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4 min-h-[68px] `}>
       <div className="flex-1 min-w-[220px]">
         <div className={`text-body-lg ${tone === 'danger' ? 'text-error' : 'text-on-surface'}`}>{title}</div>
         {desc && <div className="text-body-md text-on-surface-variant mt-0.5">{desc}</div>}
@@ -189,7 +190,6 @@ export function SettingsView() {
   const { all, albums, artists } = useDerived();
   const playlists = useStore((x) => x.playlists);
   const size = all.reduce((a, t) => a + t.size, 0);
-  const font = FONT_OPTIONS.find((f) => f.id === s.fontFamily) ?? FONT_OPTIONS[0];
   const seed = s.seedColor.toUpperCase();
   const isPreset = MATERIAL_COLORS.some((c) => c.hex.toLowerCase() === seed.toLowerCase());
   const vi = getActiveLang() === 'vi';
@@ -261,27 +261,6 @@ export function SettingsView() {
           </BlockRow>
 
           <ToggleRow title={tr('dynamicColor')} desc={tr('dynamicColorDesc')} checked={s.dynamicColor} onChange={(v) => update({ dynamicColor: v })} />
-
-          <BlockRow title={tr('fontFamily')} desc={tr('fontDesc')}>
-            <div className="grid gap-2 grid-cols-[repeat(auto-fill,minmax(150px,1fr))]">
-              {FONT_OPTIONS.map((f) => {
-                const on = f.id === font.id;
-                return (
-                  <button
-                    key={f.id} type="button" aria-pressed={on} onClick={() => update({ fontFamily: f.id })} style={{ fontFamily: f.stack }}
-                    className={`h-11 px-3 rounded-xl border flex items-center justify-between gap-2 text-body-lg transition-all duration-200 ease-emphasized active:scale-[0.97] focus-ring ${on ? 'bg-secondary-container text-on-secondary-container border-transparent' : 'border-outline-variant text-on-surface hover:bg-on-surface/[.08]'}`}
-                  >
-                    <span className="truncate">{f.id === 'system' ? tr('fontSystem') : f.label}</span>
-                    {on && <Icon name="check" size={18} className="animate-pop shrink-0" />}
-                  </button>
-                );
-              })}
-            </div>
-            <div className="mt-3 rounded-2xl bg-surface-container-high px-4 py-3" style={{ fontFamily: font.stack }}>
-              <div className="text-title-lg truncate">{tr('fontPreview')}</div>
-              <div className="text-body-md text-on-surface-variant mt-0.5">Aa Bb Cc 0123456789 — ă â ê ô ơ ư đ</div>
-            </div>
-          </BlockRow>
         </Section>
 
         {/* Playback */}
@@ -319,11 +298,6 @@ export function SettingsView() {
           </div>
           <ToggleRow title={tr('autoScanMusic')} desc={tr('autoScanMusicDesc')} checked={s.autoScanMusic} onChange={(v) => update({ autoScanMusic: v })} />
           <ToggleRow title={tr('watchFolders')} desc={tr('watchFoldersDesc')} checked={s.watchFolders} onChange={(v) => update({ watchFolders: v })} />
-          <BlockRow title={tr('supportedFormats')} desc={tr('supportedFormatsDesc')}>
-            <div className="flex flex-wrap gap-2">
-              {['MP3', 'FLAC', 'WAV', 'OGG', 'Opus', 'M4A', 'AAC'].map((f) => <span key={f} className="px-3 h-8 inline-flex items-center rounded-full bg-secondary-container text-on-secondary-container text-label-lg">{f}</span>)}
-            </div>
-          </BlockRow>
           <Row title={tr('importGroup')} desc={tr('importGroupDesc')}>
             <Button icon="create_new_folder" onClick={st.importFolder}>{tr('addFolder')}</Button>
             <Button icon="audio_file" variant="tonal" onClick={st.importFiles}>{tr('addFiles')}</Button>

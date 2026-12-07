@@ -1,6 +1,6 @@
 [package]
 name = "material-music"
-version = "1.6.0"
+version = "1.7.0"
 description = "Material Music - offline music player (Material 3 Expressive)"
 authors = ["minhtrong67"]
 edition = "2021"

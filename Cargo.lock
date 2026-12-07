@@ -3035,11 +3035,14 @@ dependencies = [
 name = "material-calendar"
 version = "1.0.0"
 dependencies = [
+ "serde",
+ "serde_json",
  "tauri",
  "tauri-build",
  "tauri-plugin-dialog",
  "tauri-plugin-fs",
  "tauri-plugin-notification",
+ "winreg 0.55.0",
 ]
 
 [[package]]
@@ -3055,7 +3058,7 @@ dependencies = [
 
 [[package]]
 name = "material-music"
-version = "1.6.0"
+version = "1.7.0"
 dependencies = [
  "base64 0.22.1",
  "lofty",

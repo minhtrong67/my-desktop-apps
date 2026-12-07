@@ -32,34 +32,6 @@ export const MATERIAL_COLORS: { hex: string; en: string; vi: string }[] = [
   { hex: '#607D8B', en: 'Blue grey', vi: 'Xám xanh' },
 ];
 
-export interface FontOption {
-  id: string;
-  /** shown in the picker (not translated: font names) */
-  label: string;
-  stack: string;
-}
-
-const FALLBACK = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
-
-/** "system" is the default. Roboto / Inter / Open Sans are bundled; the rest are used when installed on the device. */
-export const FONT_OPTIONS: FontOption[] = [
-  { id: 'system', label: '', stack: FALLBACK },
-  { id: 'roboto', label: 'Roboto', stack: `'Roboto Variable', Roboto, ${FALLBACK}` },
-  { id: 'inter', label: 'Inter', stack: `'Inter Variable', Inter, ${FALLBACK}` },
-  { id: 'open-sans', label: 'Open Sans', stack: `'Open Sans Variable', 'Open Sans', ${FALLBACK}` },
-  { id: 'segoe', label: 'Segoe UI', stack: `'Segoe UI', ${FALLBACK}` },
-  { id: 'arial', label: 'Arial', stack: `Arial, Helvetica, ${FALLBACK}` },
-  { id: 'verdana', label: 'Verdana', stack: `Verdana, Geneva, ${FALLBACK}` },
-  { id: 'tahoma', label: 'Tahoma', stack: `Tahoma, ${FALLBACK}` },
-  { id: 'trebuchet', label: 'Trebuchet MS', stack: `'Trebuchet MS', ${FALLBACK}` },
-  { id: 'calibri', label: 'Calibri', stack: `Calibri, Candara, ${FALLBACK}` },
-  { id: 'georgia', label: 'Georgia', stack: `Georgia, 'Times New Roman', serif` },
-  { id: 'times', label: 'Times New Roman', stack: `'Times New Roman', Times, serif` },
-  { id: 'consolas', label: 'Consolas', stack: `Consolas, 'Courier New', monospace` },
-];
-
-export const fontStack = (id: string) => (FONT_OPTIONS.find((f) => f.id === id) ?? FONT_OPTIONS[0]).stack;
-
 const rgb = (argb: number) => `${redFromArgb(argb)} ${greenFromArgb(argb)} ${blueFromArgb(argb)}`;
 
 /**
@@ -123,10 +95,6 @@ export function applyTheme(seedHex: string, mode: ThemeMode) {
   for (const [k, v] of Object.entries(tokens)) root.style.setProperty(`--md-${k}`, v);
   root.classList.toggle('dark', dark);
   root.style.colorScheme = dark ? 'dark' : 'light';
-}
-
-export function applyFont(id: string) {
-  document.documentElement.style.setProperty('--app-font', fontStack(id));
 }
 
 // ---------- Material You: the device accent colour ----------

@@ -23,7 +23,8 @@ const NowPlaying = lazy(() => import('./components/NowPlaying').then((m) => ({ d
 const Dialogs = lazy(() => import('./components/Dialogs').then((m) => ({ default: m.Dialogs })));
 import { useCurrent, useStore } from './lib/store';
 import { engine } from './lib/audio';
-import { applyFont, applyTheme, useSystemAccent } from './lib/theme';
+import { SHAPE_COOKIE, SHAPE_SQUIRCLE } from './lib/shapes';
+import { applyTheme, useSystemAccent } from './lib/theme';
 import { runThemeTransition } from './lib/themeTransition';
 import { seedFromCover } from './lib/cover';
 import { launchArgs, setCloseToTray } from './lib/tauri';
@@ -104,7 +105,7 @@ export default function App() {
       themeApplied.current = true;
     };
     const base = settings.materialYou && accent ? accent : settings.seedColor;
-    try { localStorage.setItem('app-theme', JSON.stringify({ seed: base, mode: settings.themeMode, font: settings.fontFamily })); } catch { /* ignore */ }
+    try { localStorage.setItem('app-theme', JSON.stringify({ seed: base, mode: settings.themeMode })); } catch { /* ignore */ }
     const key = `${base}|${settings.themeMode}`;
     const dynamic = settings.dynamicColor && !!current;
     // with dynamic colour the previous song's colour stays until the new artwork has been read
@@ -116,9 +117,6 @@ export default function App() {
     mq.addEventListener('change', onChange);
     return () => { alive = false; mq.removeEventListener('change', onChange); };
   }, [settings.themeMode, settings.seedColor, settings.materialYou, accent, settings.dynamicColor, current?.id]);
-
-  // Phông chữ
-  useEffect(() => { applyFont(settings.fontFamily); }, [settings.fontFamily]);
 
   // Cửa sổ: luôn trên cùng, thu nhỏ xuống khay
   const retrack = useRef<number | undefined>(undefined);
@@ -285,11 +283,13 @@ export default function App() {
   if (mini) return (<div key={lang} className="h-full"><MiniPlayer /><ContextMenu /><Snackbar /></div>);
 
   return (
-    <div key={lang} className="h-full flex flex-col bg-surface text-on-surface">
+    <div key={lang} className="app-bg relative h-full flex flex-col text-on-surface overflow-hidden">
+      <div className="bg-shape w-[38vw] h-[38vw] bg-primary -right-[10vw] top-[8vh]" style={{ clipPath: SHAPE_COOKIE }} aria-hidden />
+      <div className="bg-shape w-[26vw] h-[26vw] bg-tertiary left-[14vw] -bottom-[8vw]" style={{ clipPath: SHAPE_SQUIRCLE }} aria-hidden />
       <TitleBar />
       <div className="flex-1 min-h-0 flex">
         <NavDrawer />
-        <main className="flex-1 min-w-0 mr-3 rounded-3xl bg-surface-container-low overflow-hidden relative">
+        <main className="flex-1 min-w-0 mr-3 rounded-[28px] bg-surface-container-low/90 overflow-hidden relative">
           <div key={`${viewName}-${hasQuery ? 1 : 0}`} className="h-full view-in"><CurrentView /></div>
         </main>
         {showQueue && <QueuePanel />}

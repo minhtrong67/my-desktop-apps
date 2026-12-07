@@ -11,20 +11,34 @@ import { useCover } from '../lib/cover';
 import { engine } from '../lib/audio';
 import { fetchLyricsOnline, readLyrics, writeTextFile, type OnlineLyrics } from '../lib/tauri';
 import { activeLine, parseLyrics, type Lyrics } from '../lib/lrc';
+import { SHAPE_COOKIE, SHAPE_SQUIRCLE } from '../lib/shapes';
 import { playClose, playOpen, prefersReducedMotion, type MorphTargets } from '../lib/morph';
 
-type VizStyle = 'bars' | 'wave' | 'circle';
+/** Average level (0..1) of a slice of the spectrum */
+const energy = (spec: Uint8Array, from: number, to: number) => {
+  const a = Math.floor(from * spec.length), b = Math.max(a + 1, Math.floor(to * spec.length));
+  let sum = 0;
+  for (let i = a; i < b; i++) sum += spec[i];
+  return sum / (b - a) / 255;
+};
 
-/** Spectrum -> 0..1 level for band i of n (log-ish spread so the bass does not hog the whole width) */
-const band = (spec: Uint8Array, i: number, n: number) => spec[Math.min(spec.length - 1, Math.floor(Math.pow(i / n, 1.4) * spec.length * 0.85))] / 255;
-
-export function Visualizer({ mode }: { mode: VizStyle }) {
+/**
+ * The only effect: Material 3 Expressive "wavy" ribbons. Three thick, round-capped waves (like the wavy progress
+ * indicator) travel at different speeds; the bass, mids and highs set how tall each one swells.
+ */
+export function WaveVisualizer() {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const c = ref.current!;
     const ctx = c.getContext('2d')!;
     let raf = 0;
-    let phase = 0;
+    let t = 0;
+    const amp = [0.1, 0.1, 0.1]; // smoothed amplitudes
+    const layers = [
+      { color: '--md-primary', band: [0, 0.06], len: 1.0, speed: 1.0, width: 9, alpha: 1 },
+      { color: '--md-tertiary', band: [0.06, 0.22], len: 0.62, speed: -1.35, width: 7, alpha: 0.85 },
+      { color: '--md-secondary', band: [0.22, 0.6], len: 0.4, speed: 1.9, width: 5, alpha: 0.7 },
+    ];
     const draw = () => {
       const dpr = window.devicePixelRatio || 1;
       const w = c.clientWidth, h = c.clientHeight;
@@ -32,68 +46,39 @@ export function Visualizer({ mode }: { mode: VizStyle }) {
       if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
-      const rgb = getComputedStyle(document.documentElement).getPropertyValue('--md-primary').trim().split(' ').join(',');
-      const spec = engine.getSpectrum();
       const playing = !engine.audio.paused;
-      phase += 0.06;
-      // without Web Audio data the bars idle with a soft sine so the screen is never frozen
-      const level = (i: number, n: number) => (spec ? band(spec, i, n) : playing ? 0.25 + 0.2 * Math.sin(phase + i * 0.5) + 0.15 * Math.sin(phase * 1.7 + i * 0.2) : 0.04);
-      if (mode === 'bars') {
-        const n = 48, gap = 6;
-        const bw = (w - gap * (n - 1)) / n;
-        for (let i = 0; i < n; i++) {
-          const v = level(i, n);
-          const bh = Math.max(6, v * h);
-          ctx.fillStyle = `rgba(${rgb}, ${0.35 + v * 0.65})`;
-          ctx.beginPath();
-          ctx.roundRect(i * (bw + gap), h - bh, bw, bh, Math.min(bw / 2, 6));
-          ctx.fill();
-        }
-      } else if (mode === 'wave') {
-        const data = engine.getWave();
-        const n = 96;
-        ctx.lineWidth = 4;
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
-        ctx.strokeStyle = `rgba(${rgb}, 0.95)`;
-        ctx.shadowColor = `rgba(${rgb}, 0.55)`;
-        ctx.shadowBlur = 14;
+      const spec = engine.getSpectrum();
+      t += playing ? 0.035 : 0.006;
+      const root = getComputedStyle(document.documentElement);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      layers.forEach((L, k) => {
+        // target swell: real spectrum when available, a gentle pulse otherwise
+        const target = !playing ? 0.07 : spec ? 0.1 + Math.min(1, energy(spec, L.band[0], L.band[1]) * 1.5) * 0.9 : 0.35 + 0.2 * Math.sin(t * 1.6 + k * 2);
+        amp[k] += (target - amp[k]) * 0.14; // spring-like follow
+        const rgb = root.getPropertyValue(L.color).trim().split(' ').join(',');
+        const lambda = Math.max(90, w * 0.22 * L.len);
+        const mid = h / 2 + (k - 1) * h * 0.06;
+        const peak = (h / 2 - L.width - 6) * amp[k];
+        ctx.strokeStyle = `rgba(${rgb}, ${L.alpha})`;
+        ctx.lineWidth = L.width;
         ctx.beginPath();
-        for (let i = 0; i <= n; i++) {
-          const x = (i / n) * w;
-          const v = data ? (data[Math.min(data.length - 1, Math.floor((i / n) * data.length))] - 128) / 128 : playing ? 0.35 * Math.sin(phase + i * 0.18) * Math.sin(phase * 0.5 + i * 0.05) : 0;
-          const y = h / 2 + v * h * 0.42;
-          if (i === 0) ctx.moveTo(x, y);
+        const step = 5;
+        for (let x = -step; x <= w + step; x += step) {
+          // the wave fades toward both edges so the ribbon floats instead of being cut off
+          const edge = Math.sin(Math.PI * Math.min(1, Math.max(0, x / w))) ** 0.6;
+          const y = mid + Math.sin((x / lambda) * Math.PI * 2 + t * L.speed * 2) * peak * edge;
+          if (x === -step) ctx.moveTo(x, y);
           else ctx.lineTo(x, y);
         }
         ctx.stroke();
-        ctx.shadowBlur = 0;
-      } else {
-        const n = 72;
-        const cx = w / 2, cy = h / 2;
-        const r0 = Math.min(w, h) * 0.22;
-        const rMax = Math.min(w, h) * 0.5 - 6;
-        ctx.lineCap = 'round';
-        ctx.lineWidth = Math.max(3, (2 * Math.PI * r0) / n - 3);
-        for (let i = 0; i < n; i++) {
-          // mirror the spectrum so the ring is symmetric
-          const k = i < n / 2 ? i : n - 1 - i;
-          const v = level(k, n / 2);
-          const a = (i / n) * Math.PI * 2 - Math.PI / 2 + phase * 0.02;
-          const r1 = r0 + 4 + v * (rMax - r0);
-          ctx.strokeStyle = `rgba(${rgb}, ${0.35 + v * 0.65})`;
-          ctx.beginPath();
-          ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
-          ctx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
-          ctx.stroke();
-        }
-      }
+      });
       raf = requestAnimationFrame(draw);
     };
     raf = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(raf);
-  }, [mode]);
-  return <canvas ref={ref} className="w-full h-full" />;
+  }, []);
+  return <canvas ref={ref} className="w-full h-full" aria-hidden />;
 }
 
 /** − / + 0.1 s correction for the timing of the lyrics (saved per song) */
@@ -255,14 +240,9 @@ function LyricsPane() {
 }
 
 function VizTab() {
-  const mode = useStore((s) => s.settings.visualizer);
-  const update = useStore((s) => s.updateSettings);
   return (
-    <div className="h-full p-8 flex flex-col gap-6">
-      <div className="flex justify-center">
-        <Segmented value={mode} onChange={(v) => update({ visualizer: v })} options={[{ value: 'bars', label: tr('vizBars'), icon: 'bar_chart' }, { value: 'wave', label: tr('vizWave'), icon: 'waves' }, { value: 'circle', label: tr('vizCircle'), icon: 'circle' }]} />
-      </div>
-      <div className="flex-1 min-h-0 flex items-end"><div className={`w-full ${mode === 'bars' ? 'h-[70%]' : 'h-full'}`}><Visualizer mode={mode} /></div></div>
+    <div className="h-full p-8 flex items-center">
+      <div className="w-full h-[min(60%,320px)]"><WaveVisualizer /></div>
     </div>
   );
 }
@@ -308,8 +288,8 @@ export function NowPlaying({ open = true, onClosed }: { open?: boolean; onClosed
   return (
     <div ref={rootRef} className="fixed inset-0 z-40 bg-surface overflow-clip flex flex-col" style={{ pointerEvents: open ? undefined : 'none' }}>
       {cover && <img src={cover} alt="" className="absolute inset-0 w-full h-full object-cover opacity-20 blur-3xl scale-125 pointer-events-none" />}
-      <div className="aurora w-[55vw] h-[55vw] bg-primary -top-[20vw] -left-[15vw]" />
-      <div className="aurora w-[45vw] h-[45vw] bg-tertiary -bottom-[18vw] -right-[10vw]" style={{ animationDelay: '-7s' }} />
+      <div className="np-shape w-[58vw] h-[58vw] bg-primary -top-[22vw] -left-[16vw]" style={{ clipPath: SHAPE_COOKIE }} />
+      <div className="np-shape w-[44vw] h-[44vw] bg-tertiary -bottom-[16vw] -right-[10vw]" style={{ clipPath: SHAPE_SQUIRCLE, animationDelay: '-9s', animationDirection: 'alternate-reverse' }} />
       <div className="absolute inset-0 bg-gradient-to-b from-primary-container/30 to-surface/80 pointer-events-none" />
       <div data-np data-tauri-drag-region className="relative h-14 shrink-0 flex items-center justify-between px-3">
         <IconButton icon="expand_more" title={`${tr('collapse')} (Esc)`} onClick={() => st.set({ showNowPlaying: false })} />
@@ -318,7 +298,7 @@ export function NowPlaying({ open = true, onClosed }: { open?: boolean; onClosed
       </div>
       <div className="relative flex-1 min-h-0 grid grid-cols-1 md:grid-cols-[minmax(340px,5fr)_6fr] gap-8 px-10 pb-8">
         <div className="flex flex-col items-center justify-center min-h-0 gap-5">
-          <div ref={coverRef} className="w-[min(46vh,100%)] aspect-square max-w-[440px]"><Cover key={t.id} track={t} eager className={`cover-in w-full h-full rounded-[40px] shadow-2xl transition-transform duration-500 ${playing ? 'breathe' : 'scale-95'}`} iconSize={96} /></div>
+          <div ref={coverRef} className="w-[min(46vh,100%)] aspect-square max-w-[440px]" style={{ filter: 'drop-shadow(0 22px 30px rgb(var(--md-primary) / 0.28))' }}><Cover key={t.id} track={t} eager className={`cover-in morph-shape w-full h-full ${playing ? 'breathe' : 'scale-[0.96]'}`} style={{ clipPath: playing ? SHAPE_COOKIE : SHAPE_SQUIRCLE }} iconSize={96} /></div>
           <div data-np className="w-full max-w-[440px]">
             <div className="flex items-center gap-2">
               <div className="min-w-0 flex-1">

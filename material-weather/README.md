@@ -66,7 +66,7 @@ The installer is written to `target/release/bundle/` of the Cargo workspace.
 ### Troubleshooting
 
 - **`ERR_PNPM_IGNORED_BUILDS` (esbuild):** already handled by `pnpm.onlyBuiltDependencies` in `package.json`. If it still appears, run `pnpm approve-builds`.
-- **Tauri version mismatch** (for example `tauri` 2.12 vs `@tauri-apps/api` 2.13): align both sides with `cargo update -p tauri` or `pnpm up @tauri-apps/api @tauri-apps/cli`.
+- **Tauri version mismatch** (for example `tauri` 2.12 vs `@tauri-apps/api` 2.13): set `@tauri-apps/api` in `package.json` to the same minor as the `tauri` crate in the workspace `Cargo.lock`, then run `pnpm install`.
 
 ## Project structure
 

@@ -4,9 +4,9 @@
   "version": "1.0.0",
   "identifier": "com.minhtrong67.materialcalendar",
   "build": {
-    "beforeDevCommand": "npm run vite:dev",
+    "beforeDevCommand": "pnpm vite:dev",
     "devUrl": "http://localhost:1420",
-    "beforeBuildCommand": "npm run vite:build",
+    "beforeBuildCommand": "pnpm vite:build",
     "frontendDist": "../dist"
   },
   "app": {
@@ -28,12 +28,12 @@
   },
   "bundle": {
     "active": true,
-    "targets": "all",
+    "targets": ["nsis"],
     "publisher": "minhtrong67",
     "copyright": "Copyright (c) 2026 minhtrong67",
     "category": "Productivity",
-    "shortDescription": "Material Calendar — Material Design 3 desktop calendar",
-    "longDescription": "Material Calendar is a fast, beautiful desktop calendar with month, week, day and agenda views, reminders, recurring events, themes and English/Vietnamese support.",
+    "shortDescription": "A fast, beautiful desktop calendar",
+    "longDescription": "Material Calendar is a fast, offline desktop calendar with month, week, day and agenda views, reminders, recurring events, Vietnamese lunar dates and Material 3 Expressive design.",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

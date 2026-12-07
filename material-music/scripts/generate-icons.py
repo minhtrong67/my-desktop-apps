@@ -1,6 +1,6 @@
 """
 Generates every icon of Material Music (app, setup, uninstall, installer artwork) in Material 3 Expressive style:
-a vivid pink squircle, a big scalloped "cookie" shape in the light pink container tone and a bold rounded music note.
+the whole icon is a 8-lobe "cookie" (an Expressive shape) in vivid pink, with a bold rounded music note and a wavy line.
 The pinks are the tones of the Material 3 pink tonal palette (hue 8, from the seed #E91E63):
   tone 30 #900038 · 40 #BC004B · 50 #E61A61 · 60 #FF4E7C · 80 #FFB2BE · 90 #FFD9DE · 95 #FFECEE
 
@@ -72,14 +72,15 @@ def gradient(size):
 
 def cookie_mask(size, radius_ratio=0.39, lobes=12, depth=0.036):
     """Scalloped 'cookie' (one of the Material 3 Expressive shapes): a circle with soft, evenly spaced bumps"""
-    big = size * 2
+    big = size * 3
     m = Image.new('L', (big, big), 0)
     c = big / 2
+    R = radius_ratio * big
     pts = []
-    for i in range(720):
-        t = i / 720 * math.tau
-        r = big * radius_ratio * (1 + depth * math.cos(lobes * t))
-        pts.append((c + r * math.cos(t - math.pi / 2), c + r * math.sin(t - math.pi / 2)))
+    for i in range(1440):
+        t = i / 1440 * math.tau
+        rr = R * (1 - depth + depth * math.cos(lobes * t))
+        pts.append((c + rr * math.cos(t), c + rr * math.sin(t)))
     ImageDraw.Draw(m).polygon(pts, fill=255)
     return m.resize((size, size), Image.LANCZOS)
 
@@ -129,44 +130,52 @@ def note_glyph(size, k=1.0):
     return layer
 
 
+def wave_line(size, y=0.80, amp=0.028, waves=2.5, width=0.05, x0=0.2, x1=0.8):
+    """A thick, round-capped sine line: the 'wavy' progress indicator of Material 3 Expressive, the app's signature"""
+    big = size * 3
+    m = Image.new('L', (big, big), 0)
+    d = ImageDraw.Draw(m)
+    r = width * big / 2
+    n = 900
+    for i in range(n + 1):
+        u = i / n
+        x = (x0 + (x1 - x0) * u) * big
+        yy = (y + amp * math.sin(u * waves * math.tau)) * big
+        d.ellipse((x - r, yy - r, x + r, yy + r), fill=255)
+    return m.resize((size, size), Image.LANCZOS)
+
+
 def base_icon(size=BIG):
-    mask = squircle_mask(size, margin_ratio=0.03, n=4.6)
+    """Material 3 Expressive app icon: the whole icon is the 8-lobe 'cookie' shape, with a bold note and a wavy line"""
+    mask = cookie_mask(size, radius_ratio=0.485, lobes=8, depth=0.032)
     img = gradient(size).convert('RGBA')
     img.putalpha(mask)
 
     # soft light from the top for depth
     hi = Image.new('L', (size, size), 0)
-    ImageDraw.Draw(hi).ellipse((-size * 0.2, -size * 0.8, size * 1.2, size * 0.45), fill=34)
+    ImageDraw.Draw(hi).ellipse((-size * 0.2, -size * 0.8, size * 1.2, size * 0.42), fill=40)
     hi = hi.filter(ImageFilter.GaussianBlur(size * 0.06))
     hi_rgba = Image.new('RGBA', (size, size), (255, 255, 255, 0))
     hi_rgba.putalpha(Image.composite(hi, Image.new('L', (size, size), 0), mask))
     img = Image.alpha_composite(img, hi_rgba)
 
-    # the cookie: a soft shadow, then the light pink container tone
-    cookie = cookie_mask(size)
-    sh = Image.new('RGBA', (size, size), (110, 0, 40, 0))
-    sh.putalpha(cookie.filter(ImageFilter.GaussianBlur(size * 0.025)).point(lambda v: int(v * 0.38)))
-    moved = Image.new('RGBA', (size, size), (0, 0, 0, 0))
-    moved.paste(sh, (0, int(size * 0.022)))
-    img = Image.alpha_composite(img, moved)
-    fill = Image.new('RGBA', (size, size), CONTAINER + (0,))
-    fill.putalpha(cookie)
-    img = Image.alpha_composite(img, fill)
-
-    # the note in the deep tone, slightly lifted by a thin light edge underneath
-    glyph = note_glyph(size)
-    ink = Image.new('RGBA', (size, size), DEEP + (0,))
-    ink.putalpha(glyph)
+    # the note (light container tone) with a soft shadow, lifted a little above the centre
+    glyph = note_glyph(size, k=1.12)
+    shifted = Image.new('L', (size, size), 0)
+    shifted.paste(glyph, (0, -int(size * 0.045)))
+    sh = Image.new('RGBA', (size, size), (90, 0, 30, 0))
+    sh.putalpha(shifted.filter(ImageFilter.GaussianBlur(size * 0.012)).point(lambda v: int(v * 0.35)))
+    sh_moved = Image.new('RGBA', (size, size), (0, 0, 0, 0))
+    sh_moved.paste(sh, (0, int(size * 0.014)))
+    img = Image.alpha_composite(img, sh_moved)
+    ink = Image.new('RGBA', (size, size), CONTAINER + (0,))
+    ink.putalpha(shifted)
     img = Image.alpha_composite(img, ink)
 
-    # sparkle accent top-right
-    sp = sparkle(size, size * 0.80, size * 0.215, size * 0.075)
-    spark = Image.new('RGBA', (size, size), SOFT + (0,))
-    spark.putalpha(sp)
-    spark2 = sparkle(size, size * 0.215, size * 0.80, size * 0.045)
-    sk2 = Image.new('RGBA', (size, size), SOFT + (0,))
-    sk2.putalpha(spark2)
-    return Image.alpha_composite(Image.alpha_composite(img, spark), sk2)
+    # the wave
+    wv = Image.new('RGBA', (size, size), SOFT + (0,))
+    wv.putalpha(wave_line(size))
+    return Image.alpha_composite(img, wv)
 
 
 def badge(img, kind):

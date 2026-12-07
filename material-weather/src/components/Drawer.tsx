@@ -5,7 +5,6 @@ import { placeSub } from '../lib/format';
 import { activate, removePlaceFlow, startLocate, toggleHome } from '../lib/actions';
 import { useUI } from '../lib/ui';
 import { WxIcon } from './WxIcon';
-import { Credit } from './Credit';
 import { Btn } from './ui/Button';
 import { Tooltip } from './ui/Tooltip';
 import { cn } from './ui/cn';
@@ -41,7 +40,7 @@ export function Drawer() {
                   <small className={cn('truncate', active ? 'opacity-75' : 'text-on-surface-variant')}>{placeSub(p)}</small>
                 </span>
                 <span className="min-w-9 text-right text-base font-semibold tabular-nums">{p.temp != null ? Math.round(p.temp) + '°' : ''}</span>
-                <span className="flex w-0 items-center overflow-hidden opacity-0 transition-all duration-200 group-focus-within:w-16 group-focus-within:opacity-100 group-hover:w-16 group-hover:opacity-100">
+                <span className="flex w-0 items-center overflow-hidden opacity-0 transition-[width,opacity] duration-200 group-focus-within:w-16 group-focus-within:opacity-100 group-hover:w-16 group-hover:opacity-100">
                   <Tooltip label={t(homeId === p.id ? 'home.unset' : 'home.set')} side="top"><button aria-label={t('home.set')} onClick={(e) => { e.stopPropagation(); toggleHome(p.id); }} className="ripple grid size-8 place-items-center rounded-full"><House size={16} className={homeId === p.id ? 'fill-current text-primary' : ''} /></button></Tooltip>
                   <Tooltip label={t('nav.remove')} side="top"><button aria-label={t('nav.remove')} onClick={(e) => { e.stopPropagation(); void removePlaceFlow(p.id); }} className="ripple grid size-8 place-items-center rounded-full text-on-surface-variant hover:text-error"><Trash2 size={16} /></button></Tooltip>
                 </span>
@@ -51,7 +50,6 @@ export function Drawer() {
         </nav>
         <div className="flex flex-col gap-3 px-1 pt-3">
           <Btn variant="tonal" icon={LocateFixed} className="w-full" busy={locating} onClick={() => void startLocate()}>{t('nav.detect')}</Btn>
-          <div className="text-center text-xs text-on-surface-variant"><Credit /></div>
         </div>
       </aside>
     </>

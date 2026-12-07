@@ -42,9 +42,9 @@
   --ease-spring-fx: var(--spring-effects);
   --radius-shape-xl: 32px;
   --radius-shape-2xl: 40px;
-  --animate-rise: rise 0.42s var(--ease-spring-fx) both;
+  --animate-rise: rise 0.5s var(--ease-emphasized) both;
   --animate-fade: fade 0.25s ease both;
-  --animate-pop: pop 0.38s var(--ease-spring) both;
+  --animate-pop: pop 0.45s var(--ease-spring) both;
 }
 
 :root {
@@ -86,7 +86,7 @@ input { user-select: text; -webkit-user-select: text; }
 button { cursor: pointer; }
 button:disabled { cursor: default; opacity: 0.6; }
 :focus-visible { outline: 2px solid var(--md-primary); outline-offset: 2px; }
-::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.28s; animation-timing-function: ease-out; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.35s; animation-timing-function: var(--ease-emphasized, ease-out); }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-thumb { background: var(--md-outline-variant); border-radius: 10px; border: 2px solid transparent; background-clip: content-box; }
 ::-webkit-scrollbar-thumb:hover { background: var(--md-outline); background-clip: content-box; }
@@ -106,17 +106,17 @@ button:disabled { cursor: default; opacity: 0.6; }
 }
 
 @keyframes ripple { to { transform: scale(1); opacity: 0; } }
-@keyframes rise { from { opacity: 0; transform: translateY(18px); } }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
 @keyframes fade { from { opacity: 0; } }
 @keyframes fadeOut { to { opacity: 0; } }
-@keyframes pop { from { opacity: 0; transform: scale(0.88) translateY(24px); } }
+@keyframes pop { from { opacity: 0; transform: scale(0.92) translateY(16px); } }
 @keyframes popOut { to { opacity: 0; transform: scale(0.94); } }
 @keyframes slideLeft { from { opacity: 0; transform: translateX(-12px); } }
 @keyframes sheetIn { from { transform: translateX(100%); } }
 @keyframes sheetOut { to { transform: translateX(100%); } }
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes float { 50% { transform: translateY(-6px); } }
-@keyframes shimmer { to { background-position: -300% 0; } }
+@keyframes shimmer { to { transform: translateX(100%); } }
 @keyframes grow { from { transform: scaleX(0); } }
 @keyframes draw { to { stroke-dashoffset: 0; } }
 @keyframes pulse-ring { from { transform: scale(1); opacity: 0.6; } to { transform: scale(1.7); opacity: 0; } }
@@ -148,7 +148,8 @@ button:disabled { cursor: default; opacity: 0.6; }
 /* ---- chart + sun arc ---- */
 .hline { fill: none; stroke: var(--md-primary); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 1.2s var(--ease-emphasized) 0.15s forwards; }
 .arc-fg { stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--p)); animation: arcGrow 1.2s var(--ease-emphasized) both; }
-.skeleton { background: linear-gradient(100deg, var(--md-surface-container) 30%, var(--md-surface-container-high) 50%, var(--md-surface-container) 70%); background-size: 300% 100%; animation: shimmer 1.4s linear infinite; }
+.skeleton { position: relative; overflow: hidden; background: var(--md-surface-container); }
+.skeleton::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--md-surface-container-high) 90%, transparent) 50%, transparent 70%); transform: translateX(-100%); animation: shimmer 1.4s ease-in-out infinite; }
 .dlg-scroll { scrollbar-gutter: stable; }
 
 @keyframes wave { to { transform: translateX(-24px); } }
@@ -167,6 +168,7 @@ button:disabled { cursor: default; opacity: 0.6; }
   50% { clip-path: var(--shape-flower); background: var(--md-secondary); }
   75% { clip-path: var(--shape-circle); background: var(--md-primary); }
 }
+[role='dialog'], .animate-rise, .animate-pop { backface-visibility: hidden; }
 .wavy { animation: wave 0.9s linear infinite; will-change: transform; }
 .press-morph { transition: border-radius 0.3s var(--spring-spatial), background-color 0.15s, box-shadow 0.15s, transform 0.3s var(--spring-spatial); }
 .shine::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.22) 50%, transparent 70%); transform: translateX(-120%); }
