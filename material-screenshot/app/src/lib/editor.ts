@@ -1,4 +1,5 @@
 import { DEF, type Look } from './presets'
+import { fontStack } from './fonts'
 import { annBounds, cardMatrix, exportScale, layout, makePreviewSrc, paletteFrom, renderExport } from './render'
 import type { Ann, BoxAnn, Crop, Params, RenderState, Src, ToolId } from './types'
 
@@ -26,8 +27,9 @@ export class Editor {
   cropSel: { x0: number; y0: number; x1: number; y1: number } | null = null
   bgImg: ImageBitmap | null = null
   wmImg: ImageBitmap | null = null
-  font = 'Roboto, system-ui, sans-serif'
-  busy = false
+  font = fontStack(false)
+  /** Increments for every new image so the canvas only re-mounts (and animates) when the picture changes. */
+  srcId = 0
   private nextId = 1
   private drag: Drag | null = null
   private version = 0
@@ -77,7 +79,7 @@ export class Editor {
 
   /* ----- image sources ----- */
   setSource(src: Src, name: string) {
-    this.img = src
+    this.img = src; this.srcId++
     const p = makePreviewSrc(src); this.pv = p.pv; this.pvk = p.k
     this.name = (name || 'image').replace(/\.[^.]+$/, '')
     this.crop = { x: 0, y: 0, w: src.width, h: src.height }

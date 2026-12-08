@@ -1,15 +1,18 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { Trash2, RotateCcw } from 'lucide-react'
 import { Editor } from './lib/editor'
 import { makeSample } from './lib/render'
 import { settingsStore, detectLang } from './lib/settings'
-import { applyTheme } from './lib/theme'
-import { FONTS, fontStack, loadFont } from './lib/fonts'
+import { applyTheme, effectiveSeed } from './lib/theme'
+import { fontStack } from './lib/fonts'
+import { accentStore, readSystemAccent } from './lib/accent'
+import { useBusy, withBusy } from './lib/busy'
+import { uiStore } from './lib/ui'
 import { dict, type K } from './lib/dict'
 import { LangCtx, type Lang, type TFn } from './lib/i18n'
 import { addRecent, presetStore, type UserPreset } from './lib/presetStore'
 import { SOCIALS } from './lib/presets'
-import { captureScreen, invoke, isTauri, onFileDrop, pickFolder, pickImages, readImageFile, registerHotkey, saveBlob, setNativeTheme } from './lib/tauri'
+import { captureScreen, invoke, isTauri, onFileDrop, pickFolder, pickImages, readImageFile, registerHotkey, revealFile, saveBlob, setNativeTheme, setWindowTitle } from './lib/tauri'
 import { cn } from './lib/cn'
 import { useMedia } from './hooks/useMedia'
 import { ToastHost, toast } from './components/ui/Toast'
@@ -17,8 +20,8 @@ import { StatusBar, TitleBar, Toolbar } from './components/Chrome'
 import { Stage, type Zoom } from './components/Stage'
 import { EmptyState } from './components/EmptyState'
 import { Panel, type Tab } from './components/Panel'
-import { SettingsDialog } from './components/SettingsDialog'
-import { AboutDialog, BatchDialog, ConfirmDialog, PresetIODialog, SavePresetDialog, ShortcutsDialog } from './components/Dialogs'
+import { SettingsDialog, type SettingsTab } from './components/SettingsDialog'
+import { BatchDialog, ConfirmDialog, PresetIODialog, SavePresetDialog, ShortcutsDialog } from './components/Dialogs'
 import { ImageDown } from 'lucide-react'
 
 const FS = { sm: '13.5px', md: '15px', lg: '17px' } as const
@@ -43,8 +46,9 @@ export function App() {
   const [zoom, setZoom] = useState<Zoom>('fit')
   const [scale, setScale] = useState(1)
   const [compare, setCompare] = useState(false)
-  const [dlg, setDlg] = useState<null | 'settings' | 'about' | 'keys' | 'savePreset' | 'presetIO' | 'batch' | 'reset'>(null)
+  const [dlg, setDlg] = useState<null | 'settings' | 'keys' | 'savePreset' | 'presetIO' | 'batch' | 'reset'>(null)
   const [delPreset, setDelPreset] = useState<UserPreset | null>(null)
+  const [settingsTab, setSettingsTab] = useState<SettingsTab>('appearance')
   const [socials, setSocials] = useState<string[]>(['og', 'x'])
   const [batchFiles, setBatchFiles] = useState<(string | File)[]>([])
   const [dropping, setDropping] = useState(false)
@@ -52,36 +56,57 @@ export function App() {
   const narrow = useMedia('(max-width: 940px)')
   const compact = useMedia('(max-width: 1180px)')
   const tauri = isTauri()
+  const busy = useBusy()
+  const ui = uiStore.use()
+  const accent = accentStore.use().hex
+  const seed = effectiveSeed(s, accent)
 
   /* ---------- appearance ---------- */
-  useEffect(() => {
+  useLayoutEffect(() => {
     const mq = window.matchMedia('(prefers-color-scheme: dark)')
-    const f = () => applyTheme(s, mq.matches)
+    const f = () => applyTheme({ theme: s.theme, variant: s.variant, contrast: s.contrast, seed }, mq.matches)
     f(); mq.addEventListener('change', f)
-    setNativeTheme(s.theme)
     return () => mq.removeEventListener('change', f)
-  }, [s.theme, s.seed, s.variant, s.contrast]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [s.theme, seed, s.variant, s.contrast])
+  useEffect(() => { setNativeTheme(s.theme) }, [s.theme])
+  // follow the system accent colour while "automatic" is on (also after the user changes it in Windows)
+  useEffect(() => {
+    if (!tauri || !s.autoColor) return
+    readSystemAccent()
+    const on = () => { if (document.visibilityState === 'visible') readSystemAccent() }
+    window.addEventListener('focus', on)
+    return () => window.removeEventListener('focus', on)
+  }, [tauri, s.autoColor])
   useEffect(() => { document.documentElement.style.setProperty('--fs', FS[s.fontSize]) }, [s.fontSize])
   useEffect(() => { document.documentElement.toggleAttribute('data-reduce', s.reduceMotion); document.documentElement.lang = lang }, [s.reduceMotion, lang])
   useEffect(() => {
-    document.documentElement.style.setProperty('--app-font', fontStack(s.font))
-    loadFont(s.font).then(() => { ed.setFont(fontStack(s.font)); document.fonts?.ready.then(() => ed.paint()) })
-  }, [s.font, ed])
+    const stack = fontStack(s.sysFont)
+    document.documentElement.style.setProperty('--app-font', stack)
+    ed.setFont(stack)
+    // canvas text needs the face loaded (Latin + Vietnamese) before it is drawn
+    Promise.all(['400', '600', '700'].map((w) => document.fonts?.load(`${w} 16px "Roboto Flex Variable"`, 'Aa Việt ăâêôơư'))).then(() => ed.paint()).catch(() => {})
+  }, [s.sysFont, ed])
+  useEffect(() => { setWindowTitle(ed.has ? `${ed.name} — Material Screenshot` : 'Material Screenshot') }, [ed.has, ed.name]) // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ---------- window / backend ---------- */
   useEffect(() => { if (tauri) invoke('set_window_mode', { mode: s.winMode }).catch(() => {}) }, [s.winMode, tauri])
   useEffect(() => {
     if (!tauri) return
     invoke<string>('get_download_dir').then(setDownloads).catch(() => {})
-    const id = requestAnimationFrame(() => requestAnimationFrame(() => invoke('app_ready').catch(() => {})))
-    return () => cancelAnimationFrame(id)
+    let dead = false
+    const frame = () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())))
+    // show the window only once colours and fonts are ready, so it never flashes unstyled
+    ;(async () => {
+      const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
+      await Promise.race([Promise.all([settingsStore.get().autoColor ? readSystemAccent() : null, document.fonts?.load('400 16px "Roboto Flex Variable"'), document.fonts?.load('600 16px "Roboto Flex Variable"')]), wait(500)]).catch(() => {})
+      await frame()
+      if (!dead) invoke('app_ready').catch(() => {})
+    })()
+    return () => { dead = true }
   }, [tauri])
 
   /* ---------- actions ---------- */
-  const load = useCallback(async (job: () => Promise<void>) => {
-    ed.busy = true; ed.bump()
-    try { await job() } catch { toast.error(t('readFail')) } finally { ed.busy = false; ed.bump() }
-  }, [ed, t])
+  const load = useCallback((job: () => Promise<void>) => withBusy(t('busyOpen'), job).catch(() => { toast.error(t('readFail')) }), [t])
   const loadPath = useCallback((path: string) => load(async () => { await ed.fromBlob(await readImageFile(path), path.split(/[\\/]/).pop() ?? 'image'); addRecent(path); setZoom('fit') }), [ed, load])
   const loadFiles = useCallback((files: (string | File)[]) => {
     const ok = files.filter((f) => (typeof f === 'string' ? IMG_RE.test(f) : f.type.startsWith('image/')))
@@ -109,18 +134,18 @@ export function App() {
 
   const doCapture = useCallback(async (region: boolean) => {
     if (!tauri) { toast.info(t('captureDesktop')); return }
-    ed.busy = true; ed.bump()
     try {
-      const bm = await captureScreen(settingsStore.get().captureDelay)
-      ed.setSource(bm, 'screenshot'); setZoom('fit')
-      if (region) ed.enterCrop()
-      toast.success(t('captured'))
-    } catch { toast.error(t('captureFail')) } finally { ed.busy = false; ed.bump() }
+      await withBusy(t('busyCapture'), async () => {
+        const bm = await captureScreen(settingsStore.get().captureDelay)
+        ed.setSource(bm, 'screenshot'); setZoom('fit')
+        if (region) ed.enterCrop()
+      })
+    } catch { toast.error(t('captureFail')) }
   }, [ed, tauri, t])
 
   const doCopy = useCallback(async () => {
     if (!ed.has) return toast.info(t('noImage'))
-    try { const b = await ed.exportBlob({}, undefined, 'png'); await navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]); toast.success(t('copied')) } catch { toast.error(t('copyFail')) }
+    try { await withBusy(t('busyExport'), async () => { const b = await ed.exportBlob({}, undefined, 'png'); await navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]) }); toast.success(t('copied')) } catch { toast.error(t('copyFail')) }
   }, [ed, t])
 
   const doSave = useCallback(async (fmt?: 'png' | 'jpeg' | 'webp', ask?: boolean) => {
@@ -128,26 +153,26 @@ export function App() {
     const f = fmt ?? ed.P.fmt, st = settingsStore.get()
     try {
       if (ed.limited()) toast.warning(t('limited'))
-      const blob = await ed.exportBlob({ fmt: f })
-      const r = await saveBlob(blob, `${ed.name}-beautified.${f === 'jpeg' ? 'jpg' : f}`, st.saveDir, ask ?? st.askSave)
-      if (r) toast.success(`${t('savedTo')} ${r}`)
+      const r = await withBusy(t('busySave'), async () => saveBlob(await ed.exportBlob({ fmt: f }), `${ed.name}-beautified.${f === 'jpeg' ? 'jpg' : f}`, st.saveDir, ask ?? st.askSave))
+      if (r) toast.success(`${t('savedTo')} ${r.split(/[\\/]/).pop()}`, tauri ? { action: { label: t('showFile'), onClick: () => { revealFile(r).catch(() => {}) } } } : undefined)
     } catch { toast.error(t('saveFail')) }
-  }, [ed, t])
+  }, [ed, t, tauri])
 
   const doPack = useCallback(async () => {
     const st = settingsStore.get(); let n = 0
-    ed.busy = true; ed.bump()
     try {
-      for (const id of socials) {
-        const so = SOCIALS.find((x) => x.id === id)!
-        const blob = await ed.exportBlob({ ratio: 'custom', cw: so.w, ch: so.h }, so.w)
-        if (await saveBlob(blob, `${ed.name}-${so.id}.${ed.ext}`, st.saveDir, false)) n++
-      }
-      toast.success(t('packDone', { n }))
-    } catch { toast.error(t('saveFail')) } finally { ed.busy = false; ed.bump() }
+      await withBusy(t('busyExport'), async () => {
+        for (const id of socials) {
+          const so = SOCIALS.find((x) => x.id === id)!
+          const blob = await ed.exportBlob({ ratio: 'custom', cw: so.w, ch: so.h }, so.w)
+          if (await saveBlob(blob, `${ed.name}-${so.id}.${ed.ext}`, st.saveDir, false)) n++
+        }
+      })
+      if (n) toast.success(t('packDone', { n }))
+    } catch { toast.error(t('saveFail')) }
   }, [ed, socials, t])
 
-  const doSample = useCallback(() => { ed.setSource(makeSample(fontStack(settingsStore.get().font)), 'sample'); setZoom('fit') }, [ed])
+  const doSample = useCallback(() => { ed.setSource(makeSample(fontStack(settingsStore.get().sysFont)), 'sample'); setZoom('fit') }, [ed])
 
   const pickToBlob = (accept: string, cb: (f: File) => void) => {
     const i = document.createElement('input'); i.type = 'file'; i.accept = accept
@@ -196,6 +221,8 @@ export function App() {
       const el = e.target as HTMLElement, typing = !!el?.closest('input,textarea,[contenteditable]'), mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase()
       const modal = !!document.querySelector('[role=dialog]')
       if (mod && k === '/') { e.preventDefault(); setDlg('keys'); return }
+      if (mod && k === ',') { e.preventDefault(); setSettingsTab('appearance'); setDlg('settings'); return }
+      if (mod && k === 'b') { e.preventDefault(); uiStore.set((u) => ({ panel: !u.panel })); return }
       if (modal || typing) return
       const L = live.current
       if (mod && k === 'o') { e.preventDefault(); L.doOpen() }
@@ -209,7 +236,7 @@ export function App() {
         const map: Record<string, () => void> = {
           v: () => ed.setTool('select'), r: () => ed.setTool('rect'), o: () => ed.setTool('ellipse'), a: () => ed.setTool('arrow'), l: () => ed.setTool('line'),
           t: () => ed.setTool('text'), n: () => ed.setTool('step'), h: () => ed.setTool('hl'), b: () => ed.setTool('blur'), s: () => ed.setTool('spot'),
-          c: () => (ed.cropMode ? ed.exitCrop() : ed.enterCrop()), x: () => setCompare(true), '0': () => setZoom('fit'), '1': () => setZoom(1),
+          c: () => (ed.cropMode ? ed.exitCrop() : ed.enterCrop()), x: () => { if (!e.repeat) setCompare((c) => !c) }, '0': () => setZoom('fit'), '1': () => setZoom(1),
           '+': () => setZoom((z) => Math.min(8, +((z === 'fit' ? scaleRef.current : z) * 1.25).toFixed(3))), '=': () => setZoom((z) => Math.min(8, +((z === 'fit' ? scaleRef.current : z) * 1.25).toFixed(3))),
           '-': () => setZoom((z) => Math.max(0.1, +((z === 'fit' ? scaleRef.current : z) / 1.25).toFixed(3))),
           delete: () => ed.deleteSelected(), backspace: () => ed.deleteSelected(),
@@ -220,9 +247,8 @@ export function App() {
         if (f) { if (k.length === 1 && 'vroalthnbs'.includes(k) && k !== 'c') setTab('annotate'); f() }
       }
     }
-    const up = (e: KeyboardEvent) => { if (e.key.toLowerCase() === 'x') setCompare(false) }
-    window.addEventListener('keydown', key); window.addEventListener('keyup', up)
-    return () => { window.removeEventListener('keydown', key); window.removeEventListener('keyup', up) }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
   }, [ed])
 
   const scaleRef = useRef(1)
@@ -231,30 +257,35 @@ export function App() {
 
   const pickDir = useCallback(async () => {
     if (!tauri) { toast.info(t('desktopOnly')); return }
-    try { const d = await pickFolder(); if (d) { settingsStore.set({ saveDir: d }); toast.success(t('folderChanged')) } } catch { toast.error(t('saveFail')) }
+    try { const d = await pickFolder(); if (d) settingsStore.set({ saveDir: d }) } catch { toast.error(t('saveFail')) }
   }, [tauri, t])
 
   const panel = (
-    <Panel ed={ed} version={version} tab={tab} onTab={setTab} font={fontStack(s.font)} presets={store.list} socials={socials} onSocials={setSocials}
+    <Panel ed={ed} version={version} tab={tab} onTab={setTab} font={fontStack(s.sysFont)} presets={store.list} socials={socials} onSocials={setSocials}
       onPickBg={() => pickToBlob('image/*', (f) => ed.setBgImage(f))} onPickLogo={() => pickToBlob('image/*', (f) => ed.setLogo(f))}
       onSavePreset={() => setDlg('savePreset')} onPresetIO={() => setDlg('presetIO')} onDeletePreset={setDelPreset}
-      saveDir={dir} onPickDir={pickDir} onExportPack={doPack} onBatch={() => { setBatchFiles([]); setDlg('batch') }} onResetStyle={() => { ed.resetStyle(); toast.info(t('styleReset')) }} />
+      saveDir={dir} onPickDir={pickDir} onExportPack={doPack} onBatch={() => { setBatchFiles([]); setDlg('batch') }} onResetStyle={() => ed.resetStyle()} />
   )
 
   return (
     <LangCtx.Provider value={ctx}>
-      <div className="flex h-full flex-col bg-surface text-on-surface">
+      <div className="relative flex h-full flex-col bg-surface text-on-surface">
+        {busy.count > 0 && <div className="pointer-events-none absolute inset-x-0 top-10 z-30 px-3" aria-hidden><div className="wavy" /></div>}
         <TitleBar file={ed.has ? ed.name : ''} />
         <Toolbar ed={ed} compact={compact} narrow={narrow} canCapture={tauri} onOpen={doOpen} onPaste={doPaste} onCapture={doCapture} onCopy={doCopy} onSave={doSave}
-          onSettings={() => setDlg('settings')} onAbout={() => setDlg('about')} onPanel={() => setPanelOpen(true)} onCompare={setCompare} />
+          onSettings={() => { setSettingsTab('appearance'); setDlg('settings') }} onAbout={() => { setSettingsTab('about'); setDlg('settings') }} onPanel={() => setPanelOpen(true)} compare={compare} onCompare={() => setCompare((c) => !c)} panel={ui.panel} onTogglePanel={() => uiStore.set((u) => ({ panel: !u.panel }))} />
         <div className="flex min-h-0 flex-1 gap-2.5 px-2.5">
           <div className="min-w-0 flex-1">
             <Stage ed={ed} version={version} zoom={zoom} onZoom={setZoom} onScale={onScale} showOriginal={compare} showTools={ed.has && (tab === 'annotate' || ed.tool !== 'select')}
               empty={<EmptyState canCapture={tauri} onOpen={doOpen} onPaste={doPaste} onCapture={() => doCapture(false)} onSample={doSample} recent={store.recent} onRecent={loadPath} />} />
           </div>
-          {!narrow && <aside className="w-[372px] shrink-0 overflow-hidden rounded-[28px] bg-surface-container">{panel}</aside>}
+          {!narrow && (
+            <aside inert={!ui.panel} className={cn('shrink-0 overflow-hidden rounded-[28px] bg-surface-container transition-[width,margin,opacity] duration-[450ms] ease-[var(--ease-spatial)]', ui.panel ? 'w-[372px] opacity-100' : '-ml-2 w-0 opacity-0')}>
+              <div className="h-full w-[372px]">{panel}</div>
+            </aside>
+          )}
         </div>
-        <StatusBar ed={ed} zoom={zoom} scale={scale} onZoom={setZoom} version={version} />
+        <StatusBar ed={ed} zoom={zoom} scale={scale} onZoom={setZoom} version={version} busy={busy.label} />
       </div>
 
       {narrow && (
@@ -267,7 +298,7 @@ export function App() {
       <input ref={fileInput} type="file" accept="image/*" multiple hidden onChange={(e) => { loadFiles([...(e.target.files ?? [])]); e.target.value = '' }} />
 
       {dropping && (
-        <div className="anim-fade pointer-events-none fixed inset-0 z-[150] flex items-center justify-center bg-primary/15 backdrop-blur-sm">
+        <div className="anim-fade pointer-events-none fixed inset-0 z-[150] flex items-center justify-center bg-primary/15">
           <div className="m-6 flex h-[calc(100%-3rem)] w-[calc(100%-3rem)] items-center justify-center rounded-[40px] border-4 border-dashed border-primary">
             <div className="flex flex-col items-center gap-3 rounded-[32px] bg-primary-container px-10 py-8 text-on-primary-container elev-3" style={{ animation: 'drop-pulse 1.2s ease-in-out infinite' }}>
               <ImageDown size={56} /><span className="text-[1.25rem] font-bold">{t('dropHere')}</span>
@@ -276,19 +307,16 @@ export function App() {
         </div>
       )}
 
-      <SettingsDialog open={dlg === 'settings'} onClose={() => setDlg(null)} s={s} downloads={downloads} onReset={() => setDlg('reset')} onShortcuts={() => setDlg('keys')} />
-      <AboutDialog open={dlg === 'about'} onClose={() => setDlg(null)} />
+      <SettingsDialog open={dlg === 'settings'} tab={settingsTab} onTab={setSettingsTab} onClose={() => setDlg(null)} s={s} downloads={downloads} onReset={() => setDlg('reset')} onShortcuts={() => setDlg('keys')} />
       <ShortcutsDialog open={dlg === 'keys'} onClose={() => setDlg(null)} />
       <SavePresetDialog open={dlg === 'savePreset'} onClose={() => setDlg(null)} ed={ed} />
       <PresetIODialog open={dlg === 'presetIO'} onClose={() => setDlg(null)} presets={store.list} />
       <BatchDialog open={dlg === 'batch'} onClose={() => setDlg(null)} ed={ed} dir={dir} initial={batchFiles} />
       <ConfirmDialog open={dlg === 'reset'} danger icon={RotateCcw} title={t('resetAll')} message={t('resetAllMsg')} confirmLabel={t('resetAll')} onClose={() => setDlg('settings')}
-        onConfirm={() => { settingsStore.reset(); toast.success(t('settingsReset')); setDlg('settings') }} />
+        onConfirm={() => { settingsStore.reset(); setDlg('settings') }} />
       <ConfirmDialog open={!!delPreset} danger icon={Trash2} title={t('deleteStyle')} message={t('deleteStyleMsg', { name: delPreset?.name ?? '' })} confirmLabel={t('delete')} onClose={() => setDelPreset(null)}
-        onConfirm={() => { presetStore.set((x) => ({ list: x.list.filter((p) => p.id !== delPreset?.id) })); setDelPreset(null); toast.success(t('styleDeleted')) }} />
+        onConfirm={() => { presetStore.set((x) => ({ list: x.list.filter((p) => p.id !== delPreset?.id) })); setDelPreset(null) }} />
       <ToastHost closeLabel={t('close')} />
     </LangCtx.Provider>
   )
 }
-
-export const FONT_IDS = FONTS.map((f) => f.id)

@@ -4,16 +4,16 @@ window.addEventListener('pointerdown', (e) => { origin = { x: e.clientX, y: e.cl
 
 type VT = { ready: Promise<void>; finished: Promise<void> };
 
-export function runThemeTransition(apply: () => void, enabled: boolean) {
+export function runThemeTransition(apply: () => void, enabled: boolean, mode: 'reveal' | 'fade' = 'reveal') {
   const doc = document as Document & { startViewTransition?: (cb: () => void) => VT };
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const root = document.documentElement;
   if (!enabled || calm) return apply();
-  if (!doc.startViewTransition) {
+  if (mode === 'fade' || !doc.startViewTransition) {
     // fallback: fade colours for a moment
     root.classList.add('theme-anim');
     apply();
-    window.setTimeout(() => root.classList.remove('theme-anim'), 600);
+    window.setTimeout(() => root.classList.remove('theme-anim'), 450);
     return;
   }
   const { x, y } = origin;

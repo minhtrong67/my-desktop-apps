@@ -1,160 +1,246 @@
-import { useEffect, useState } from 'react'
-import { AppWindow, Check, FolderOpen, Gauge, Globe, Keyboard, Languages, Maximize, Monitor, Moon, MonitorUp, Palette, RotateCcw, Save, Settings as Cog, Sparkles, Sun, Type, Heart, Contrast, Timer, ALargeSmall, Info, ExternalLink } from 'lucide-react'
-import { settingsStore, THEME_COLORS, type FontId, type FontSizeId, type Settings } from '../lib/settings'
-import { FONTS } from '../lib/fonts'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import {
+  Check, ExternalLink, FolderOpen, Info, Keyboard, Monitor, Moon, Palette, PanelLeftClose, PanelLeftOpen, RotateCcw, Save, Settings as Cog, Sliders, Sparkles, Sun, Scale, UserRound,
+  type LucideIcon,
+} from 'lucide-react'
+import { settingsStore, THEME_COLORS, type FontSizeId, type Settings } from '../lib/settings'
+import { effectiveSeed } from '../lib/theme'
+import { accentStore } from '../lib/accent'
 import { useT } from '../lib/i18n'
 import { cn } from '../lib/cn'
-import { isTauri, openExternal, openFolder, pickFolder } from '../lib/tauri'
+import { isTauri, openFolder, pickFolder } from '../lib/tauri'
+import { uiStore } from '../lib/ui'
 import { toast } from './ui/Toast'
 import { Button } from './ui/Button'
-import { Card, ColorField, inputCls, Segmented, Switch } from './ui/Controls'
+import { ColorField, inputCls, Segmented, Switch } from './ui/Controls'
 import { Dialog } from './ui/Dialog'
+import { ScrollTop } from './ui/ScrollTop'
 import { Tooltip } from './ui/Tooltip'
-import { Select } from './ui/Select'
+import { ClaudeMark } from './ui/ClaudeMark'
 import type { K } from '../lib/dict'
 
 export const AUTHOR = 'minhtrong67'
-export const REPO = 'https://github.com/minhtrong67/my-tauri-apps'
+export const AI_NAME = 'Claude Sonnet 5.5'
+export const VERSION = __APP_VERSION__
 
-interface Props { open: boolean; onClose: () => void; s: Settings; downloads: string; onReset: () => void; onShortcuts: () => void }
+export type SettingsTab = 'appearance' | 'general' | 'save' | 'about'
+const TABS: { id: SettingsTab; icon: LucideIcon; label: 'tabAppearance' | 'tabGeneral' | 'tabSave' | 'tabAbout' }[] = [
+  { id: 'appearance', icon: Palette, label: 'tabAppearance' }, { id: 'general', icon: Sliders, label: 'tabGeneral' },
+  { id: 'save', icon: Save, label: 'tabSave' }, { id: 'about', icon: Info, label: 'tabAbout' },
+]
 
-export function SettingsDialog({ open, onClose, s, downloads, onReset, onShortcuts }: Props) {
+interface Props { open: boolean; tab: SettingsTab; onTab: (t: SettingsTab) => void; onClose: () => void; s: Settings; downloads: string; onReset: () => void; onShortcuts: () => void }
+
+/** A titled group of settings rows separated by hairlines. */
+function Group({ title, children }: { title?: string; children: ReactNode }) {
+  return (
+    <section>
+      {title && <h3 className="mb-1.5 px-3 text-[0.78rem] font-semibold tracking-wide text-primary">{title}</h3>}
+      <div className="divide-y divide-outline-variant/50 rounded-[24px] bg-surface-container px-4">{children}</div>
+    </section>
+  )
+}
+
+/** One setting: label (+ optional hint) with its control below. */
+function Row({ label, hint, children }: { label?: string; hint?: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-2.5 py-3.5">
+      {label && <div><div className="text-[0.875rem] font-medium">{label}</div>{hint && <div className="mt-0.5 text-[0.75rem] text-on-surface-variant">{hint}</div>}</div>}
+      {children}
+    </div>
+  )
+}
+
+/** Smoothly collapses its children (no layout jump). */
+function Collapse({ open, children }: { open: boolean; children: ReactNode }) {
+  return (
+    <div className={cn('grid transition-[grid-template-rows,opacity] duration-300 ease-[var(--ease-emphasized)]', open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0')} aria-hidden={!open} inert={!open}>
+      <div className="min-h-0 overflow-hidden">{children}</div>
+    </div>
+  )
+}
+
+export function SettingsDialog({ open, tab, onTab, onClose, s, downloads, onReset, onShortcuts }: Props) {
   const t = useT()
+  const set = settingsStore.set
+  const body = useRef<HTMLDivElement>(null)
+  const accent = accentStore.use().hex
+  const navOpen = uiStore.use().nav
   const [pathTxt, setPathTxt] = useState(s.saveDir)
   useEffect(() => setPathTxt(s.saveDir), [s.saveDir])
+  useEffect(() => { body.current?.scrollTo({ top: 0 }) }, [tab])
+
   const commitPath = () => {
     const v = pathTxt.trim().replace(/^"(.*)"$/, '$1')
-    if (v !== s.saveDir) { set({ saveDir: v }); toast.success(t('folderChanged')) }
+    if (v !== s.saveDir) set({ saveDir: v })
   }
-  const set = settingsStore.set
-  const custom = !THEME_COLORS.some((c) => c.hex.toLowerCase() === s.seed.toLowerCase())
-
   const chooseDir = async () => {
     if (!isTauri()) { toast.info(t('desktopOnly')); return }
-    try { const d = await pickFolder(); if (d) { set({ saveDir: d }); toast.success(t('folderChanged')) } } catch { toast.error(t('saveFail')) }
+    try { const d = await pickFolder(); if (d) set({ saveDir: d }) } catch { toast.error(t('saveFail')) }
   }
   const openDir = async () => {
     if (!isTauri()) { toast.info(t('desktopOnly')); return }
     try { await openFolder(s.saveDir || downloads) } catch { toast.error(t('saveFail')) }
   }
+  const current = effectiveSeed(s, accent)
+  const custom = !THEME_COLORS.some((c) => c.hex.toLowerCase() === s.seed.toLowerCase())
 
-  return (
-    <Dialog open={open} onClose={onClose} title={t('settings')} icon={Cog} size="lg" closeLabel={t('close')} scrollTopLabel={t('scrollTop')}
-      actions={[{ label: t('resetAll'), icon: RotateCcw, variant: 'dangerTonal', onClick: onReset }, { label: t('done'), icon: Check, variant: 'filled', onClick: onClose }]}>
-      <div>
-        <div className="stagger flex flex-col gap-3 pb-2">
-          <Card title={t('sTheme')} icon={Sun}>
-            <Segmented value={s.theme} onChange={(v) => set({ theme: v })} options={[{ value: 'system', label: t('system'), icon: Monitor }, { value: 'light', label: t('light'), icon: Sun }, { value: 'dark', label: t('dark'), icon: Moon }]} />
-          </Card>
-
-          <Card title={t('sColor')} icon={Palette}>
-            <div className="flex flex-col gap-4">
-              <div className="grid grid-cols-6 gap-2.5 sm:grid-cols-9">
-                {THEME_COLORS.map((c) => {
-                  const on = c.hex.toLowerCase() === s.seed.toLowerCase()
-                  return (
-                    <Tooltip key={c.id} label={t(('c_' + c.id) as K)} side="top" className="flex justify-center">
-                      <button type="button" aria-label={t(('c_' + c.id) as K)} aria-pressed={on} onClick={() => set({ seed: c.hex })}
-                        className={cn('relative flex h-11 w-11 items-center justify-center transition-all duration-300 ease-[var(--ease-spring)] hover:scale-110', on ? 'rounded-2xl' : 'rounded-full')} style={{ background: c.hex }}>
-                        {on && <Check size={20} strokeWidth={3} className="anim-pop text-white drop-shadow" />}
-                      </button>
-                    </Tooltip>
-                  )
-                })}
-              </div>
-              <div className="mt-1 flex items-center gap-3 rounded-2xl bg-surface-container-high p-3"><div className="flex-1"><ColorField label={t('customColor')} value={s.seed} onChange={(v) => set({ seed: v })} /></div>{custom && <Sparkles size={18} className="text-primary" />}</div>
-              <div>
-                <div className="mb-1.5 flex items-center gap-2 text-[0.8rem] font-medium text-on-surface-variant"><Sparkles size={15} />{t('sVariant')}</div>
-                <Segmented value={s.variant} onChange={(v) => set({ variant: v })} options={[{ value: 'tonal', label: t('vTonal') }, { value: 'vibrant', label: t('vVibrant') }]} />
-              </div>
-              <div>
-                <div className="mb-1.5 flex items-center gap-2 text-[0.8rem] font-medium text-on-surface-variant"><Contrast size={15} />{t('sContrast')}</div>
-                <Segmented value={s.contrast} onChange={(v) => set({ contrast: v })} options={[{ value: 0, label: t('cStd') }, { value: 0.5, label: t('cMed') }, { value: 1, label: t('cHigh') }]} />
-              </div>
-            </div>
-          </Card>
-
-          <Card title={t('sType')} icon={Type}>
-            <div className="flex flex-col gap-4">
-              <div>
-                <div className="mb-1.5 flex items-center gap-2 text-[0.8rem] font-medium text-on-surface-variant"><ALargeSmall size={15} />{t('sFontSize')}</div>
-                <Segmented<FontSizeId> value={s.fontSize} onChange={(v) => set({ fontSize: v })} options={[{ value: 'sm', label: t('fsSm') }, { value: 'md', label: t('fsMd') }, { value: 'lg', label: t('fsLg') }]} />
-              </div>
-              <div>
-                <div className="mb-1.5 flex items-center gap-2 text-[0.8rem] font-medium text-on-surface-variant"><Type size={15} />{t('sFont')}</div>
-                <Select<FontId> label={t('sFont')} value={s.font} onChange={(v) => set({ font: v })} options={FONTS.map((f) => ({ value: f.id, label: f.label, style: { fontFamily: f.stack }, hint: f.id === 'roboto' ? t('default') : undefined }))} />
-              </div>
-            </div>
-          </Card>
-
-          <Card title={t('sLang')} icon={Languages}>
-            <Segmented value={s.lang} onChange={(v) => set({ lang: v })} options={[{ value: 'auto', label: t('auto'), icon: Globe }, { value: 'vi', label: 'Tiếng Việt' }, { value: 'en', label: 'English' }]} />
-          </Card>
-
-          <Card title={t('sWin')} icon={AppWindow}>
-            <div className="grid gap-2 sm:grid-cols-2">
-              {([['remember', AppWindow, 'winRemember', 'winRememberD'], ['maximized', Maximize, 'winMax', 'winMaxD']] as const).map(([id, I, l, d]) => {
-                const on = s.winMode === id
+  const appearance = (
+    <>
+      <Group>
+        <Row label={t('sTheme')}>
+          <Segmented value={s.theme} onChange={(v) => set({ theme: v })} options={[{ value: 'system', label: t('system'), icon: Monitor }, { value: 'light', label: t('light'), icon: Sun }, { value: 'dark', label: t('dark'), icon: Moon }]} />
+        </Row>
+      </Group>
+      <Group title={t('sColor')}>
+        <div className="py-1.5">
+          <Switch checked={s.autoColor} onChange={(v) => set({ autoColor: v })} label={t('autoColor')} hint={t('autoColorHint')} />
+        </div>
+        <Collapse open={s.autoColor}>
+          <div className="flex items-center gap-3 py-3.5">
+            <span className="h-9 w-9 shrink-0 rounded-full border border-outline-variant" style={{ background: current }} />
+            <div className="min-w-0"><div className="text-[0.75rem] text-on-surface-variant">{t('currentColor')}</div><div className="font-mono text-[0.85rem]">{current.toUpperCase()}</div></div>
+          </div>
+        </Collapse>
+        <Collapse open={!s.autoColor}>
+          <div className="flex flex-col gap-4 py-3.5">
+            <div className="grid grid-cols-6 gap-2 sm:grid-cols-9">
+              {THEME_COLORS.map((c) => {
+                const on = c.hex.toLowerCase() === s.seed.toLowerCase()
                 return (
-                  <button key={id} type="button" aria-pressed={on} onClick={() => set({ winMode: id })}
-                    className={cn('sl morph sq flex items-start gap-3 border p-3.5 text-left', on ? 'border-primary bg-primary-container text-on-primary-container' : 'border-outline-variant')} style={{ borderRadius: on ? 18 : 26 }}>
-                    <I size={22} className="mt-0.5" /><span className="min-w-0 flex-1"><span className="block text-[0.875rem] font-semibold">{t(l)}</span><span className="block text-[0.75rem] opacity-80">{t(d)}</span></span>
-                    {on && <Check size={18} className="anim-pop mt-0.5" />}
-                  </button>
+                  <Tooltip key={c.id} label={t(('c_' + c.id) as K)} side="top" className="flex justify-center">
+                    <button type="button" aria-label={t(('c_' + c.id) as K)} aria-pressed={on} onClick={() => set({ seed: c.hex })}
+                      className={cn('relative flex h-10 w-10 items-center justify-center transition-[border-radius,transform] duration-300 ease-[var(--ease-spring)] hover:scale-110', on ? 'rounded-2xl' : 'rounded-full')} style={{ background: c.hex }}>
+                      {on && <Check size={19} strokeWidth={3} className="anim-pop text-white drop-shadow" />}
+                    </button>
+                  </Tooltip>
                 )
               })}
             </div>
-          </Card>
-
-          <Card title={t('sSave')} icon={Save}>
-            <div className="flex flex-col gap-3">
-              <div>
-                <div className="mb-1 text-[0.8rem] font-medium text-on-surface-variant">{t('savePath')}</div>
-                <div className="flex gap-2">
-                  <input className={inputCls} value={pathTxt} spellCheck={false} placeholder={downloads || t('saveDefault')} aria-label={t('savePath')}
-                    onChange={(e) => setPathTxt(e.target.value)} onBlur={commitPath} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commitPath() } }} />
-                  <Button variant="filled" icon={FolderOpen} onClick={chooseDir} className="!px-4">{t('browse')}</Button>
-                </div>
-              </div>
-              <p className="flex items-start gap-2 text-[0.78rem] text-on-surface-variant"><Info size={15} className="mt-0.5 text-primary" />{s.saveDir ? t('saveCustomHint') : t('saveDefaultHint')}</p>
-              <div className="flex flex-wrap gap-2">
-                <Button variant="tonal" size="sm" icon={ExternalLink} onClick={openDir}>{t('openFolder')}</Button>
-                {s.saveDir && <Button variant="text" size="sm" icon={RotateCcw} onClick={() => set({ saveDir: '' })}>{t('resetFolder')}</Button>}
-              </div>
-              <Switch checked={s.askSave} onChange={(v) => set({ askSave: v })} label={t('askSave')} />
+            <div className="flex items-center gap-3 rounded-2xl bg-surface-container-high p-3">
+              <div className="flex-1"><ColorField label={t('customColor')} value={s.seed} onChange={(v) => set({ seed: v })} /></div>
+              {custom && <Sparkles size={18} className="text-primary" />}
             </div>
-          </Card>
+          </div>
+        </Collapse>
+        <Row label={t('sVariant')}>
+          <Segmented value={s.variant} onChange={(v) => set({ variant: v })} options={[{ value: 'tonal', label: t('vTonal') }, { value: 'vibrant', label: t('vVibrant') }]} />
+        </Row>
+        <Row label={t('sContrast')}>
+          <Segmented value={s.contrast} onChange={(v) => set({ contrast: v })} options={[{ value: 0, label: t('cStd') }, { value: 0.5, label: t('cMed') }, { value: 1, label: t('cHigh') }]} />
+        </Row>
+      </Group>
+    </>
+  )
 
-          <Card title={t('sCapture')} icon={MonitorUp}>
-            <div className="flex flex-col gap-3">
-              <Switch checked={s.hotkey} onChange={(v) => set({ hotkey: v })} label={t('hotkey')} hint={t('hotkeyHint')} icon={Keyboard} />
-              <div>
-                <div className="mb-1.5 flex items-center gap-2 text-[0.8rem] font-medium text-on-surface-variant"><Timer size={15} />{t('delay')}</div>
-                <Segmented value={s.captureDelay} onChange={(v) => set({ captureDelay: v })} options={[{ value: 0, label: t('noDelay') }, { value: 3, label: '3s' }, { value: 5, label: '5s' }]} />
-              </div>
-            </div>
-          </Card>
+  const general = (
+    <>
+      <Group>
+        <Row label={t('sLangT')}>
+          <Segmented value={s.lang} onChange={(v) => set({ lang: v })} options={[{ value: 'auto', label: t('system') }, { value: 'en', label: t('langEn') }, { value: 'vi', label: t('langVi') }]} />
+        </Row>
+      </Group>
+      <Group title={t('sTextSize')}>
+        <Row>
+          <Segmented<FontSizeId> value={s.fontSize} onChange={(v) => set({ fontSize: v })} options={[{ value: 'sm', label: t('fsSm') }, { value: 'md', label: t('fsMd') }, { value: 'lg', label: t('fsLg') }]} />
+        </Row>
+        <div className="py-1.5"><Switch checked={s.sysFont} onChange={(v) => set({ sysFont: v })} label={t('sysFont')} hint={t('sysFontHint')} /></div>
+      </Group>
+      <Group title={t('sWin')}>
+        <Row hint={t(s.winMode === 'remember' ? 'winRememberD' : 'winMaxD')}>
+          <Segmented value={s.winMode} onChange={(v) => set({ winMode: v })} options={[{ value: 'remember', label: t('winRemember') }, { value: 'maximized', label: t('winMax') }]} />
+        </Row>
+      </Group>
+      <Group title={t('sOther')}>
+        <div className="py-1.5"><Switch checked={s.reduceMotion} onChange={(v) => set({ reduceMotion: v })} label={t('reduceMotion')} hint={t('reduceMotionHint')} /></div>
+        <div className="py-2"><Button variant="text" size="sm" icon={Keyboard} onClick={onShortcuts} className="-ml-2">{t('shortcuts')}</Button></div>
+      </Group>
+    </>
+  )
 
-          <Card title={t('sMore')} icon={Gauge}>
-            <div className="flex flex-col gap-1">
-              <Switch checked={s.reduceMotion} onChange={(v) => set({ reduceMotion: v })} label={t('reduceMotion')} />
-              <Button variant="text" size="sm" icon={Keyboard} className="self-start" onClick={onShortcuts}>{t('shortcuts')}</Button>
-            </div>
-          </Card>
+  const save = (
+    <>
+      <Group title={t('sSave')}>
+        <Row label={t('savePath')} hint={s.saveDir ? t('saveCustomHint') : t('saveDefaultHint')}>
+          <div className="flex gap-2">
+            <input className={inputCls} value={pathTxt} spellCheck={false} placeholder={downloads || t('saveDefault')} aria-label={t('savePath')}
+              onChange={(e) => setPathTxt(e.target.value)} onBlur={commitPath} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commitPath() } }} />
+            <Button variant="filled" icon={FolderOpen} onClick={chooseDir} className="!px-4">{t('browse')}</Button>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="tonal" size="sm" icon={ExternalLink} onClick={openDir}>{t('openFolder')}</Button>
+            {s.saveDir && <Button variant="text" size="sm" icon={RotateCcw} onClick={() => set({ saveDir: '' })}>{t('resetFolder')}</Button>}
+          </div>
+        </Row>
+        <div className="py-1.5"><Switch checked={s.askSave} onChange={(v) => set({ askSave: v })} label={t('askSave')} /></div>
+      </Group>
+      <Group title={t('sCapture')}>
+        <div className="py-1.5"><Switch checked={s.hotkey} onChange={(v) => set({ hotkey: v })} label={t('hotkey')} hint={t('hotkeyHint')} /></div>
+        <Row label={t('delay')}>
+          <Segmented value={s.captureDelay} onChange={(v) => set({ captureDelay: v })} options={[{ value: 0, label: t('noDelay') }, { value: 3, label: '3s' }, { value: 5, label: '5s' }]} />
+        </Row>
+      </Group>
+    </>
+  )
 
-          {/* author: always the last block */}
-          <Card tone="highlight" className="relative overflow-hidden">
-            <div className="blob absolute -right-8 -top-8 h-32 w-32 bg-primary/15" />
-            <div className="relative flex items-center gap-4">
-              <div className="blob flex h-14 w-14 shrink-0 items-center justify-center bg-primary text-on-primary"><Heart size={24} fill="currentColor" /></div>
-              <div className="min-w-0 flex-1">
-                <div className="text-[0.72rem] font-semibold uppercase tracking-wider opacity-75">{t('author')}</div>
-                <div className="text-[1.15rem] font-bold">{AUTHOR}</div>
-                <div className="text-[0.8rem] opacity-85">{t('aiBy')} <b>Claude</b> · Anthropic</div>
-              </div>
-              <Button variant="filled" size="sm" onClick={() => openExternal(REPO)} icon={Globe}>GitHub</Button>
-            </div>
-          </Card>
+  const about = (
+    <>
+      <div className="flex flex-col items-center gap-1.5 pb-2 pt-3 text-center">
+        <img src="./icon.svg" alt="" width={88} height={88} className="h-[88px] w-[88px]" />
+        <h3 className="mt-2 text-[1.5rem] font-semibold tracking-tight">Material Screenshot</h3>
+        <p className="text-[0.85rem] text-on-surface-variant">{t('tagline')}</p>
+        <span className="mt-1 rounded-full bg-secondary-container px-3 py-1 text-[0.75rem] font-semibold text-on-secondary-container">{t('version')} {VERSION}</span>
+      </div>
+      <Group>
+        <div className="flex items-center gap-3.5 py-3.5">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-container text-on-primary-container"><UserRound size={19} /></span>
+          <div className="min-w-0"><div className="text-[0.75rem] text-on-surface-variant">{t('author')}</div><div className="truncate text-[0.9rem] font-medium">{AUTHOR}</div></div>
+        </div>
+        <div className="flex items-center gap-3.5 py-3.5">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full" style={{ background: 'color-mix(in srgb, #D97757 18%, transparent)' }}><ClaudeMark size={24} /></span>
+          <div className="min-w-0"><div className="text-[0.75rem] text-on-surface-variant">{t('builtWith')}</div><div className="truncate text-[0.9rem] font-medium">{AI_NAME}</div></div>
+        </div>
+        <div className="flex items-center gap-3.5 py-3.5">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-container text-on-primary-container"><Scale size={19} /></span>
+          <div className="min-w-0"><div className="text-[0.75rem] text-on-surface-variant">{t('license')}</div><div className="truncate text-[0.9rem] font-medium">MIT</div></div>
+        </div>
+      </Group>
+    </>
+  )
+
+  const content: Record<SettingsTab, ReactNode> = { appearance, general, save, about }
+  const actions = tab === 'about'
+    ? [{ label: t('close'), icon: Check, variant: 'filled' as const, onClick: onClose }]
+    : [{ label: t('resetAll'), icon: RotateCcw, variant: 'dangerTonal' as const, onClick: onReset }, { label: t('done'), icon: Check, variant: 'filled' as const, onClick: onClose }]
+
+  return (
+    <Dialog open={open} onClose={onClose} title={t('settings')} icon={Cog} size="lg" tall bare closeLabel={t('close')} actions={actions}>
+      <div className="flex min-h-0 flex-1 flex-col sm:flex-row">
+        <nav role="tablist" aria-orientation="vertical" aria-label={t('settings')}
+          className={cn('flex shrink-0 gap-1 overflow-x-auto px-4 pb-3 sm:flex-col sm:overflow-hidden sm:pb-4 sm:pl-4 sm:pr-2 sm:transition-[width] sm:duration-[350ms] sm:ease-[var(--ease-spatial)]', navOpen ? 'sm:w-56' : 'sm:w-[76px]')}>
+          <Tooltip label={t(navOpen ? 'collapseNav' : 'expandNav')} side="right" className="hidden sm:flex">
+            <button type="button" aria-label={t(navOpen ? 'collapseNav' : 'expandNav')} aria-expanded={navOpen} onClick={() => uiStore.set({ nav: !navOpen })}
+              className="sl press mb-1 flex h-12 w-12 items-center justify-center rounded-xl text-on-surface-variant">
+              {navOpen ? <PanelLeftClose size={20} /> : <PanelLeftOpen size={20} />}
+            </button>
+          </Tooltip>
+          {TABS.map(({ id, icon: I, label }) => {
+            const on = tab === id
+            const btn = (
+              <button type="button" role="tab" aria-selected={on} aria-label={t(label)} onClick={() => onTab(id)}
+                className={cn('sl press flex h-12 shrink-0 items-center gap-3 rounded-xl text-[0.875rem] font-medium', navOpen ? 'px-4 sm:w-full' : 'px-4 sm:w-12 sm:justify-center sm:px-0',
+                  on ? 'bg-secondary-container text-on-secondary-container' : 'text-on-surface-variant')}>
+                <I size={20} className="shrink-0" /><span className={cn('truncate', !navOpen && 'sm:hidden')}>{t(label)}</span>
+              </button>
+            )
+            return navOpen ? <div key={id} className="contents">{btn}</div> : <Tooltip key={id} label={t(label)} side="right" className="flex">{btn}</Tooltip>
+          })}
+        </nav>
+        <div className="relative flex min-h-0 flex-1 flex-col">
+          <div ref={body} role="tabpanel" className="min-h-0 flex-1 overflow-y-auto px-4 pb-4 sm:pl-2 sm:pr-6">
+            <div key={tab} className="anim-left flex flex-col gap-4">{content[tab]}</div>
+          </div>
+          <ScrollTop target={body} label={t('scrollTop')} />
         </div>
       </div>
     </Dialog>

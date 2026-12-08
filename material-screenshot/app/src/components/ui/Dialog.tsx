@@ -9,6 +9,10 @@ export interface DialogAction { label: string; icon: LucideIcon; variant?: Varia
 interface Props {
   open: boolean; onClose: () => void; title: string; icon?: LucideIcon; actions?: DialogAction[]; closeLabel: string
   size?: 'sm' | 'md' | 'lg'; children: ReactNode; tone?: 'primary' | 'danger'; scrollTopLabel?: string
+  /** Fixed height, so switching content inside never resizes the dialog. */
+  tall?: boolean
+  /** The body manages its own padding and scrolling. */
+  bare?: boolean
 }
 
 /** Keeps a component mounted while its exit animation plays. */
@@ -24,7 +28,7 @@ function useMounted(open: boolean, ms = 200) {
 
 const FOCUSABLE = 'button:not(:disabled),[href],input:not(:disabled),select,textarea,[tabindex]:not([tabindex="-1"])'
 
-export function Dialog({ open, onClose, title, icon: Icon, actions, closeLabel, size = 'md', children, tone = 'primary', scrollTopLabel }: Props) {
+export function Dialog({ open, onClose, title, icon: Icon, actions, closeLabel, size = 'md', children, tone = 'primary', scrollTopLabel, tall, bare }: Props) {
   const bodyRef = useRef<HTMLDivElement>(null)
   const mounted = useMounted(open)
   const card = useRef<HTMLDivElement>(null)
@@ -50,9 +54,9 @@ export function Dialog({ open, onClose, title, icon: Icon, actions, closeLabel, 
   }
   return createPortal(
     <div className="fixed inset-0 z-[100] flex items-end justify-center sm:items-center sm:p-4" onKeyDown={onKey}>
-      <div className="scrim absolute inset-0" style={{ animation: `${open ? 'fade-in' : 'fade-in'} .2s ease both`, opacity: open ? 1 : 0, transition: 'opacity .2s' }} onClick={onClose} />
+      <div className="scrim absolute inset-0" style={{ animation: 'fade-in .2s ease both', opacity: open ? 1 : 0, transition: 'opacity .2s' }} onClick={onClose} />
       <div ref={card} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}
-        className={cn('relative flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-[28px] bg-surface-container-high text-on-surface outline-none elev-5 sm:rounded-[28px]', w)}
+        className={cn('relative flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-[28px] bg-surface-container-high text-on-surface outline-none elev-5 sm:rounded-[28px]', tall && 'h-[min(680px,92vh)]', w)}
         style={{ animation: open ? 'pop-in .4s var(--ease-spring) both' : undefined, opacity: open ? undefined : 0, transform: open ? undefined : 'scale(.94) translateY(10px)', transition: 'opacity .18s, transform .18s' }}>
         <div className="flex items-center gap-3 px-6 pb-3 pt-5">
           {Icon && <span className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl', tone === 'danger' ? 'bg-error-container text-on-error-container' : 'bg-primary-container text-on-primary-container')}><Icon size={22} /></span>}
@@ -60,7 +64,7 @@ export function Dialog({ open, onClose, title, icon: Icon, actions, closeLabel, 
           <IconButton icon={X} label={closeLabel} shortcut="Esc" onClick={onClose} />
         </div>
         <div className="relative flex min-h-0 flex-1 flex-col">
-          <div ref={bodyRef} data-body className="min-h-0 flex-1 overflow-y-auto px-6 pb-4">{children}</div>
+          <div ref={bodyRef} data-body className={cn('min-h-0 flex-1', bare ? 'flex flex-col overflow-hidden' : 'overflow-y-auto px-6 pb-4')}>{children}</div>
           {scrollTopLabel && <ScrollTop target={bodyRef} label={scrollTopLabel} />}
         </div>
         {actions && actions.length > 0 && (

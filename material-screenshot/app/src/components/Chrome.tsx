@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import {
   ClipboardPaste, Copy, Crop as CropIcon, Download, FileDown, FolderOpen, Info, Maximize2, Minus, MonitorUp, Redo2, Scan, Settings as Cog, SlidersHorizontal,
-  Square, Undo2, X, ZoomIn, ZoomOut, Eye, Save, FileImage, Monitor, Crosshair,
+  Square, Undo2, X, ZoomIn, ZoomOut, Eye, PanelRightClose, PanelRightOpen, Save, FileImage, Monitor, Crosshair,
 } from 'lucide-react'
 import type { Editor } from '../lib/editor'
 import { useT } from '../lib/i18n'
@@ -24,7 +24,7 @@ export function TitleBar({ file }: { file: string }) {
   const w = appWindow()
   return (
     <header data-tauri-drag-region className="flex h-11 shrink-0 select-none items-center gap-3 pl-3.5 pr-1.5">
-      <img data-tauri-drag-region src="./icon.svg" alt="" className="pointer-events-none h-6 w-6" />
+      <img data-tauri-drag-region src="./icon-small.svg" alt="" className="pointer-events-none h-6 w-6" />
       <span data-tauri-drag-region className="pointer-events-none text-[0.85rem] font-semibold tracking-tight">Material Screenshot</span>
       {file && <span data-tauri-drag-region className="pointer-events-none max-w-[40vw] truncate rounded-full bg-secondary-container px-3 py-0.5 text-[0.72rem] font-medium text-on-secondary-container anim-pop">{file}</span>}
       <div data-tauri-drag-region className="flex-1 self-stretch" />
@@ -43,7 +43,7 @@ import { Tooltip as Tip } from './ui/Tooltip'
 interface TBProps {
   ed: Editor; compact: boolean; narrow: boolean; canCapture: boolean
   onOpen: () => void; onPaste: () => void; onCapture: (region: boolean) => void; onCopy: () => void; onSave: (fmt?: 'png' | 'jpeg' | 'webp', ask?: boolean) => void
-  onSettings: () => void; onAbout: () => void; onPanel: () => void; onCompare: (on: boolean) => void
+  onSettings: () => void; onAbout: () => void; onPanel: () => void; compare: boolean; onCompare: () => void; panel: boolean; onTogglePanel: () => void
 }
 export function Toolbar(p: TBProps) {
   const t = useT(), { ed, compact } = p, has = ed.has
@@ -62,26 +62,26 @@ export function Toolbar(p: TBProps) {
       <IconButton icon={Undo2} label={t('undo')} shortcut="Ctrl+Z" disabled={!ed.canUndo} onClick={() => ed.undo()} />
       <IconButton icon={Redo2} label={t('redo')} shortcut="Ctrl+Y" disabled={!ed.canRedo} onClick={() => ed.redo()} />
       <div className="flex-1" />
-      <Tip label={t('compareHint')} shortcut="X">
-        <button type="button" disabled={!has} aria-label={t('compare')} onPointerDown={() => p.onCompare(true)} onPointerUp={() => p.onCompare(false)} onPointerLeave={() => p.onCompare(false)} onPointerCancel={() => p.onCompare(false)}
-          className="sl morph flex h-10 w-10 items-center justify-center text-on-surface-variant"><Eye size={20} /></button>
-      </Tip>
+      <IconButton icon={Eye} label={t('compareHint')} shortcut="X" disabled={!has} selected={p.compare} onClick={p.onCompare} />
       <Button variant="outlined" icon={Copy} disabled={!has} tip={compact ? t('copy') : undefined} shortcut="Ctrl+C" onClick={p.onCopy} className={cls}>{lbl(t('copy'))}</Button>
       <SplitButton variant="filled" label={t('save')} icon={Download} compact={compact} disabled={!has} onMain={() => p.onSave()} menuLabel={t('saveMore')} tip={compact ? t('save') : undefined} shortcut="Ctrl+S"
         items={[{ label: t('savePng'), icon: FileImage, onClick: () => p.onSave('png') }, { label: t('saveJpg'), icon: FileDown, onClick: () => p.onSave('jpeg') }, { label: t('saveWebp'), icon: FileDown, onClick: () => p.onSave('webp') }, { label: t('saveAs'), icon: Save, onClick: () => p.onSave(undefined, true) }]} />
       <span className="mx-1 h-6 w-px bg-outline-variant" />
-      {p.narrow && <IconButton icon={SlidersHorizontal} label={t('options')} variant="tonal" onClick={p.onPanel} />}
+      {p.narrow
+        ? <IconButton icon={SlidersHorizontal} label={t('options')} variant="tonal" onClick={p.onPanel} />
+        : <IconButton icon={p.panel ? PanelRightClose : PanelRightOpen} label={t(p.panel ? 'hidePanel' : 'showPanel')} shortcut="Ctrl+B" onClick={p.onTogglePanel} />}
       <IconButton icon={Cog} label={t('settings')} onClick={p.onSettings} />
       <IconButton icon={Info} label={t('about')} onClick={p.onAbout} />
     </div>
   )
 }
 
-export function StatusBar({ ed, zoom, scale, onZoom, version }: { ed: Editor; zoom: Zoom; scale: number; onZoom: (z: Zoom) => void; version: number }) {
+export function StatusBar({ ed, zoom, scale, onZoom, version, busy }: { ed: Editor; zoom: Zoom; scale: number; onZoom: (z: Zoom) => void; version: number; busy: string }) {
   const t = useT()
   void version
   let info = t('ready')
   if (ed.has) info = ed.cropMode ? `${ed.crop.w} × ${ed.crop.h} px` : (() => { const o = ed.outputSize(); return `${ed.crop.w} × ${ed.crop.h} px  →  ${o.w} × ${o.h} px (${o.s}x)` })()
+  if (busy) info = busy
   const cur = zoom === 'fit' ? scale : zoom
   return (
     <footer className="flex h-9 shrink-0 items-center justify-between gap-3 px-4 text-[0.75rem] text-on-surface-variant">

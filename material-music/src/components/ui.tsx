@@ -161,7 +161,7 @@ export function Modal({ title, children, actions, onClose, wide }: { title: stri
   }, [onClose]);
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 animate-fade-in p-6" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className={`bg-surface-container-high text-on-surface rounded-m3-xl p-6 shadow-2xl animate-scale-in max-h-[88vh] flex flex-col ${wide ? 'w-[640px]' : 'w-[420px]'} max-w-full`}>
+      <div className={`glass bg-surface-container-high text-on-surface rounded-m3-xl p-6 shadow-2xl animate-scale-in max-h-[88vh] flex flex-col ${wide ? 'w-[640px]' : 'w-[420px]'} max-w-full`}>
         <h2 className="text-headline-sm emph mb-4 shrink-0">{title}</h2>
         <div className="overflow-y-auto min-h-0 -mx-2 px-2">{children}</div>
         {actions && <div className="flex justify-end gap-2 mt-6 shrink-0">{actions}</div>}
@@ -205,7 +205,7 @@ export function ContextMenu() {
   return (
     <div
       ref={ref} style={{ left: pos.x, top: pos.y }}
-      className="fixed z-[60] min-w-[220px] max-w-[320px] py-2 rounded-xl bg-surface-container shadow-xl border border-outline-variant/40 animate-scale-in origin-top-left"
+      className="glass fixed z-[60] min-w-[220px] max-w-[320px] py-2 rounded-xl bg-surface-container shadow-xl border border-outline-variant/40 animate-scale-in origin-top-left"
       onContextMenu={(e) => e.preventDefault()}
     >
       {menu.items.map((it, i) =>
@@ -362,7 +362,7 @@ export function Select<T extends string>({
         <div
           ref={list} role="listbox" aria-label={label}
           style={{ position: 'fixed', left: pos.left, width: pos.width, top: pos.top, bottom: pos.bottom, maxHeight: pos.maxH }}
-          className="z-[120] overflow-y-auto overscroll-contain rounded-2xl bg-surface-container-high text-on-surface py-1.5 shadow-xl ring-1 ring-outline-variant/40 animate-scale-in origin-top"
+          className="glass z-[120] overflow-y-auto overscroll-contain rounded-2xl bg-surface-container-high text-on-surface py-1.5 shadow-xl ring-1 ring-outline-variant/40 animate-scale-in origin-top"
         >
           {options.map((o, i) => (
             <button

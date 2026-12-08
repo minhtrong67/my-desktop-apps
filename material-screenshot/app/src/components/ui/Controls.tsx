@@ -26,7 +26,7 @@ export function Slider({ label, value, min, max, step = 1, onChange, format }: S
 
 export function Switch({ checked, onChange, label, hint, icon: Icon }: { checked: boolean; onChange: (v: boolean) => void; label: string; hint?: string; icon?: LucideIcon }) {
   return (
-    <button type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)} className="sl morph flex w-full items-center gap-3 rounded-2xl px-1 py-1.5 text-left">
+    <button type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)} className="sl press -mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-2xl px-2 py-1.5 text-left">
       {Icon && <Icon size={18} className="text-on-surface-variant" />}
       <span className="min-w-0 flex-1"><span className="block text-[0.875rem] font-medium text-on-surface">{label}</span>{hint && <span className="block text-[0.75rem] text-on-surface-variant">{hint}</span>}</span>
       <span className={cn('relative h-8 w-[52px] shrink-0 rounded-full border-2 transition-colors duration-300', checked ? 'border-primary bg-primary' : 'border-outline bg-surface-container-highest')}>
@@ -46,7 +46,7 @@ export function Segmented<T extends string | number>({ value, onChange, options,
       {options.map((o, i) => {
         const on = o.value === value, first = i === 0, last = i === options.length - 1
         return (
-          <button key={String(o.value)} type="button" role="radio" aria-checked={on} title={undefined} aria-label={o.tip ?? o.label} onClick={() => onChange(o.value)}
+          <button key={String(o.value)} type="button" role="radio" aria-checked={on} aria-label={o.tip ?? o.label} onClick={() => onChange(o.value)}
             className={cn('sl flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 border px-3 text-[0.8rem] font-medium transition-[border-radius,background-color,color] duration-300 ease-[var(--ease-spring)]',
               on ? 'rounded-full border-secondary-container bg-secondary-container text-on-secondary-container' : cn('border-outline-variant text-on-surface-variant', wrap ? 'rounded-xl' : cn(first ? 'rounded-l-full rounded-r-md' : last ? 'rounded-l-md rounded-r-full' : 'rounded-md')))}>
             {on && !o.icon && <Check size={15} className="anim-pop" />}

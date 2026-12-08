@@ -49,7 +49,7 @@ Material Music phát các bài hát lưu trên máy tính của bạn. Ứng d�
 - Lưu trữ an toàn: ghi nguyên tử, tự khôi phục, sao lưu hằng ngày, sao lưu và khôi phục thủ công.
 
 **Phát nhạc**
-- Phát liền mạch, crossfade, ReplayGain, equalizer 10 băng, đổi tốc độ và visualizer sóng nhạc M3E.
+- Phát liền mạch, crossfade, ReplayGain, equalizer 10 băng, đổi tốc độ và visualizer cột sóng âm đồng bộ theo độ trễ đầu ra.
 - Hàng chờ kéo thả, hẹn giờ tắt có giảm dần âm lượng, mini player, chọn thiết bị âm thanh.
 - Lời bài hát đồng bộ từ tệp `.lrc` hoặc thẻ nhúng. Lời còn thiếu có thể tra trên [LRCLIB](https://lrclib.net) khi bạn yêu cầu.
 - Scrobble [ListenBrainz](https://listenbrainz.org) tùy chọn (mặc định tắt).

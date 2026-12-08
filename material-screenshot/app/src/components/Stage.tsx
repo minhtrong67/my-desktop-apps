@@ -161,7 +161,7 @@ export function Stage({ ed, version, zoom, onZoom, onScale, showOriginal, showTo
       {!has && <div className="absolute inset-0 overflow-auto">{empty}</div>}
       {has && (
         <div className="absolute inset-0 flex items-center justify-center">
-          <canvas ref={cvRef} key={ed.name + ed.crop.w} className="anim-pop block max-h-none max-w-none rounded-[2px]" style={{ touchAction: 'none', cursor: spaceDown ? 'grab' : 'default' }}
+          <canvas ref={cvRef} key={ed.srcId} className="anim-pop block max-h-none max-w-none rounded-[2px]" style={{ touchAction: 'none', cursor: spaceDown ? 'grab' : 'default' }}
             onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} />
         </div>
       )}
@@ -183,7 +183,6 @@ export function Stage({ ed, version, zoom, onZoom, onScale, showOriginal, showTo
           <IconButton icon={Trash2} size="sm" side="top" variant="danger" label={t('deleteSel')} shortcut="Del" disabled={ed.selId == null} onClick={() => ed.deleteSelected()} />
         </div>
       )}
-      {has && ed.busy && <div className="absolute inset-x-6 top-0"><div className="wavy" /></div>}
       {has && showOriginal && <div className="anim-pop absolute left-3 top-3 rounded-full bg-inverse-surface px-3 py-1 text-[0.75rem] font-semibold text-inverse-on-surface">{t('original')}</div>}
     </div>
   )
@@ -196,6 +195,6 @@ function TextInput({ x, y, size, color, onDone }: { x: number; y: number; size: 
   const end = (ok: boolean) => { if (done.current) return; done.current = true; onDone(ok, ref.current?.value ?? '') }
   return (
     <input ref={ref} type="text" onKeyDown={(e) => { e.stopPropagation(); if (e.key === 'Enter') end(true); else if (e.key === 'Escape') end(false) }} onBlur={() => end(true)}
-      className={cn('absolute z-20 min-w-[8ch] rounded-md border-2 border-primary bg-surface/80 px-1 font-semibold outline-none backdrop-blur')} style={{ left: x, top: y, fontSize: size, color, lineHeight: 1.2 }} />
+      className={cn('absolute z-20 min-w-[8ch] rounded-md border-2 border-primary bg-surface/90 px-1 font-semibold outline-none')} style={{ left: x, top: y, fontSize: size, color, lineHeight: 1.2 }} />
   )
 }

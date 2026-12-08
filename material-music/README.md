@@ -49,7 +49,7 @@ Material Music plays the songs stored on your computer. It is **offline-first an
 - Safe storage: atomic writes, automatic recovery, daily backups, manual backup and restore.
 
 **Playback**
-- Gapless playback, crossfade, ReplayGain, 10-band equalizer, playback speed and an Expressive wave visualizer.
+- Gapless playback, crossfade, ReplayGain, 10-band equalizer, playback speed and a spectrum-bar visualizer synced to the output delay.
 - Queue with drag to reorder, sleep timer with fade-out, mini player, audio output selection.
 - Synced lyrics from `.lrc` files or embedded tags. Missing lyrics can be looked up on [LRCLIB](https://lrclib.net) when you ask for it.
 - Optional [ListenBrainz](https://listenbrainz.org) scrobbling (off by default).

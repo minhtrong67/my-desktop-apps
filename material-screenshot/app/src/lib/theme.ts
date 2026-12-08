@@ -15,8 +15,11 @@ const ROLES: Record<string, DynamicColor> = {
   'inverse-primary': M.inversePrimary, scrim: M.scrim, shadow: M.shadow,
 }
 
+/** Seed colour actually used: the system accent when "automatic" is on (and known), otherwise the chosen colour. */
+export const effectiveSeed = (s: Pick<Settings, 'autoColor' | 'seed'>, accent: string) => (s.autoColor && accent ? accent : s.seed)
+
 /** Applies the Material 3 colour scheme as CSS variables on <html>. */
-export function applyTheme(s: Pick<Settings, 'theme' | 'seed' | 'variant' | 'contrast'>, prefersDark: boolean) {
+export function applyTheme(s: Pick<Settings, 'theme' | 'variant' | 'contrast'> & { seed: string }, prefersDark: boolean) {
   const dark = s.theme === 'dark' || (s.theme === 'system' && prefersDark)
   const Scheme = s.variant === 'vibrant' ? SchemeVibrant : SchemeTonalSpot
   let argb = 0xff2196f3

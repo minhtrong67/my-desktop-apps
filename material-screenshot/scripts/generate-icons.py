@@ -7,11 +7,12 @@ Generates every icon of Material Screenshot (Material 3 Expressive style, red).
 
 Output
   assets/icon.svg, assets/icon-small.svg     master artwork (small = simplified for <= 48 px)
+  app/public/icon*.svg                       copies used inside the app
   assets/*.png                               web icons (favicon, PWA, Apple touch)
   src-tauri/icons/*                          32x32, 128x128, 128x128@2x, icon.png, Square*Logo, StoreLogo,
                                              icon.ico (app), installer.ico (setup), uninstaller.ico (uninstall)
   src-tauri/installer/*.bmp                  NSIS header / sidebar bitmaps
-Every .ico contains the standard Windows sizes 16, 20, 24, 32, 40, 48, 64, 96, 128, 256.
+Every .ico holds 16 sizes (16 ... 256) so File Explorer is sharp in every view and at every DPI scale.
 """
 import io, math, struct
 from pathlib import Path
@@ -20,8 +21,8 @@ import cairosvg
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent.parent
-ASSETS, ICONS, INST = ROOT / "assets", ROOT / "src-tauri" / "icons", ROOT / "src-tauri" / "installer"
-for d in (ASSETS, ICONS, INST):
+ASSETS, ICONS, INST, PUBLIC = ROOT / "assets", ROOT / "src-tauri" / "icons", ROOT / "src-tauri" / "installer", ROOT / "app" / "public"
+for d in (ASSETS, ICONS, INST, PUBLIC):
     d.mkdir(parents=True, exist_ok=True)
 
 # Material 3 Expressive red palette (seed #F44336 = Material Red 500)
@@ -30,14 +31,21 @@ CONTAINER, ON_CONTAINER = "#FFDAD5", "#73342C"
 SURFACE, AMBER, AMBER_DEEP = "#FFF8F7", "#FCDFA6", "#574419"
 
 
-def cookie(cx, cy, r, amp, lobes, n=720):
-    """Closed 'cookie / scalloped' Expressive shape as an SVG path."""
+def cookie(cx, cy, r, amp, lobes, per=8):
+    """Closed 'cookie / scalloped' Expressive shape as a smooth cubic SVG path (Catmull-Rom -> Bezier)."""
+    n = lobes * per
     pts = []
     for i in range(n):
         t = 2 * math.pi * i / n
         rad = r + amp * math.cos(lobes * t)
-        pts.append(f"{cx + rad * math.cos(t - math.pi / 2):.1f} {cy + rad * math.sin(t - math.pi / 2):.1f}")
-    return "M" + " L".join(pts) + "Z"
+        pts.append((cx + rad * math.sin(t), cy - rad * math.cos(t)))
+    f = lambda v: f"{v:.1f}"
+    d = f"M{f(pts[0][0])} {f(pts[0][1])}"
+    for i in range(n):
+        p0, p1, p2, p3 = pts[(i - 1) % n], pts[i], pts[(i + 1) % n], pts[(i + 2) % n]
+        d += (f"C{f(p1[0] + (p2[0] - p0[0]) / 6)} {f(p1[1] + (p2[1] - p0[1]) / 6)} "
+              f"{f(p2[0] - (p3[0] - p1[0]) / 6)} {f(p2[1] - (p3[1] - p1[1]) / 6)} {f(p2[0])} {f(p2[1])}")
+    return d + "Z"
 
 
 def sparkle(cx, cy, s):
@@ -49,37 +57,54 @@ def sparkle(cx, cy, s):
             f"C{cx - k} {cy - k} {cx - k} {cy - k} {cx} {cy - s}Z")
 
 
-def artwork(small=False):
-    body = cookie(256, 256, 226, 15, 12)
+def artwork(level=0):
+    """level 0 = full detail (>= 64 px), 1 = small (28-48 px, no dots / sparkle), 2 = micro (<= 24 px, bold shapes only).
+
+    The scalloped body spans ~91% of the canvas with equal margins, which is how Windows draws its own icons, so the
+    icon is neither smaller nor larger than its neighbours in File Explorer (Extra large ... Small, List, Details).
+    """
+    cy = 252                                    # optical centre: leaves room for the depth layer below
+    body = cookie(256, cy, 222, 12, 12) if level < 2 else cookie(256, cy, 214, 20, 8, per=10)
     parts = [
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">',
-        f'<path d="{body}" transform="translate(0 10)" fill="{RED_DEEP}"/>',   # chunky depth layer
+        f'<path d="{body}" transform="translate(0 {8 if level < 2 else 6})" fill="{RED_DEEP}"/>',   # chunky depth layer
         f'<path d="{body}" fill="{RED}"/>',
-        # window card
-        '<rect x="112" y="168" width="288" height="226" rx="40" fill="#690005" opacity=".4"/>',
-        f'<rect x="112" y="150" width="288" height="226" rx="40" fill="{SURFACE}"/>',
-        f'<path d="M112 190a40 40 0 0 1 40-40h208a40 40 0 0 1 40 40v14H112z" fill="{CONTAINER}"/>',
     ]
-    if not small:
-        parts += [f'<circle cx="150" cy="178" r="9" fill="{RED}"/>',
-                  f'<circle cx="178" cy="178" r="9" fill="#F9A825"/>',
-                  f'<circle cx="206" cy="178" r="9" fill="#4CAF50"/>']
-    parts += [
-        f'<rect x="134" y="222" width="244" height="132" rx="24" fill="{CONTAINER}"/>',
-        f'<circle cx="326" cy="262" r="22" fill="{AMBER}"/>',
-        f'<path d="M134 330v-8l62-66 46 48 34-30 102 70v10a24 24 0 0 1-24 24H158a24 24 0 0 1-24-24z" fill="{RED}"/>',
-        f'<path d="M232 354l62-50 84 50z" fill="{ON_CONTAINER}"/>',
-    ]
-    if not small:
-        parts += [f'<path d="{sparkle(402, 118, 62)}" fill="{AMBER}" stroke="{SURFACE}" stroke-width="10" stroke-linejoin="round"/>',
-                  f'<path d="{sparkle(446, 186, 22)}" fill="{SURFACE}"/>']
+    if level < 2:
+        parts += [
+            '<rect x="108" y="156" width="296" height="224" rx="40" fill="#690005" opacity=".4"/>',
+            f'<rect x="108" y="140" width="296" height="224" rx="40" fill="{SURFACE}"/>',
+            f'<path d="M108 180a40 40 0 0 1 40-40h216a40 40 0 0 1 40 40v14H108z" fill="{CONTAINER}"/>',
+        ]
+        if level == 0:
+            parts += [f'<circle cx="146" cy="168" r="9" fill="{RED}"/>',
+                      f'<circle cx="174" cy="168" r="9" fill="#F9A825"/>',
+                      f'<circle cx="202" cy="168" r="9" fill="#4CAF50"/>']
+        parts += [
+            f'<rect x="130" y="212" width="252" height="130" rx="24" fill="{CONTAINER}"/>',
+            f'<circle cx="328" cy="250" r="22" fill="{AMBER}"/>',
+            f'<path d="M130 318v-8l64-66 46 48 34-30 108 70v8a24 24 0 0 1-24 24H154a24 24 0 0 1-24-24z" fill="{RED}"/>',
+            f'<path d="M232 342l62-50 88 50z" fill="{ON_CONTAINER}"/>',
+        ]
+        if level == 0:
+            parts += [f'<path d="{sparkle(398, 116, 52)}" fill="{AMBER}" stroke="{SURFACE}" stroke-width="10" stroke-linejoin="round"/>',
+                      f'<path d="{sparkle(440, 174, 18)}" fill="{SURFACE}"/>']
+    else:
+        parts += [
+            f'<rect x="92" y="118" width="328" height="278" rx="56" fill="{SURFACE}"/>',
+            f'<circle cx="322" cy="206" r="34" fill="{AMBER}"/>',
+            f'<path d="M92 340l92-104 70 74 52-44 114 98v4a56 56 0 0 1-56 56H148a56 56 0 0 1-56-56z" fill="{RED}"/>',
+            f'<path d="M226 396l74-62 120 62z" fill="{ON_CONTAINER}"/>',
+        ]
     parts.append("</svg>")
     return "\n".join(parts)
 
 
-SVG, SVG_SMALL = artwork(), artwork(True)
+SVG, SVG_SMALL, SVG_MICRO = artwork(0), artwork(1), artwork(2)
 (ASSETS / "icon.svg").write_text(SVG, encoding="utf-8")
 (ASSETS / "icon-small.svg").write_text(SVG_SMALL, encoding="utf-8")
+(PUBLIC / "icon.svg").write_text(SVG, encoding="utf-8")
+(PUBLIC / "icon-small.svg").write_text(SVG_SMALL, encoding="utf-8")
 
 BADGE_SETUP = f"""<circle cx="394" cy="394" r="104" fill="{SURFACE}"/><circle cx="394" cy="394" r="88" fill="{AMBER}"/>
 <g transform="translate(394 394) scale(6) translate(-12 -12)"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z" fill="{AMBER_DEEP}"/></g>"""
@@ -95,12 +120,18 @@ def png(svg, size):
     return cairosvg.svg2png(bytestring=svg.encode(), output_width=size, output_height=size)
 
 
-def pick(svg_full, svg_small, size):
+def pick(svg_full, svg_small, size, svg_micro=None):
+    if size <= 24 and svg_micro:
+        return svg_micro
     return svg_small if size <= 48 else svg_full
 
 
-def write_ico(path, full, small, sizes=(16, 20, 24, 32, 40, 48, 64, 96, 128, 256)):
-    frames = [(s, png(pick(full, small, s), s)) for s in sizes]
+# 16-24 cover 100-150% scaling of Details / List / Small icons, 32-48 Medium, 64-128 Large, 256 Extra large
+ICO_SIZES = (16, 20, 24, 28, 30, 32, 36, 40, 48, 60, 64, 72, 80, 96, 128, 256)
+
+
+def write_ico(path, full, small, micro, sizes=ICO_SIZES):
+    frames = [(s, png(pick(full, small, s, micro), s)) for s in sizes]
     head = struct.pack("<HHH", 0, 1, len(frames))
     off, ent, blob = 6 + 16 * len(frames), b"", b""
     for s, data in frames:
@@ -117,14 +148,14 @@ for name, size in {"32x32.png": 32, "128x128.png": 128, "128x128@2x.png": 256, "
                    "Square89x89Logo.png": 89, "Square107x107Logo.png": 107, "Square142x142Logo.png": 142,
                    "Square150x150Logo.png": 150, "Square284x284Logo.png": 284, "Square310x310Logo.png": 310,
                    "StoreLogo.png": 50}.items():
-    (ICONS / name).write_bytes(png(pick(SVG, SVG_SMALL, size), size))
+    (ICONS / name).write_bytes(png(pick(SVG, SVG_SMALL, size, SVG_MICRO), size))
 for name, size in {"icon-192.png": 192, "icon-512.png": 512, "apple-touch-icon.png": 180, "favicon-32.png": 32}.items():
-    (ASSETS / name).write_bytes(png(pick(SVG, SVG_SMALL, size), size))
+    (ASSETS / name).write_bytes(png(pick(SVG, SVG_SMALL, size, SVG_MICRO), size))
 
 # ---- ICO set (app / setup / uninstall) --------------------------------------
-write_ico(ICONS / "icon.ico", SVG, SVG_SMALL)
-write_ico(ICONS / "installer.ico", with_badge(SVG, BADGE_SETUP), with_badge(SVG_SMALL, BADGE_SETUP))
-write_ico(ICONS / "uninstaller.ico", with_badge(SVG, BADGE_UNINSTALL), with_badge(SVG_SMALL, BADGE_UNINSTALL))
+write_ico(ICONS / "icon.ico", SVG, SVG_SMALL, SVG_MICRO)
+write_ico(ICONS / "installer.ico", with_badge(SVG, BADGE_SETUP), with_badge(SVG_SMALL, BADGE_SETUP), with_badge(SVG_MICRO, BADGE_SETUP))
+write_ico(ICONS / "uninstaller.ico", with_badge(SVG, BADGE_UNINSTALL), with_badge(SVG_SMALL, BADGE_UNINSTALL), with_badge(SVG_MICRO, BADGE_UNINSTALL))
 
 
 # ---- NSIS bitmaps -----------------------------------------------------------

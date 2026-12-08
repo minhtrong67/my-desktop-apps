@@ -58,6 +58,8 @@ class Engine {
   private pendingStart = 0;
   private wantPlay = false;
   private freq = new Uint8Array(0);
+  /** width of one spectrum bin in Hz */
+  binHz = 43;
   private wave = new Uint8Array(0);
   /** Extra volume factor (sleep-timer fade-out) */
   private master = 1;
@@ -324,8 +326,11 @@ class Engine {
         return f;
       });
       const analyser = ctx.createAnalyser();
-      analyser.fftSize = 256;
-      analyser.smoothingTimeConstant = 0.82;
+      analyser.fftSize = 1024; // 512 bins (~43 Hz each) so bass, mids and highs can be told apart
+      analyser.smoothingTimeConstant = 0.4;
+      analyser.minDecibels = -88;
+      analyser.maxDecibels = -22;
+      this.binHz = ctx.sampleRate / 1024;
       for (const d of this.decks) {
         const node = ctx.createMediaElementSource(d.audio);
         const rg = ctx.createGain();
@@ -476,7 +481,7 @@ class Engine {
     this.filters.forEach((f, i) => (f.gain.value = this.eqEnabled ? this.eqGains[i] ?? 0 : 0));
   }
 
-  /** Time-domain samples (0..255, 128 = silence) for the wave visualizer */
+  /** Time-domain samples (0..255, 128 = silence) for visualizers */
   getWave(): Uint8Array | null {
     if (!this.analyser || this.active.audio.paused) return null;
     this.analyser.getByteTimeDomainData(this.wave);

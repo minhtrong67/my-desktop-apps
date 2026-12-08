@@ -1,0 +1,5 @@
+# pnpm 10+/12 blocks dependency build scripts unless they are allowed here.
+allowBuilds:
+  esbuild: true
+onlyBuiltDependencies:
+  - esbuild

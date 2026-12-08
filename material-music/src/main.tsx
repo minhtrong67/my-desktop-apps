@@ -16,6 +16,12 @@ try {
   applyTheme(DEFAULT_SEED, 'system');
 }
 
+try {
+  const look = JSON.parse(localStorage.getItem('app-look') ?? '{}') as { f?: boolean; g?: boolean };
+  document.documentElement.toggleAttribute('data-sysfont', !!look.f);
+  document.documentElement.toggleAttribute('data-glass', !!look.g);
+} catch { /* ignore */ }
+
 installRipple();
 
 ReactDOM.createRoot(document.getElementById('root')!).render(

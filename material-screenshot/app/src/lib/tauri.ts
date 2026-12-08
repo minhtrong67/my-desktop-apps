@@ -59,6 +59,15 @@ export async function readImageFile(path: string): Promise<Blob> {
 }
 
 /** Saves a blob. Returns the saved path (or null if the user cancelled). */
+/** Highlights a file in the system file manager. */
+export async function revealFile(path: string) {
+  const { revealItemInDir } = await import('@tauri-apps/plugin-opener')
+  await revealItemInDir(path)
+}
+
+/** Window title (shown in the taskbar and Alt+Tab). */
+export const setWindowTitle = (title: string) => { document.title = title; appWindow()?.setTitle(title).catch(() => {}) }
+
 export async function saveBlob(blob: Blob, name: string, dir: string, ask: boolean): Promise<string | null> {
   if (!isTauri()) {
     const a = document.createElement('a')

@@ -183,6 +183,12 @@ button { -webkit-tap-highlight-color: transparent; }
 
 /* Signature: the cover is a squircle while paused and morphs into a scalloped cookie while playing */
 .morph-shape { transition: clip-path var(--spring-bouncy-dur) var(--spring-bouncy), transform var(--spring-spatial-slow-dur) var(--spring-spatial-slow); will-change: clip-path; }
+/* Spinning record: turns while playing, keeps its angle when paused */
+@keyframes vinyl-spin { to { transform: rotate(360deg); } }
+.vinyl { animation: vinyl-spin 16s linear infinite; animation-play-state: paused; }
+.vinyl.on { animation-play-state: running; }
+.vinyl-slow { animation-duration: 28s; }
+.vinyl-hole { position: absolute; left: 50%; top: 50%; border-radius: 50%; transform: translate(-50%, -50%); background: rgb(var(--md-surface-container-high)); box-shadow: 0 0 0 3px rgb(var(--md-surface-container-high) / 0.55), inset 0 1px 2px rgb(0 0 0 / 0.25); pointer-events: none; }
 @keyframes breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.025); } }
 .breathe { animation: breathe 3.6s ease-in-out infinite; }
 
@@ -192,6 +198,30 @@ button { -webkit-tap-highlight-color: transparent; }
   to { transform: translate3d(5%, 6%, 0) rotate(28deg) scale(1.1); }
 }
 .np-shape { position: absolute; opacity: 0.16; pointer-events: none; animation: np-drift 24s ease-in-out infinite alternate; }
+
+
+/* System font (Settings → Appearance) */
+html[data-sysfont] { --app-font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+
+/* Frosted glass (Settings → Appearance): translucent surfaces that blur what is behind them.
+   Only the few big surfaces get a blur, so it stays cheap; the soft shapes behind them are what you see through the glass. */
+html[data-glass] .glass {
+  background-color: rgb(var(--md-surface-container) / 0.52) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(1.7);
+  backdrop-filter: blur(26px) saturate(1.7);
+  border: 1px solid rgb(255 255 255 / 0.28);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 8px 32px rgb(0 0 0 / 0.12);
+}
+html.dark[data-glass] .glass { border-color: rgb(255 255 255 / 0.1); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 8px 32px rgb(0 0 0 / 0.35); }
+html[data-glass] .bg-shape { opacity: 0.32; }
+html.dark[data-glass] .bg-shape { opacity: 0.28; }
+html[data-glass] .app-bg {
+  background:
+    radial-gradient(55vmax 55vmax at 8% 6%, rgb(var(--md-primary) / 0.32), transparent 62%),
+    radial-gradient(48vmax 48vmax at 96% 92%, rgb(var(--md-tertiary) / 0.30), transparent 62%),
+    radial-gradient(40vmax 40vmax at 90% 8%, rgb(var(--md-secondary) / 0.22), transparent 62%),
+    rgb(var(--md-surface));
+}
 
 /* App background: soft tonal washes + two faint static shapes, no blur or filter (cheap to paint) */
 .app-bg {
@@ -228,7 +258,7 @@ button { -webkit-tap-highlight-color: transparent; }
 html.theme-vt * { transition: none !important; }
 /* fallback for webviews without View Transitions: fade the colours */
 html.theme-anim *, html.theme-anim *::before, html.theme-anim *::after {
-  transition: background-color 0.5s ease, color 0.5s ease, border-color 0.5s ease, fill 0.5s ease, stroke 0.5s ease, box-shadow 0.5s ease !important;
+  transition: background-color 0.35s ease, color 0.35s ease, border-color 0.35s ease, fill 0.35s ease, stroke 0.35s ease !important;
 }
 /* Cover entrance when the song changes: zoom + un-blur with a little overshoot */
 @keyframes cover-in { from { opacity: 0; transform: scale(0.8) rotate(-3deg); filter: blur(10px); } to { opacity: 1; transform: none; filter: blur(0); } }
@@ -250,7 +280,8 @@ html.theme-anim *, html.theme-anim *::before, html.theme-anim *::after {
 @keyframes title-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .title-in { animation: title-in var(--spring-spatial-slow-dur) var(--spring-spatial-slow) both; }
 
-@media (prefers-reduced-motion: reduce) { * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
+@media (prefers-reduced-motion: reduce) {
+  .vinyl { animation: none; } * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
 
 
 /* ===== Expressive buttons: five sizes, round by default, square-ish when pressed or selected ===== */

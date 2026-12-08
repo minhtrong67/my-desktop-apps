@@ -1,11 +1,14 @@
 import { useSyncExternalStore } from 'react'
 
-/** Tiny persistent store (localStorage) with a React hook. */
+/** Tiny persistent store (localStorage) with a React hook. Only keys present in `defaults` are kept. */
 export function createStore<T extends object>(key: string, defaults: T) {
   let state: T = { ...defaults }
   try {
     const raw = localStorage.getItem(key)
-    if (raw) state = { ...defaults, ...JSON.parse(raw) }
+    if (raw) {
+      const saved = JSON.parse(raw) as Partial<T>
+      for (const k of Object.keys(defaults) as (keyof T)[]) if (saved[k] !== undefined) state[k] = saved[k] as T[keyof T]
+    }
   } catch { /* ignore corrupt data */ }
   const subs = new Set<() => void>()
   let timer: ReturnType<typeof setTimeout> | undefined

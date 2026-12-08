@@ -67,6 +67,10 @@ export function useCover(t: Track | undefined, enabled = true): string | null {
 
 /** Lấy màu chủ đạo từ ảnh bìa (dùng cho Dynamic Color) */
 const seedCache = new Map<string, string | null>();
+const mcu = () => import('@material/material-color-utilities');
+mcu(); // warm the chunk up so the first song change is not delayed by loading it
+/** Read the colour of a song ahead of time (the next one in the queue) so the switch is instant */
+export function prefetchSeed(t: Track | undefined) { if (t && !seedCache.has(t.id)) void seedFromCover(t); }
 export async function seedFromCover(t: Track): Promise<string | null> {
   if (seedCache.has(t.id)) return seedCache.get(t.id)!;
   let url: string | null = null;
@@ -80,8 +84,16 @@ export async function seedFromCover(t: Track): Promise<string | null> {
     const img = new Image();
     img.src = url;
     await img.decode();
-    const { sourceColorFromImage, hexFromArgb } = await import('@material/material-color-utilities');
-    const hex = hexFromArgb(await sourceColorFromImage(img));
+    const { QuantizerCelebi, Score, hexFromArgb } = await mcu();
+    // a 48 px copy is plenty to find the dominant colour and ~50x cheaper than the full-size artwork
+    const c = document.createElement('canvas');
+    c.width = c.height = 48;
+    const ctx = c.getContext('2d', { willReadFrequently: true })!;
+    ctx.drawImage(img, 0, 0, 48, 48);
+    const d = ctx.getImageData(0, 0, 48, 48).data;
+    const px: number[] = [];
+    for (let i = 0; i < d.length; i += 4) if (d[i + 3] >= 255) px.push(((255 << 24) | (d[i] << 16) | (d[i + 1] << 8) | d[i + 2]) >>> 0);
+    const hex = hexFromArgb(Score.score(QuantizerCelebi.quantize(px, 64))[0]);
     seedCache.set(t.id, hex);
     return hex;
   } catch {

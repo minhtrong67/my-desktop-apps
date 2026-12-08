@@ -2,17 +2,20 @@ import { createStore } from './store'
 
 export type ThemeMode = 'system' | 'light' | 'dark'
 export type FontSizeId = 'sm' | 'md' | 'lg'
-export type FontId = 'roboto' | 'system' | 'inter' | 'nunito' | 'bevietnam'
 export type WinMode = 'remember' | 'maximized'
+export type LangPref = 'auto' | 'vi' | 'en'
 
 export interface Settings {
-  lang: 'auto' | 'vi' | 'en'
+  lang: LangPref
   theme: ThemeMode
+  /** Follow the system accent colour (Windows); `seed` is used when this is off. */
+  autoColor: boolean
   seed: string
   variant: 'tonal' | 'vibrant'
   contrast: 0 | 0.5 | 1
   fontSize: FontSizeId
-  font: FontId
+  /** Use the system UI font instead of Roboto Flex. */
+  sysFont: boolean
   winMode: WinMode
   saveDir: string
   askSave: boolean
@@ -22,7 +25,7 @@ export interface Settings {
 }
 
 export const SETTINGS_DEFAULTS: Settings = {
-  lang: 'auto', theme: 'system', seed: '#2196F3', variant: 'tonal', contrast: 0, fontSize: 'md', font: 'roboto',
+  lang: 'auto', theme: 'system', autoColor: true, seed: '#2196F3', variant: 'tonal', contrast: 0, fontSize: 'md', sysFont: false,
   winMode: 'remember', saveDir: '', askSave: false, hotkey: true, captureDelay: 0, reduceMotion: false,
 }
 

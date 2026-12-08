@@ -17,7 +17,7 @@ export function ScrollTop({ target, label, className }: { target: RefObject<HTML
     <div className={cn('pointer-events-none absolute bottom-4 right-4 z-10 transition-all duration-300 ease-[var(--ease-spring)]', show ? 'translate-y-0 scale-100 opacity-100' : 'translate-y-4 scale-75 opacity-0', className)}>
       <Tooltip label={label} side="left">
         <button type="button" tabIndex={show ? 0 : -1} aria-label={label} onClick={() => target.current?.scrollTo({ top: 0, behavior: 'smooth' })}
-          className="sl morph pointer-events-auto flex h-12 w-12 items-center justify-center bg-primary-container text-on-primary-container elev-3" style={{ borderRadius: 16 }}>
+          className="sl press pointer-events-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-primary-container text-on-primary-container elev-3">
           <ArrowUp size={22} strokeWidth={2.4} />
         </button>
       </Tooltip>

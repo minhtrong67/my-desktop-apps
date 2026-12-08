@@ -260,6 +260,8 @@ export function SettingsView() {
             </div>
           </BlockRow>
 
+          <ToggleRow title={tr('frostedGlass')} desc={tr('frostedGlassDesc')} checked={s.frostedGlass} onChange={(v) => update({ frostedGlass: v })} />
+          <ToggleRow title={tr('systemFont')} desc={tr('systemFontDesc')} checked={s.systemFont} onChange={(v) => update({ systemFont: v })} />
           <ToggleRow title={tr('dynamicColor')} desc={tr('dynamicColorDesc')} checked={s.dynamicColor} onChange={(v) => update({ dynamicColor: v })} />
         </Section>
 

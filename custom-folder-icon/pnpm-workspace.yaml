@@ -1,5 +1,0 @@
-# pnpm blocks dependency build scripts by default; esbuild needs its install script.
-onlyBuiltDependencies:
-  - esbuild
-allowBuilds:
-  esbuild: true

@@ -20,10 +20,10 @@ export function PlayerBar() {
   const volIcon = muted || volume === 0 ? 'volume_off' : volume < 0.4 ? 'volume_down' : 'volume_up';
 
   return (
-    <div data-player-bar className="toolbar-float h-[88px] shrink-0 mx-3 mb-3 rounded-[32px] bg-surface-container-high flex items-center px-4 gap-4">
+    <div data-player-bar className="glass toolbar-float h-[88px] shrink-0 mx-3 mb-3 rounded-[32px] bg-surface-container-high flex items-center px-4 gap-4">
       <div className="w-[28%] min-w-0 flex items-center gap-3">
         <button data-np-thumb className="shrink-0 group relative" onPointerEnter={preloadNowPlaying} onClick={() => t && st.set({ showNowPlaying: true })} aria-label={tr('openNowPlaying')} disabled={!t}>
-          <Cover track={t} eager className="morph-shape w-16 h-16" style={{ clipPath: playing ? SHAPE_COOKIE : SHAPE_SQUIRCLE }} iconSize={28} />
+          <span className="relative block w-16 h-16"><Cover track={t} eager className={`morph-shape vinyl ${playing ? 'on' : ''} w-16 h-16`} style={{ clipPath: playing ? SHAPE_COOKIE : SHAPE_SQUIRCLE }} iconSize={28} /><span className="vinyl-hole w-3.5 h-3.5" /></span>
         </button>
         <div key={t?.id} className="min-w-0 title-in">
           <div className="truncate text-title-sm text-on-surface">{t?.title ?? tr('nothingPlaying')}</div>

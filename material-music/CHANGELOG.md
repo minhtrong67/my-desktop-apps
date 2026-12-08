@@ -2,6 +2,24 @@
 
 All notable changes to Material Music. The format follows [Keep a Changelog](https://keepachangelog.com/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.8.1] - 2026-12-08
+
+### Changed
+- The visualizer is now **spectrum bars**: rounded Expressive bars on a log-frequency axis, falling peak caps and a soft reflection. Frames are shown after the audio output delay, so the bars land on the beat you hear.
+
+## [1.8.0] - 2026-12-08
+
+### Added
+- **Frosted glass** switch (Settings → Appearance): translucent, blurred surfaces for the content area, player bar, dialogs, menus and panels.
+- **System font** switch: use the system font instead of Roboto Flex (off by default).
+- One **back-to-top** button for every long page; it follows whichever list you scroll.
+
+### Changed
+- The cover now spins like a record while playing (with a centre hole) and keeps its angle when paused.
+- The wave visualizer follows the music more closely: finer spectrum, real bass / mid / treble bands, fast attack and slow release, and beats push the waves along.
+- Album-art colors change faster: the colour is read from a small copy of the cover, the next songs are prepared ahead of time, and the change is a quick fade instead of a slow reveal.
+- New Sleep timer dialog: big duration tiles, a live countdown card and a clear "after this song" action.
+
 ## [1.7.0] - 2026-12-07
 
 ### Added

@@ -15,7 +15,7 @@ export function QueuePanel({ embedded = false }: { embedded?: boolean }) {
   const items = queue.map((id, i) => ({ id, i }));
 
   return (
-    <aside className={`${embedded ? 'h-full' : 'w-[360px] shrink-0 rounded-3xl bg-surface-container-low mr-3 animate-slide-left'} flex flex-col overflow-hidden`}>
+    <aside className={`${embedded ? 'h-full' : 'glass w-[360px] shrink-0 rounded-3xl bg-surface-container-low mr-3 animate-slide-left'} flex flex-col overflow-hidden`}>
       <div className="h-16 shrink-0 flex items-center justify-between pl-6 pr-2">
         <div><div className="text-title-lg">{tr('queue')}</div><div className="text-body-sm text-on-surface-variant -mt-1">{tr('nSongs', { n: queue.length })}</div></div>
         <div className="flex items-center">

@@ -14,66 +14,113 @@ import { activeLine, parseLyrics, type Lyrics } from '../lib/lrc';
 import { SHAPE_COOKIE, SHAPE_SQUIRCLE } from '../lib/shapes';
 import { playClose, playOpen, prefersReducedMotion, type MorphTargets } from '../lib/morph';
 
-/** Average level (0..1) of a slice of the spectrum */
-const energy = (spec: Uint8Array, from: number, to: number) => {
-  const a = Math.floor(from * spec.length), b = Math.max(a + 1, Math.floor(to * spec.length));
-  let sum = 0;
-  for (let i = a; i < b; i++) sum += spec[i];
-  return sum / (b - a) / 255;
-};
-
 /**
- * The only effect: Material 3 Expressive "wavy" ribbons. Three thick, round-capped waves (like the wavy progress
- * indicator) travel at different speeds; the bass, mids and highs set how tall each one swells.
+ * Spectrum bars in Material 3 Expressive style: rounded pill bars on a log-frequency axis, little peak caps that
+ * fall with gravity, and a soft reflection. Frames are shown after the audio output delay, so the bars hit
+ * exactly when you hear the beat, not slightly before.
  */
-export function WaveVisualizer() {
+export function BarsVisualizer() {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const c = ref.current!;
     const ctx = c.getContext('2d')!;
     let raf = 0;
-    let t = 0;
-    const amp = [0.1, 0.1, 0.1]; // smoothed amplitudes
-    const layers = [
-      { color: '--md-primary', band: [0, 0.06], len: 1.0, speed: 1.0, width: 9, alpha: 1 },
-      { color: '--md-tertiary', band: [0.06, 0.22], len: 0.62, speed: -1.35, width: 7, alpha: 0.85 },
-      { color: '--md-secondary', band: [0.22, 0.6], len: 0.4, speed: 1.9, width: 5, alpha: 0.7 },
-    ];
-    const draw = () => {
+    let n = 0;
+    let level = new Float32Array(0); // what is drawn
+    let peak = new Float32Array(0);
+    let vel = new Float32Array(0);
+    let frames: { t: number; v: Float32Array }[] = []; // recent measurements, for the output-delay compensation
+    let colors = ['', '', ''];
+    let colorAt = 0;
+    const MIN_HZ = 45, MAX_HZ = 15000;
+
+    const measure = (spec: Uint8Array, count: number) => {
+      const v = new Float32Array(count);
+      const ratio = Math.pow(MAX_HZ / MIN_HZ, 1 / count);
+      for (let i = 0; i < count; i++) {
+        const f0 = MIN_HZ * Math.pow(ratio, i), f1 = f0 * ratio;
+        const a = Math.max(1, Math.floor(f0 / engine.binHz));
+        const b = Math.min(spec.length, Math.max(a + 1, Math.ceil(f1 / engine.binHz)));
+        let sum = 0, max = 0;
+        for (let k = a; k < b; k++) { sum += spec[k]; if (spec[k] > max) max = spec[k]; }
+        const raw = (sum / (b - a)) * 0.4 + max * 0.6;
+        // music loses energy toward the highs: tilt it so the whole row moves
+        v[i] = Math.min(1, Math.pow(raw / 255, 1.35) * (1 + (i / count) * 0.75));
+      }
+      return v;
+    };
+
+    const draw = (now: number) => {
+      raf = requestAnimationFrame(draw);
       const dpr = window.devicePixelRatio || 1;
       const w = c.clientWidth, h = c.clientHeight;
+      if (w < 10 || h < 10) return;
       const cw = Math.round(w * dpr), ch = Math.round(h * dpr);
       if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
+      const barW = w < 520 ? 9 : 13, gap = w < 520 ? 4 : 6;
+      const count = Math.max(12, Math.min(72, Math.floor((w + gap) / (barW + gap))));
+      if (count !== n) { n = count; level = new Float32Array(n); peak = new Float32Array(n); vel = new Float32Array(n); frames = []; }
+
       const playing = !engine.audio.paused;
-      const spec = engine.getSpectrum();
-      t += playing ? 0.035 : 0.006;
-      const root = getComputedStyle(document.documentElement);
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      layers.forEach((L, k) => {
-        // target swell: real spectrum when available, a gentle pulse otherwise
-        const target = !playing ? 0.07 : spec ? 0.1 + Math.min(1, energy(spec, L.band[0], L.band[1]) * 1.5) * 0.9 : 0.35 + 0.2 * Math.sin(t * 1.6 + k * 2);
-        amp[k] += (target - amp[k]) * 0.14; // spring-like follow
-        const rgb = root.getPropertyValue(L.color).trim().split(' ').join(',');
-        const lambda = Math.max(90, w * 0.22 * L.len);
-        const mid = h / 2 + (k - 1) * h * 0.06;
-        const peak = (h / 2 - L.width - 6) * amp[k];
-        ctx.strokeStyle = `rgba(${rgb}, ${L.alpha})`;
-        ctx.lineWidth = L.width;
+      const spec = playing ? engine.getSpectrum() : null;
+      if (spec) {
+        frames.push({ t: now, v: measure(spec, n) });
+        while (frames.length > 40) frames.shift();
+      }
+      // show the frame that matches what is coming out of the speakers right now
+      const c2 = engine.ctx;
+      const delay = Math.min(250, ((c2?.outputLatency || 0) + (c2?.baseLatency || 0)) * 1000);
+      let target: Float32Array | null = null;
+      for (let i = frames.length - 1; i >= 0; i--) if (frames[i].t <= now - delay) { target = frames[i].v; break; }
+      if (!target && frames.length) target = frames[0].v;
+      if (!playing) target = null;
+
+      for (let i = 0; i < n; i++) {
+        const t = target ? target[i] : 0;
+        level[i] += (t - level[i]) * (t > level[i] ? 0.7 : 0.16); // fast attack, slow release
+        if (level[i] >= peak[i]) { peak[i] = level[i]; vel[i] = 0; }
+        else { vel[i] += 0.0011; peak[i] = Math.max(level[i], peak[i] - vel[i]); } // gravity
+      }
+
+      if (now - colorAt > 500) {
+        const root = getComputedStyle(document.documentElement);
+        colors = ['--md-primary', '--md-tertiary', '--md-secondary'].map((k) => root.getPropertyValue(k).trim().split(' ').join(','));
+        colorAt = now;
+      }
+      const base = h * 0.7; // baseline; the reflection lives below it
+      const maxH = base - 14;
+      const total = n * barW + (n - 1) * gap;
+      const x0 = (w - total) / 2;
+      const grad = ctx.createLinearGradient(0, base - maxH, 0, base);
+      grad.addColorStop(0, `rgb(${colors[1]})`);
+      grad.addColorStop(1, `rgb(${colors[0]})`);
+      const refl = ctx.createLinearGradient(0, base, 0, base + maxH * 0.4);
+      refl.addColorStop(0, `rgba(${colors[0]}, 0.32)`);
+      refl.addColorStop(1, `rgba(${colors[0]}, 0)`);
+      const r = barW / 2;
+      for (let i = 0; i < n; i++) {
+        const x = x0 + i * (barW + gap);
+        const bh = Math.max(barW, level[i] * maxH);
+        ctx.fillStyle = grad;
         ctx.beginPath();
-        const step = 5;
-        for (let x = -step; x <= w + step; x += step) {
-          // the wave fades toward both edges so the ribbon floats instead of being cut off
-          const edge = Math.sin(Math.PI * Math.min(1, Math.max(0, x / w))) ** 0.6;
-          const y = mid + Math.sin((x / lambda) * Math.PI * 2 + t * L.speed * 2) * peak * edge;
-          if (x === -step) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
+        ctx.roundRect(x, base - bh, barW, bh, r);
+        ctx.fill();
+        // reflection
+        ctx.fillStyle = refl;
+        ctx.beginPath();
+        ctx.roundRect(x, base + 4, barW, Math.min(maxH * 0.4, bh * 0.4), r);
+        ctx.fill();
+        // peak cap
+        const py = base - Math.max(bh, peak[i] * maxH) - 7;
+        if (peak[i] * maxH > bh + 2) {
+          ctx.fillStyle = `rgb(${colors[2]})`;
+          ctx.beginPath();
+          ctx.roundRect(x, py, barW, 4, 2);
+          ctx.fill();
         }
-        ctx.stroke();
-      });
-      raf = requestAnimationFrame(draw);
+      }
     };
     raf = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(raf);
@@ -242,7 +289,7 @@ function LyricsPane() {
 function VizTab() {
   return (
     <div className="h-full p-8 flex items-center">
-      <div className="w-full h-[min(60%,320px)]"><WaveVisualizer /></div>
+      <div className="w-full h-[min(86%,620px)]"><BarsVisualizer /></div>
     </div>
   );
 }
@@ -298,7 +345,7 @@ export function NowPlaying({ open = true, onClosed }: { open?: boolean; onClosed
       </div>
       <div className="relative flex-1 min-h-0 grid grid-cols-1 md:grid-cols-[minmax(340px,5fr)_6fr] gap-8 px-10 pb-8">
         <div className="flex flex-col items-center justify-center min-h-0 gap-5">
-          <div ref={coverRef} className="w-[min(46vh,100%)] aspect-square max-w-[440px]" style={{ filter: 'drop-shadow(0 22px 30px rgb(var(--md-primary) / 0.28))' }}><Cover key={t.id} track={t} eager className={`cover-in morph-shape w-full h-full ${playing ? 'breathe' : 'scale-[0.96]'}`} style={{ clipPath: playing ? SHAPE_COOKIE : SHAPE_SQUIRCLE }} iconSize={96} /></div>
+          <div ref={coverRef} className="relative w-[min(46vh,100%)] aspect-square max-w-[440px]" style={{ filter: 'drop-shadow(0 22px 30px rgb(var(--md-primary) / 0.28))' }}><div key={t.id} className="cover-in w-full h-full"><Cover track={t} eager className={`morph-shape vinyl vinyl-slow ${playing ? 'on' : ''} w-full h-full`} style={{ clipPath: playing ? SHAPE_COOKIE : SHAPE_SQUIRCLE }} iconSize={96} /><span className="vinyl-hole w-[12%] h-[12%]" /></div></div>
           <div data-np className="w-full max-w-[440px]">
             <div className="flex items-center gap-2">
               <div className="min-w-0 flex-1">
@@ -311,7 +358,7 @@ export function NowPlaying({ open = true, onClosed }: { open?: boolean; onClosed
             <div className="flex justify-center mt-2"><TransportControls size="lg" /></div>
           </div>
         </div>
-        <div data-np className="min-h-0 flex flex-col rounded-[32px] bg-surface-container/70 backdrop-blur overflow-hidden">
+        <div data-np className="min-h-0 flex flex-col glass rounded-[32px] bg-surface-container/70 backdrop-blur overflow-hidden">
           <div className="p-4 flex justify-center shrink-0">
             <Segmented value={tab} onChange={setTab} options={[{ value: 'lyrics', label: tr('tabLyrics'), icon: 'lyrics' }, { value: 'viz', label: tr('tabEffects'), icon: 'equalizer' }, { value: 'queue', label: tr('tabQueue'), icon: 'queue_music' }]} />
           </div>

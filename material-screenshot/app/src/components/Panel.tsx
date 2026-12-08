@@ -48,7 +48,7 @@ export function Panel(p: Props) {
         <div className="grid grid-cols-2 gap-2.5">
           {LOOKS.map((l, i) => (
             <button key={l.id} type="button" aria-pressed={Object.entries(l.params).every(([k, v]) => P[k as keyof Params] === v)} onClick={() => ed.applyLook(l)} style={{ ['--i' as string]: i }}
-              className={cn('sl morph sq group overflow-hidden border bg-surface-container-lowest p-1.5 text-left transition-transform hover:-translate-y-0.5', Object.entries(l.params).every(([k, v]) => P[k as keyof Params] === v) ? 'border-primary ring-2 ring-primary/40' : 'border-outline-variant')}>
+              className={cn('sl press group overflow-hidden rounded-[20px] border bg-surface-container-lowest p-1.5 text-left hover:-translate-y-0.5', Object.entries(l.params).every(([k, v]) => P[k as keyof Params] === v) ? 'border-primary ring-2 ring-primary/40' : 'border-outline-variant')}>
               <div className="overflow-hidden rounded-xl"><LookThumb params={l.params} font={p.font} /></div>
               <div className="px-1.5 pb-0.5 pt-1.5 text-[0.78rem] font-semibold">{l.id}</div>
             </button>
@@ -61,7 +61,7 @@ export function Panel(p: Props) {
             <div className="grid grid-cols-2 gap-2.5">
               {p.presets.map((u) => (
                 <div key={u.id} className="relative">
-                  <button type="button" onClick={() => ed.setP(u.params)} className="sl morph sq w-full overflow-hidden border border-outline-variant bg-surface-container-lowest p-1.5 text-left">
+                  <button type="button" onClick={() => ed.setP(u.params)} className="sl press w-full overflow-hidden rounded-[20px] border border-outline-variant bg-surface-container-lowest p-1.5 text-left">
                     <div className="overflow-hidden rounded-xl"><LookThumb params={u.params} font={p.font} /></div>
                     <div className="truncate px-1.5 pb-0.5 pt-1.5 pr-8 text-[0.78rem] font-semibold">{u.name}</div>
                   </button>
@@ -284,7 +284,7 @@ export function Panel(p: Props) {
           return (
             <Tooltip key={x.id} label={t(x.label)} className="inline-flex flex-1">
               <button type="button" role="tab" aria-selected={on} aria-label={t(x.label)} onClick={() => p.onTab(x.id)}
-                className={cn('sl morph flex h-11 flex-1 items-center justify-center transition-[flex,background-color,color] duration-300', on ? 'sq bg-primary text-on-primary elev-1' : 'text-on-surface-variant')}>
+                className={cn('sl press flex h-11 flex-1 items-center justify-center rounded-[14px]', on ? 'bg-primary text-on-primary elev-1' : 'text-on-surface-variant')}>
                 <I size={20} strokeWidth={on ? 2.3 : 2} />
               </button>
             </Tooltip>

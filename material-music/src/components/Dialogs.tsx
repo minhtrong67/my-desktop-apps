@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { tr, type Key } from '../lib/i18n';
 import { Button, Chip, Icon, IconButton, Modal, Segmented, Select, Slider, Switch } from './ui';
 import { Cover } from './Cover';
+import { SHAPE_COOKIE } from '../lib/shapes';
 import { useStore } from '../lib/store';
 import { EQ_LABELS, EQ_PRESETS, engine } from '../lib/audio';
 import { fmtSize, fmtTime } from '../lib/utils';
@@ -133,20 +134,33 @@ function SleepDialog({ onClose }: { onClose: () => void }) {
   const [, tick] = useState(0);
   useEffect(() => { const i = setInterval(() => tick((x) => x + 1), 1000); return () => clearInterval(i); }, []);
   const remaining = sleepAt ? Math.max(0, Math.round((sleepAt - Date.now()) / 1000)) : 0;
+  const active = !!sleepAt || eot;
   const pick = (m: number | 'track' | null) => { setSleep(m); onClose(); };
   return (
-    <Modal title={tr('sleepTitle')} onClose={onClose} actions={<Button variant="tonal" icon="close" onClick={onClose}>{tr('close')}</Button>}>
-      {(sleepAt || eot) && (
-        <div className="mb-4 p-4 rounded-2xl bg-primary-container text-on-primary-container flex items-center gap-3">
-          <Icon name="bedtime" fill />
-          <div className="flex-1 text-body-lg">{eot ? tr('sleepEndOfTrack') : tr('sleepRemaining', { time: fmtTime(remaining) })}</div>
-          <Button variant="tonal" icon="close" onClick={() => pick(null)}>{tr('turnOff')}</Button>
+    <Modal title={tr('sleepTitle')} onClose={onClose} actions={<Button variant="text" onClick={onClose}>{tr('close')}</Button>}>
+      {active ? (
+        <div className="relative overflow-hidden mb-5 p-5 rounded-[28px] bg-primary-container text-on-primary-container flex items-center gap-4">
+          <div className="absolute -right-6 -top-8 w-28 h-28 bg-primary/15 pointer-events-none" style={{ clipPath: SHAPE_COOKIE }} aria-hidden />
+          <div className="relative w-14 h-14 shrink-0 bg-primary text-on-primary flex items-center justify-center" style={{ clipPath: SHAPE_COOKIE }}><Icon name="bedtime" fill size={26} /></div>
+          <div className="relative flex-1 min-w-0">
+            <div className="text-title-lg tabular-nums">{eot ? tr('sleepEndOfTrack') : tr('sleepRemaining', { time: fmtTime(remaining) })}</div>
+          </div>
+          <Button variant="tonal" icon="close" onClick={() => pick(null)} className="relative">{tr('turnOff')}</Button>
         </div>
+      ) : (
+        <p className="mb-4 text-body-lg text-on-surface-variant">{tr('sleepHint')}</p>
       )}
-      <div className="flex flex-wrap gap-2">
-        {[15, 30, 45, 60, 90, 120].map((m) => <Chip key={m} icon="schedule" onClick={() => pick(m)}>{tr('nMinutes', { n: m })}</Chip>)}
-        <Chip icon="music_note" onClick={() => pick('track')}>{tr('afterThisSong')}</Chip>
+      <div className="grid grid-cols-3 gap-2.5">
+        {[15, 30, 45, 60, 90, 120].map((m) => (
+          <button key={m} onClick={() => pick(m)} className="ripple h-[84px] rounded-[24px] bg-surface-container-highest text-on-surface flex flex-col items-center justify-center hover:bg-secondary-container hover:text-on-secondary-container hover:rounded-[32px] transition-[border-radius,background-color,color] duration-300 ease-emphasized">
+            <span className="text-headline-sm tabular-nums leading-none">{m}</span>
+            <span className="text-label-md opacity-70 mt-1">{tr('minShort')}</span>
+          </button>
+        ))}
       </div>
+      <button onClick={() => pick('track')} className="ripple mt-2.5 w-full h-14 rounded-[24px] bg-tertiary-container text-on-tertiary-container flex items-center justify-center gap-2 text-label-lg hover:rounded-[32px] transition-[border-radius] duration-300 ease-emphasized">
+        <Icon name="music_note" size={20} />{tr('afterThisSong')}
+      </button>
     </Modal>
   );
 }

@@ -37,7 +37,7 @@ export function SplitButton({ label, icon, variant = 'filled', onMain, items, me
         <div ref={pop} role="menu" className="anim-pop fixed z-[300] min-w-[13rem] rounded-2xl border border-outline-variant bg-surface-container-high p-1.5 elev-3" style={{ right: pos.right, top: pos.top, transformOrigin: 'top right' }}>
           {items.map((it) => (
             <button key={it.label} type="button" role="menuitem" disabled={it.disabled} onClick={() => { setPos(null); it.onClick() }}
-              className="sl morph sq flex w-full items-center gap-3 px-3 py-2.5 text-left text-[0.85rem] font-medium" style={{ borderRadius: 14 }}>
+              className="sl press flex w-full items-center gap-3 rounded-[14px] px-3 py-2.5 text-left text-[0.85rem] font-medium">
               <it.icon size={18} className="text-primary" /><span className="flex-1">{it.label}</span>{it.hint && <span className="text-[0.72rem] text-on-surface-variant">{it.hint}</span>}
             </button>
           ))}

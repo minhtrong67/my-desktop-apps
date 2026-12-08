@@ -63,6 +63,10 @@ export interface Settings {
   /** take the theme colour from the device accent colour */
   materialYou: boolean;
   dynamicColor: boolean;
+  /** use the system font instead of Roboto Flex */
+  systemFont: boolean;
+  /** frosted glass: translucent, blurred surfaces */
+  frostedGlass: boolean;
   volume: number;
   muted: boolean;
   playbackRate: number;
@@ -103,6 +107,8 @@ export const defaultSettings: Settings = {
   seedColor: '#2196F3',
   materialYou: false,
   dynamicColor: false,
+  systemFont: false,
+  frostedGlass: false,
   volume: 0.8,
   muted: false,
   playbackRate: 1,

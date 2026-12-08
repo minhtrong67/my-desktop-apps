@@ -1,9 +1,30 @@
 use serde_json::{json, Value};
-use std::{fs, path::{Path, PathBuf}, sync::atomic::{AtomicU64, Ordering}, time::Duration};
-use tauri::{ipc::InvokeBody, AppHandle, Manager, PhysicalSize, State, WebviewWindow, Window, WindowEvent};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+    sync::{
+        atomic::{AtomicBool, AtomicU64, Ordering},
+        Mutex,
+    },
+    time::{Duration, SystemTime, UNIX_EPOCH},
+};
+use tauri::{ipc::InvokeBody, AppHandle, Manager, Monitor, PhysicalPosition, PhysicalSize, State, WebviewWindow, Window, WindowEvent};
 use tauri_plugin_dialog::DialogExt;
 
-/* ---------- window preferences (stored in the app config folder) ---------- */
+/* ---------- window preferences (stored in the app config folder) ----------
+ *
+ * window.json keys
+ *   mode       "remember" | "maximized"   (set from Settings)
+ *   lw, lh     last normal size in LOGICAL pixels (so it survives DPI / monitor changes)
+ *   x, y       last normal position in physical pixels (virtual desktop)
+ *   maximized  whether the window was maximized when it was last closed
+ */
+
+/// Must match minWidth / minHeight in tauri.conf.json (logical pixels).
+const MIN_W: f64 = 640.0;
+const MIN_H: f64 = 480.0;
+
+static PREFS_LOCK: Mutex<()> = Mutex::new(());
 
 fn prefs_path(app: &AppHandle) -> Option<PathBuf> {
     app.path().app_config_dir().ok().map(|d| d.join("window.json"))
@@ -17,55 +38,114 @@ fn load_prefs(app: &AppHandle) -> Value {
         .unwrap_or_else(|| json!({}))
 }
 
+/// Writes through a temp file so a crash or kill can never leave a half-written window.json.
 fn store_prefs(app: &AppHandle, v: &Value) {
     if let Some(p) = prefs_path(app) {
         if let Some(dir) = p.parent() {
             let _ = fs::create_dir_all(dir);
         }
-        let _ = fs::write(p, v.to_string());
+        let tmp = p.with_extension("json.tmp");
+        if fs::write(&tmp, v.to_string()).is_ok() && fs::rename(&tmp, &p).is_err() {
+            let _ = fs::write(&p, v.to_string());
+            let _ = fs::remove_file(&tmp);
+        }
     }
 }
 
-/// "remember" (reopen at the last size) or "maximized" (always start maximized).
-#[tauri::command]
-fn get_window_mode(app: AppHandle) -> String {
-    match load_prefs(&app).get("mode").and_then(Value::as_str) {
-        Some("maximized") => "maximized".into(),
-        _ => "remember".into(),
+/// Read-modify-write under a lock; the file is only touched when something actually changed.
+fn update_prefs(app: &AppHandle, f: impl FnOnce(&mut Value)) {
+    let _guard = PREFS_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let before = load_prefs(app);
+    let mut after = before.clone();
+    f(&mut after);
+    if after != before {
+        store_prefs(app, &after);
     }
 }
 
+fn is_max_mode(prefs: &Value) -> bool {
+    prefs.get("mode").and_then(Value::as_str) == Some("maximized")
+}
+
+/// "remember" (reopen at the last size and position) or "maximized" (always start maximized).
 #[tauri::command]
 fn set_window_mode(app: AppHandle, mode: String) {
-    let mut v = load_prefs(&app);
-    v["mode"] = json!(if mode == "maximized" { "maximized" } else { "remember" });
-    store_prefs(&app, &v);
+    let m = if mode == "maximized" { "maximized" } else { "remember" };
+    update_prefs(&app, |v| v["mode"] = json!(m));
 }
 
-/// Called by the frontend after its first paint; the window is created hidden to avoid a white flash.
+/// Called by the frontend once colours and fonts are ready; the window is created hidden to avoid a white flash.
 #[tauri::command]
 fn app_ready(window: WebviewWindow) {
     let _ = window.show();
     let _ = window.set_focus();
 }
 
+/// Windows accent colour as "#rrggbb" (used by the "Automatic" theme colour).
+#[tauri::command]
+fn get_accent_color() -> Result<String, String> {
+    #[cfg(windows)]
+    {
+        use winreg::{enums::HKEY_CURRENT_USER, RegKey};
+        let dwm = RegKey::predef(HKEY_CURRENT_USER)
+            .open_subkey("Software\\Microsoft\\Windows\\DWM")
+            .map_err(|e| e.to_string())?;
+        if let Ok(v) = dwm.get_value::<u32, _>("AccentColor") {
+            // stored as 0xAABBGGRR
+            return Ok(format!("#{:02x}{:02x}{:02x}", v & 0xFF, (v >> 8) & 0xFF, (v >> 16) & 0xFF));
+        }
+        let v: u32 = dwm.get_value("ColorizationColor").map_err(|e| e.to_string())?;
+        // stored as 0xAARRGGBB
+        Ok(format!("#{:02x}{:02x}{:02x}", (v >> 16) & 0xFF, (v >> 8) & 0xFF, v & 0xFF))
+    }
+    #[cfg(not(windows))]
+    {
+        Err("unsupported".into())
+    }
+}
+
+fn monitor_contains(m: &Monitor, x: i64, y: i64) -> bool {
+    let (p, s) = (m.position(), m.size());
+    x >= p.x as i64 && x < p.x as i64 + s.width as i64 && y >= p.y as i64 && y < p.y as i64 + s.height as i64
+}
+
+/// Restores size, position and maximized state before the window is first shown.
 fn apply_window_prefs(win: &WebviewWindow) {
     let prefs = load_prefs(win.app_handle());
-    if prefs.get("mode").and_then(Value::as_str) == Some("maximized") {
+    if is_max_mode(&prefs) {
         let _ = win.maximize();
         return;
     }
-    if let (Some(mut w), Some(mut h)) = (
-        prefs.get("width").and_then(Value::as_u64),
-        prefs.get("height").and_then(Value::as_u64),
-    ) {
-        if let Ok(Some(m)) = win.current_monitor() {
-            w = w.min(m.size().width as u64);
-            h = h.min(m.size().height as u64);
+    if let (Some(lw), Some(lh)) = (prefs.get("lw").and_then(Value::as_f64), prefs.get("lh").and_then(Value::as_f64)) {
+        let saved = prefs.get("x").and_then(Value::as_i64).zip(prefs.get("y").and_then(Value::as_i64));
+        let monitors = win.available_monitors().unwrap_or_default();
+        // the saved spot is only reused while its top-left corner is still on a connected monitor
+        let target = saved.and_then(|(x, y)| monitors.iter().find(|m| monitor_contains(m, x + 40, y + 20)).cloned());
+        let scale = target.as_ref().map(|m| m.scale_factor()).or_else(|| win.scale_factor().ok()).unwrap_or(1.0);
+        let area = target.clone().or_else(|| win.current_monitor().ok().flatten()).or_else(|| win.primary_monitor().ok().flatten());
+        let (mut pw, mut ph) = ((lw * scale).round(), (lh * scale).round());
+        if let Some(m) = &area {
+            pw = pw.min(m.size().width as f64);
+            ph = ph.min(m.size().height as f64);
         }
-        if w >= 480 && h >= 360 {
-            let _ = win.set_size(PhysicalSize::new(w as u32, h as u32));
-            let _ = win.center();
+        pw = pw.max((MIN_W * scale).round());
+        ph = ph.max((MIN_H * scale).round());
+        let size = PhysicalSize::new(pw as u32, ph as u32);
+        match (target, saved) {
+            (Some(m), Some((x, y))) => {
+                let (mp, ms) = (m.position(), m.size());
+                let max_x = (mp.x as i64 + ms.width as i64 - pw as i64).max(mp.x as i64);
+                let max_y = (mp.y as i64 + ms.height as i64 - ph as i64).max(mp.y as i64);
+                let pos = PhysicalPosition::new(x.clamp(mp.x as i64, max_x) as i32, y.clamp(mp.y as i64, max_y) as i32);
+                // position first (a different DPI re-scales the window), then size, then position again
+                let _ = win.set_position(pos);
+                let _ = win.set_size(size);
+                let _ = win.set_position(pos);
+            }
+            _ => {
+                let _ = win.set_size(size);
+                let _ = win.center();
+            }
         }
     }
     if prefs.get("maximized").and_then(Value::as_bool) == Some(true) {
@@ -73,19 +153,58 @@ fn apply_window_prefs(win: &WebviewWindow) {
     }
 }
 
+/// Stores the current window state (normal bounds are kept while maximized).
 fn save_window_state(window: &Window) {
     let app = window.app_handle();
-    let mut v = load_prefs(app);
-    let maximized = window.is_maximized().unwrap_or(false);
-    let minimized = window.is_minimized().unwrap_or(false);
-    if !maximized && !minimized {
-        if let Ok(s) = window.inner_size() {
-            v["width"] = json!(s.width);
-            v["height"] = json!(s.height);
-        }
+    // "always maximized" never overwrites the remembered size
+    if is_max_mode(&load_prefs(app)) {
+        return;
     }
-    v["maximized"] = json!(maximized);
-    store_prefs(app, &v);
+    if window.is_minimized().unwrap_or(false) {
+        return;
+    }
+    let maximized = window.is_maximized().unwrap_or(false);
+    let normal = if !maximized && !window.is_fullscreen().unwrap_or(false) {
+        match (window.inner_size(), window.outer_position(), window.scale_factor()) {
+            (Ok(s), Ok(p), Ok(f)) if f > 0.0 && s.width >= 200 && s.height >= 200 => Some((s.width as f64 / f, s.height as f64 / f, p.x, p.y)),
+            _ => None,
+        }
+    } else {
+        None
+    };
+    update_prefs(app, |v| {
+        if let Some((w, h, x, y)) = normal {
+            v["lw"] = json!(w.round());
+            v["lh"] = json!(h.round());
+            v["x"] = json!(x);
+            v["y"] = json!(y);
+        }
+        v["maximized"] = json!(maximized);
+    });
+}
+
+static LAST_CHANGE: AtomicU64 = AtomicU64::new(0);
+static SAVER_RUNNING: AtomicBool = AtomicBool::new(false);
+
+fn now_ms() -> u64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0)
+}
+
+/// Debounced save while the user drags or resizes: one background thread, never one per event.
+fn schedule_save(window: &Window) {
+    LAST_CHANGE.store(now_ms(), Ordering::SeqCst);
+    if SAVER_RUNNING.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    let w = window.clone();
+    std::thread::spawn(move || loop {
+        std::thread::sleep(Duration::from_millis(300));
+        if now_ms().saturating_sub(LAST_CHANGE.load(Ordering::SeqCst)) >= 600 {
+            save_window_state(&w);
+            SAVER_RUNNING.store(false, Ordering::SeqCst);
+            break;
+        }
+    });
 }
 
 /* ---------- image commands ---------- */
@@ -236,8 +355,6 @@ async fn capture_screen(window: WebviewWindow, delay_ms: u64) -> Result<tauri::i
     Ok(tauri::ipc::Response::new(bytes))
 }
 
-static RESIZE_SEQ: AtomicU64 = AtomicU64::new(0);
-
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let launch = std::env::args().skip(1).find(|a| is_image(a) && Path::new(a).is_file());
@@ -263,17 +380,7 @@ pub fn run() {
             }
             match event {
                 WindowEvent::CloseRequested { .. } => save_window_state(window),
-                // Debounced save so the size survives even if the app is killed.
-                WindowEvent::Resized(_) => {
-                    let id = RESIZE_SEQ.fetch_add(1, Ordering::SeqCst) + 1;
-                    let w = window.clone();
-                    std::thread::spawn(move || {
-                        std::thread::sleep(Duration::from_millis(700));
-                        if RESIZE_SEQ.load(Ordering::SeqCst) == id {
-                            save_window_state(&w);
-                        }
-                    });
-                }
+                WindowEvent::Resized(_) | WindowEvent::Moved(_) => schedule_save(window),
                 _ => {}
             }
         })
@@ -283,8 +390,8 @@ pub fn run() {
             capture_screen,
             get_launch_file,
             get_download_dir,
-            get_window_mode,
             set_window_mode,
+            get_accent_color,
             app_ready
         ])
         .run(tauri::generate_context!())

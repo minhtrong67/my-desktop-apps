@@ -26,7 +26,8 @@ import { engine } from './lib/audio';
 import { SHAPE_COOKIE, SHAPE_SQUIRCLE } from './lib/shapes';
 import { applyTheme, useSystemAccent } from './lib/theme';
 import { runThemeTransition } from './lib/themeTransition';
-import { seedFromCover } from './lib/cover';
+import { ScrollTop } from './components/ScrollTop';
+import { prefetchSeed, seedFromCover } from './lib/cover';
 import { launchArgs, setCloseToTray } from './lib/tauri';
 import { enterMini, exitMini, win } from './lib/window';
 import { comboFromEvent, matchAction } from './lib/keymap';
@@ -100,8 +101,8 @@ export default function App() {
   // Chủ đề Material 3 (màu hạt giống / màu động theo ảnh bìa)
   useEffect(() => {
     let alive = true;
-    const apply = (seed: string, animate = false) => {
-      runThemeTransition(() => applyTheme(seed, settings.themeMode), animate && themeApplied.current);
+    const apply = (seed: string, animate = false, mode: 'reveal' | 'fade' = 'reveal') => {
+      runThemeTransition(() => applyTheme(seed, settings.themeMode), animate && themeApplied.current, mode);
       themeApplied.current = true;
     };
     const base = settings.materialYou && accent ? accent : settings.seedColor;
@@ -111,12 +112,28 @@ export default function App() {
     // with dynamic colour the previous song's colour stays until the new artwork has been read
     if (!dynamic || key !== lastKey.current || !themeApplied.current) apply(base, key !== lastKey.current);
     lastKey.current = key;
-    if (dynamic) seedFromCover(current!).then((hex) => alive && (hex ? apply(hex, true) : apply(base, true)));
+    if (dynamic) seedFromCover(current!).then((hex) => alive && apply(hex ?? base, true, 'fade'));
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
     const onChange = () => settings.themeMode === 'system' && apply(base);
     mq.addEventListener('change', onChange);
     return () => { alive = false; mq.removeEventListener('change', onChange); };
   }, [settings.themeMode, settings.seedColor, settings.materialYou, accent, settings.dynamicColor, current?.id]);
+
+  // read the next songs' colours ahead of time so the change is instant
+  const nextIds = useStore((st) => st.queue.slice(st.index + 1, st.index + 3).join('|'));
+  useEffect(() => {
+    if (!settings.dynamicColor) return;
+    const st = useStore.getState();
+    nextIds.split('|').forEach((id) => prefetchSeed(st.byId[id]));
+  }, [nextIds, settings.dynamicColor]);
+
+  // system font / frosted glass (also remembered for the next start, see main.tsx)
+  useEffect(() => {
+    const r = document.documentElement;
+    r.toggleAttribute('data-sysfont', settings.systemFont);
+    r.toggleAttribute('data-glass', settings.frostedGlass);
+    try { localStorage.setItem('app-look', JSON.stringify({ f: settings.systemFont, g: settings.frostedGlass })); } catch { /* ignore */ }
+  }, [settings.systemFont, settings.frostedGlass]);
 
   // Cửa sổ: luôn trên cùng, thu nhỏ xuống khay
   const retrack = useRef<number | undefined>(undefined);
@@ -289,8 +306,9 @@ export default function App() {
       <TitleBar />
       <div className="flex-1 min-h-0 flex">
         <NavDrawer />
-        <main className="flex-1 min-w-0 mr-3 rounded-[28px] bg-surface-container-low/90 overflow-hidden relative">
+        <main className="glass flex-1 min-w-0 mr-3 rounded-[28px] bg-surface-container-low/90 overflow-hidden relative">
           <div key={`${viewName}-${hasQuery ? 1 : 0}`} className="h-full view-in"><CurrentView /></div>
+          <ScrollTop />
         </main>
         {showQueue && <QueuePanel />}
       </div>
