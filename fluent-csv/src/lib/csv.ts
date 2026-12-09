@@ -37,16 +37,18 @@ export function detectEol(text: string): string {
 export function parseCSV(text: string, delim = ',', { keepBlank = false } = {}): string[][] {
   const rows: string[][] = [];
   let row: string[] = [];
+  let quoted = false; // a quoted "" is a real value, not a blank line
   const n = text.length;
   const dc = delim.charCodeAt(0);
   let i = 0;
   const endRow = () => {
-    if (keepBlank || !(row.length === 1 && row[0] === '')) rows.push(row);
-    row = [];
+    if (keepBlank || quoted || !(row.length === 1 && row[0] === '')) rows.push(row);
+    row = []; quoted = false;
   };
   while (i < n) {
     let val: string;
     if (text.charCodeAt(i) === 34) {
+      quoted = true;
       let j = i + 1;
       val = '';
       for (;;) {
@@ -120,10 +122,12 @@ export function colName(i: number): string {
   return s;
 }
 
+const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+
 /** Natural comparison used by sorting: numbers numerically, text with locale rules, blanks last. */
 export function cmpValues(a: string, b: string): number {
   const ea = a === '' || a == null, eb = b === '' || b == null;
   if (ea || eb) return ea === eb ? 0 : ea ? 1 : -1;
   if (isNumeric(a) && isNumeric(b)) return toNumber(a) - toNumber(b);
-  return String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: 'base' });
+  return collator.compare(a, b);
 }

@@ -1,7 +1,7 @@
 {
   "name": "material-music",
   "private": true,
-  "version": "1.8.1",
+  "version": "1.9.0",
   "type": "module",
   "scripts": {
     "dev": "tauri dev",
@@ -19,8 +19,8 @@
   },
   "dependencies": {
     "@material/material-color-utilities": "^0.3.0",
-    "@tauri-apps/api": "^2.0.0",
-    "@tauri-apps/plugin-dialog": "^2.0.0",
+    "@tauri-apps/api": "~2.12.0",
+    "@tauri-apps/plugin-dialog": "~2.8.0",
     "lucide-react": "^1.58.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
@@ -28,7 +28,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
-    "@tauri-apps/cli": "^2.0.0",
+    "@tauri-apps/cli": "~2.12.0",
     "@types/react": "^18.3.3",
     "@types/react-dom": "^18.3.0",
     "@vitejs/plugin-react": "^4.3.1",

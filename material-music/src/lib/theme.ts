@@ -38,7 +38,7 @@ const rgb = (argb: number) => `${redFromArgb(argb)} ${greenFromArgb(argb)} ${blu
  * Material 3 colour tokens for a seed colour (tonal-spot scheme, same tone mapping as Material Theme Builder).
  * With the default seed #2196F3 this reproduces material-theme-blue.json exactly.
  */
-export function buildTokens(seedHex: string, dark: boolean): Record<string, string> {
+function buildTokens(seedHex: string, dark: boolean): Record<string, string> {
   const hue = Hct.fromInt(argbFromHex(seedHex)).hue;
   const pal = (h: number, c: number) => TonalPalette.fromHueAndChroma(h, c);
   const a1 = pal(hue, 36);
@@ -84,7 +84,7 @@ export function buildTokens(seedHex: string, dark: boolean): Record<string, stri
   };
 }
 
-export function isDarkMode(mode: ThemeMode) {
+function isDarkMode(mode: ThemeMode) {
   return mode === 'dark' || (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
 }
 
@@ -105,7 +105,7 @@ const accentListeners = new Set<() => void>();
 const HEX = /^#[0-9a-f]{6}$/i;
 
 /** Reads the accent colour from the system (Tauri command, then the WebView's own `AccentColor` as a fallback) */
-export async function refreshAccent(): Promise<string | null> {
+async function refreshAccent(): Promise<string | null> {
   let next: string | null = null;
   try {
     const v = await getSystemAccent();

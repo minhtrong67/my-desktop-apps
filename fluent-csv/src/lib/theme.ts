@@ -1,13 +1,13 @@
 // Fluent Design theming: accent colour (fixed or taken from Windows), light / dark / system, the window effect
-// (Mica, Mica Alt, Acrylic, Frosted Glass, Liquid Glass), text size and window helpers.
+// (Mica, Mica Alt, Acrylic, Smoke), text size and window helpers.
 import { Effect, currentMonitor } from '@tauri-apps/api/window';
 import { app, emit, MATERIAL_IDS, type SizeId, type MaterialId } from './store';
 import { win, inTauri, inv, defaultSize } from './tauri';
 
-/** Accent presets. With "Automatic" and "Custom" they fill a 6 × 2 grid. */
+/** Microsoft accent palette. With "Automatic" first and "Custom" last they fill an even 9 × 2 grid. */
 export const PRESETS: [string, string][] = [
-  ['#0078D4', 'blue'], ['#8764B8', 'purple'], ['#E3008C', 'pink'], ['#D13438', 'red'], ['#F7630C', 'orange'],
-  ['#FFB900', 'gold'], ['#107C10', 'green'], ['#00B294', 'mint'], ['#038387', 'teal'], ['#68768A', 'steel'],
+  ['#0078D4', 'blue'], ['#0063B1', 'navy'], ['#0099BC', 'cyan'], ['#038387', 'teal'], ['#00B294', 'mint'], ['#107C10', 'green'], ['#FFB900', 'gold'],
+  ['#F7630C', 'orange'], ['#DA3B01', 'rust'], ['#D13438', 'brick'], ['#E81123', 'red'], ['#E3008C', 'plum'], ['#881798', 'violet'], ['#8764B8', 'iris'], ['#6B69D6', 'indigo'], ['#68768A', 'steel'],
 ];
 export const DEFAULT_ACCENT = '#0078D4';
 
@@ -41,13 +41,16 @@ export function accentRoles(hex: string, dark: boolean) {
 }
 
 const mq = window.matchMedia('(prefers-color-scheme: dark)');
-export const isDark = () => app.settings.theme === 'dark' || (app.settings.theme === 'system' && mq.matches);
+/** Smoke always draws the dark UI (a black veil needs light text), whatever the theme setting says. */
+export const isDark = () => (app.settings.material === 'smoke' && transparencyOn()) || app.settings.theme === 'dark' || (app.settings.theme === 'system' && mq.matches);
 
 /* ---------------------------------- accent colour ---------------------------------- */
 
 const ACCENT_CACHE = 'fluentcsv.sysaccent';
 let sysAccent: string | null = null;
 try { sysAccent = localStorage.getItem(ACCENT_CACHE); } catch { /* ignore */ }
+
+export const hasCachedAccent = () => sysAccent !== null;
 
 /** The accent colour that is actually in use. */
 export const resolvedAccent = () => (app.settings.accentAuto ? sysAccent || DEFAULT_ACCENT : app.settings.accent);
@@ -94,33 +97,60 @@ export const swatchColor = (hex: string) => accentRoles(hex, isDark()).accent;
 /* ---------------------------------- window effect ---------------------------------- */
 
 /** ok: the system accepted a backdrop. False on systems without any (the UI then stays solid). */
-export const matState = { ok: true, native: inTauri };
+export const matState = { ok: true, native: inTauri, /** Windows has transparency turned off */ off: false, /** the exact effect is missing, a close one is shown */ fallback: false };
+
+const TRANSP_CACHE = 'fluentcsv.transparency';
+let sysTransparent = true;
+try { sysTransparent = localStorage.getItem(TRANSP_CACHE) !== '0'; } catch { /* ignore */ }
+const forcedColors = window.matchMedia('(forced-colors: active)');
+/** Mica, Acrylic and Smoke are skipped (solid background) when Windows transparency is off or high contrast is on. */
+export const transparencyOn = () => sysTransparent && !forcedColors.matches;
+
+/** Reads the Windows "Transparency effects" switch and re-applies the window effect when it changed. */
+export async function refreshTransparency() {
+  let on = true;
+  if (inTauri) { try { on = await inv<boolean>('system_transparency'); } catch { /* ignore */ } }
+  else on = !window.matchMedia('(prefers-reduced-transparency: reduce)').matches;
+  if (on === sysTransparent) return;
+  sysTransparent = on;
+  try { localStorage.setItem(TRANSP_CACHE, on ? '1' : '0'); } catch { /* ignore */ }
+  await applyMaterial();
+}
+forcedColors.addEventListener('change', () => { applyMaterial(); });
 let matSeq = 0;
 
 type Tint = [number, number, number, number];
 interface Native { chain: Effect[]; light: Tint; dark: Tint }
-/** Native backdrop per effect. The chain is tried in order, so older Windows builds still get the closest match. */
+/** Native backdrop per effect. The chain is tried in order, so older Windows builds still get the closest match.
+ *  Smoke has no native backdrop: a black veil is drawn by the page itself (see index.css). */
 const NATIVE: Record<MaterialId, Native> = {
   mica: { chain: [Effect.Mica], light: [243, 243, 243, 150], dark: [32, 32, 32, 150] },
   'mica-alt': { chain: [Effect.Tabbed, Effect.Mica], light: [243, 243, 243, 150], dark: [32, 32, 32, 150] },
   acrylic: { chain: [Effect.Acrylic], light: [243, 243, 243, 150], dark: [32, 32, 32, 150] },
-  frosted: { chain: [Effect.Blur, Effect.Acrylic], light: [248, 248, 252, 150], dark: [28, 28, 32, 140] },
-  liquid: { chain: [Effect.Acrylic, Effect.Blur], light: [255, 255, 255, 50], dark: [18, 22, 34, 70] },
+  smoke: { chain: [], light: [0, 0, 0, 0], dark: [0, 0, 0, 0] },
 };
 
 export async function applyMaterial() {
   const root = document.documentElement, m = app.settings.material, seq = ++matSeq;
   root.dataset.host = inTauri ? 'app' : 'web';
-  if (!win) { matState.ok = true; root.dataset.material = m; return; }
+  const solid = !transparencyOn();
+  matState.off = solid; matState.fallback = false;
+  if (!win) { matState.ok = true; root.dataset.material = solid ? 'none' : m; emit(); return; }
+  if (solid) {
+    try { await win.clearEffects(); } catch { /* ignore */ }
+    if (seq !== matSeq) return;
+    matState.ok = true; root.dataset.material = 'none'; emit();
+    return;
+  }
   const n = NATIVE[m] || NATIVE.mica, color = isDark() ? n.dark : n.light;
-  let ok = false;
-  for (const effect of n.chain) {
-    try { await win.setEffects({ effects: [effect], color }); ok = true; break; } catch { /* try the next one */ }
+  let ok = n.chain.length === 0, used = -1;
+  for (let i = 0; i < n.chain.length; i++) {
+    try { await win.setEffects({ effects: [n.chain[i]], color }); ok = true; used = i; break; } catch { /* try the next one */ }
     if (seq !== matSeq) return;
   }
   if (seq !== matSeq) return;
-  if (!ok) { try { await win.clearEffects(); } catch { /* ignore */ } }
-  matState.ok = ok; root.dataset.material = ok ? m : 'none';
+  if (!n.chain.length || !ok) { try { await win.clearEffects(); } catch { /* ignore */ } }
+  matState.ok = ok; matState.fallback = used > 0; root.dataset.material = ok ? m : 'none';
   emit();
 }
 
@@ -139,7 +169,7 @@ export function applyTheme() {
 }
 mq.addEventListener('change', () => { if (app.settings.theme === 'system') applyTheme(); });
 // Windows accent changes are picked up when the window gets focus again (cheap, no polling).
-window.addEventListener('focus', () => { if (app.settings.accentAuto) refreshSystemAccent(); });
+window.addEventListener('focus', () => { refreshTransparency(); if (app.settings.accentAuto) refreshSystemAccent(); });
 
 export function applyTypography() {
   document.documentElement.style.fontSize = SIZES[app.settings.fontSize] + 'px';

@@ -2145,7 +2145,7 @@ dependencies = [
 
 [[package]]
 name = "material-music"
-version = "1.6.0"
+version = "1.8.2"
 dependencies = [
  "base64 0.22.1",
  "lofty",

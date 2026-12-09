@@ -179,7 +179,7 @@ export function onCloseRequested(handler: () => Promise<boolean>) {
   }
 }
 
-/* ───────────────────────────── window material (Mica, Mica Alt, Acrylic, Frosted Glass, Liquid Glass) ───────────────────────────── */
+/* ───────────────────────────── window material (Mica, Mica Alt, Acrylic, Smoke) ───────────────────────────── */
 
 let materialQueue: Promise<unknown> = Promise.resolve();
 

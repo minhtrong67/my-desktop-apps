@@ -4,6 +4,7 @@ use serde::Serialize;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager};
+use tauri_plugin_window_state::AppHandleExt;
 use tauri_plugin_window_state::StateFlags;
 
 const TEXT_EXT: [&str; 4] = ["csv", "tsv", "txt", "tab"];
@@ -157,35 +158,6 @@ fn reveal(path: String) {
 }
 
 
-/// Only the project's own GitHub pages may be opened from the About page.
-const ALLOWED_URL: &str = "https://github.com/minhtrong67";
-
-/// Opens a link in the default browser (the webview cannot open external links on its own).
-#[tauri::command]
-fn open_url(url: String) -> Result<(), String> {
-    if !url.starts_with(ALLOWED_URL) || url.contains(char::is_whitespace) {
-        return Err("blocked".into());
-    }
-    #[cfg(target_os = "windows")]
-    {
-        use std::os::windows::process::CommandExt;
-        std::process::Command::new("rundll32")
-            .args(["url.dll,FileProtocolHandler", &url])
-            .creation_flags(CREATE_NO_WINDOW)
-            .spawn()
-            .map_err(|e| e.to_string())?;
-    }
-    #[cfg(target_os = "macos")]
-    {
-        std::process::Command::new("open").arg(&url).spawn().map_err(|e| e.to_string())?;
-    }
-    #[cfg(all(unix, not(target_os = "macos")))]
-    {
-        std::process::Command::new("xdg-open").arg(&url).spawn().map_err(|e| e.to_string())?;
-    }
-    Ok(())
-}
-
 #[cfg(target_os = "windows")]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
@@ -247,6 +219,18 @@ async fn system_accent() -> Option<String> {
         }
     }
     None
+}
+
+/// Whether "Transparency effects" is on in Windows Settings. True where it cannot be read.
+#[tauri::command]
+async fn system_transparency() -> bool {
+    #[cfg(target_os = "windows")]
+    {
+        if let Some(v) = reg_dword(r"HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "EnableTransparency") {
+            return v != 0;
+        }
+    }
+    true
 }
 
 /* ------------------------------- window mode ------------------------------- */
@@ -330,9 +314,16 @@ pub fn run() {
                     let _ = w.show();
                 }
             });
+            // The plugin writes the state on exit. Saving every 30 s as well means a killed process
+            // (task manager, installer update) still remembers the window.
+            let saver: AppHandle = app.handle().clone();
+            std::thread::spawn(move || loop {
+                std::thread::sleep(Duration::from_secs(30));
+                let _ = saver.save_window_state(StateFlags::SIZE | StateFlags::POSITION | StateFlags::MAXIMIZED);
+            });
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![startup_files, open_file, write_text, write_bytes, reveal, open_url, system_accent, set_window_mode])
+        .invoke_handler(tauri::generate_handler![startup_files, open_file, write_text, write_bytes, reveal, system_accent, system_transparency, set_window_mode])
         .run(tauri::generate_context!())
         .expect("error while running Fluent CSV");
 }

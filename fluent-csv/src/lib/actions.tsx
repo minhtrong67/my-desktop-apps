@@ -169,7 +169,7 @@ export function applySetting<K extends keyof Settings>(key: K, value: Settings[K
   switch (key) {
     case 'theme': TH.applyTheme(); break;
     case 'accent': case 'accentAuto': TH.applyAccent(); if (key === 'accentAuto' && value) TH.refreshSystemAccent(); break;
-    case 'material': TH.applyMaterial(); break;
+    case 'material': TH.applyTheme(); break;
     case 'anim': case 'zebra': case 'gridLines': TH.applyAppearance(); break;
     case 'fontSize': TH.applyTypography(); break;
     case 'lang': setLang(app.settings.lang); break;

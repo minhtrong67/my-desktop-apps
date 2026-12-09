@@ -27,16 +27,7 @@ const minOf = a => { let m = Infinity; for (const x of a) if (x < m) m = x; retu
 const maxOf = a => { let m = -Infinity; for (const x of a) if (x > m) m = x; return m; };
 const select = (r1: number, c1: number, r2?: number, c2?: number) => setSel(r1, c1, r2, c2);
 
-export function cellValue(d, vr, vc) {
-  const r = d.view[vr], c = visCols(d)[vc];
-  return r == null || c == null ? '' : d.rows[r][c] ?? '';
-}
-
 /* ------------------------------- cell edits ------------------------------- */
-
-export function setCell(d, r, c, v) {
-  return editCells(t('h_edit'), [{ r, c, o: d.rows[r][c] ?? '', n: v }], d);
-}
 
 export function clearSelection() {
   const d = cur(), s = selection(d);
@@ -285,7 +276,7 @@ export const T = {
   trim: v => v.replace(/^\s+|\s+$/g, ''),
   upper: v => v.toLocaleUpperCase(),
   lower: v => v.toLocaleLowerCase(),
-  title: v => v.toLocaleLowerCase().replace(/(^|[\s\-_/(])(\p{L})/gu, (m, a, b) => a + b.toLocaleUpperCase()),
+  title: v => v.toLocaleLowerCase().replace(/(^|[\s\-_/(])(\p{L})/gu, (_m, a, b) => a + b.toLocaleUpperCase()),
 };
 
 export function removeDuplicates() {

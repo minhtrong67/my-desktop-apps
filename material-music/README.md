@@ -1,67 +1,105 @@
 <div align="center">
 
-<img src="src-tauri/icons/icon.png" width="128" alt="Material Music" />
+<img src="src-tauri/icons/icon.png" width="160" alt="Material Music" />
 
 # Material Music
 
 **A fast, offline music player for your local library, designed with Material 3 Expressive.**
 
-![Tauri](https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white)
-![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)
-![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
-![Rust](https://img.shields.io/badge/Rust-stable-DEA584?logo=rust&logoColor=black)
-![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?logo=windows&logoColor=white)
-![License](https://img.shields.io/badge/License-MIT-green)
+[![Open Source](https://img.shields.io/badge/Open%20Source-100%25-E61A61?style=for-the-badge&logo=opensourceinitiative&logoColor=white)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](LICENSE)
+[![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=for-the-badge&logo=windows&logoColor=white)](#install)
+[![Offline](https://img.shields.io/badge/100%25-Offline-4CAF50?style=for-the-badge)](#)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-FF9800?style=for-the-badge)](CONTRIBUTING.md)
 
 English · [Tiếng Việt](README.vi.md)
+
+<br/>
+
+<img src="screenshots/image01.png" alt="Material Music" width="860" />
 
 </div>
 
 ---
 
-## Overview
+## ✨ Why Material Music
 
-Material Music plays the songs stored on your computer. It is **offline-first and focused on local files**: no accounts, no streaming, no tracking. Built with [Tauri](https://tauri.app), React and Rust, it starts quickly and stays light on memory.
+| | |
+|---|---|
+| 🎨 **Material 3 Expressive** | Roboto Flex, shape-morphing controls, real spring motion, tonal surfaces and a cookie-shaped icon. |
+| 💿 **Shape-shifting cover** | A squircle when paused; a spinning, scalloped record while music plays. |
+| 🌈 **Material You** | Follows your device accent color, 15 presets, a custom color, or the colors of the album art. |
+| 🪟 **Frosted glass** | Optional translucent, blurred surfaces inspired by recent Android releases. |
+| 📊 **Spectrum visualizer** | Bars on a log-frequency axis with peak caps and reflection, synced to the audio output delay. |
+| 🔒 **Private by design** | No account, no streaming, no tracking. Your music stays on your PC. |
+| ⚡ **Fast and light** | Starts quickly, lazy-loads heavy screens, virtualized lists, low idle CPU and RAM. |
 
-- **Material 3 Expressive** interface: Roboto Flex, shape-morphing buttons, real spring motion, tonal surfaces and a cookie-shaped app icon.
-- **Shape-shifting cover**: the artwork is a squircle when paused and morphs into a cookie while music plays.
-- **Material You colors**: follow your device accent color, pick one of 15 presets, choose a custom color, or let the album art decide.
-- **English and Vietnamese**, or follow the system language.
+## 🖼️ Screenshots
 
-## Screenshots
+| Songs | Albums | Now Playing |
+|:---:|:---:|:---:|
+| <img src="screenshots/image02.png" /> | <img src="screenshots/image03.png" /> | <img src="screenshots/image04.png" /> |
 
-| Home | Songs |
-|:---:|:---:|
-| ![Home](screenshots/image01.png) | ![Songs](screenshots/image02.png) |
+## 🛠️ Tech stack
 
-| Albums | Now Playing |
-|:---:|:---:|
-| ![Albums](screenshots/image03.png) | ![Now Playing](screenshots/image04.png) |
+<p align="center">
+  <img src="https://skillicons.dev/icons?i=tauri,rust,react,ts,vite,tailwind,nodejs,python&perline=8" alt="Tauri, Rust, React, TypeScript, Vite, Tailwind CSS, Node.js, Python" />
+</p>
 
-## Features
+| | Used for |
+|---|---|
+| <img src="https://skillicons.dev/icons?i=tauri" width="28" /> **Tauri 2** | Native window, tray, installer, small footprint |
+| <img src="https://skillicons.dev/icons?i=rust" width="28" /> **Rust** | Library scan, tags (lofty), file watching, lyrics, window state |
+| <img src="https://skillicons.dev/icons?i=react" width="28" /> **React 18** | UI, Zustand store, virtualized lists |
+| <img src="https://skillicons.dev/icons?i=ts" width="28" /> **TypeScript** | Type-safe frontend and audio engine (Web Audio) |
+| <img src="https://skillicons.dev/icons?i=vite" width="28" /> **Vite** | Fast dev server and code-split build |
+| <img src="https://skillicons.dev/icons?i=tailwind" width="28" /> **Tailwind CSS** | Material 3 tokens as CSS variables |
+| <img src="https://skillicons.dev/icons?i=python" width="28" /> **Python (Pillow)** | Icon generator: app, installer and Microsoft Store assets |
 
-**Library**
-- Add folders (they become playlists), files, or drag and drop. Open audio files with the app from Explorer.
-- Automatic Music folder scan on startup, with live folder watching.
-- Songs, Albums, Artists, Playlists, Favorites, Recent and Statistics, in list or grid view, with fast accent-insensitive search (`Ctrl+F`).
-- Virtualized lists that stay smooth with tens of thousands of songs.
-- Tag editor, duplicate finder, smart playlists (built-in and your own rules), M3U import and export.
-- Safe storage: atomic writes, automatic recovery, daily backups, manual backup and restore.
+## 🎵 Features
 
-**Playback**
-- Gapless playback, crossfade, ReplayGain, 10-band equalizer, playback speed and a spectrum-bar visualizer synced to the output delay.
-- Queue with drag to reorder, sleep timer with fade-out, mini player, audio output selection.
-- Synced lyrics from `.lrc` files or embedded tags. Missing lyrics can be looked up on [LRCLIB](https://lrclib.net) when you ask for it.
-- Optional [ListenBrainz](https://listenbrainz.org) scrobbling (off by default).
+<table>
+<tr>
+<td width="33%" valign="top">
 
-**Desktop**
-- Resizable sidebar (drag its edge, double-click to reset), collapsible to icons.
-- Window size and position are remembered, or start maximized. Close to tray. Always on top.
-- Media keys, optional global hotkeys, fully customizable shortcuts.
+**📚 Library**
+- Add folders, files or drag and drop
+- Auto scan with live folder watching
+- Songs, Albums, Artists, Playlists, Favorites, Recent, Statistics
+- Accent-insensitive search (`Ctrl+F`)
+- Tag editor, duplicate finder, smart playlists, M3U
+- Atomic saves, daily backups, restore
 
-**Supported formats**: MP3, FLAC, WAV, OGG, Opus, M4A, AAC.
+</td>
+<td width="33%" valign="top">
 
-### Keyboard shortcuts
+**▶️ Playback**
+- Gapless, crossfade, ReplayGain
+- 10-band equalizer, playback speed
+- Queue with drag to reorder
+- Sleep timer with fade-out
+- Mini player, output device selection
+- Synced lyrics (`.lrc`, tags, optional [LRCLIB](https://lrclib.net))
+
+</td>
+<td width="33%" valign="top">
+
+**🖥️ Desktop**
+- Resizable, collapsible sidebar
+- Remembers window size, or start maximized
+- Close to tray, always on top
+- Media keys, global hotkeys, custom shortcuts
+- English, Vietnamese or system language
+- Optional [ListenBrainz](https://listenbrainz.org) scrobbling (off by default)
+
+</td>
+</tr>
+</table>
+
+**Supported formats:** `MP3` `FLAC` `WAV` `OGG` `Opus` `M4A` `AAC`
+
+<details>
+<summary><b>⌨️ Keyboard shortcuts</b></summary>
 
 | Key | Action | Key | Action |
 |---|---|---|---|
@@ -74,50 +112,67 @@ Material Music plays the songs stored on your computer. It is **offline-first an
 
 Every shortcut can be changed in *Settings → About → Keyboard shortcuts*.
 
-## Installation
+</details>
 
-1. Download the latest `Material-Music_<version>_x64-setup.exe` from the **Releases** page.
+## 📥 Install
+
+1. Download `Material-Music_<version>_x64-setup.exe` from the **Releases** page.
 2. Run it. It installs per user and needs no administrator rights. If SmartScreen appears (the installer is not code-signed), choose **More info → Run anyway**.
 3. Launch **Material Music**. Your Music folder is scanned automatically.
 
 Requirements: Windows 10 (1809+) or Windows 11, 64-bit, Microsoft Edge WebView2 (preinstalled on current Windows).
 
-Uninstall from *Settings → Apps*. App data lives in `%APPDATA%\com.minhtrong67.material-music` and the cover cache in `%LOCALAPPDATA%\com.minhtrong67.material-music`.
+App data: `%APPDATA%\com.minhtrong67.material-music`. Cover cache: `%LOCALAPPDATA%\com.minhtrong67.material-music`.
 
-## Development
+## 🧑‍💻 Build from source
 
-Prerequisites: [Node.js](https://nodejs.org) 18+, [Rust](https://rustup.rs) stable and the [Tauri prerequisites](https://tauri.app/start/prerequisites/).
+Prerequisites: [Node.js](https://nodejs.org) 20+, [Rust](https://rustup.rs) stable and the [Tauri prerequisites](https://tauri.app/start/prerequisites/).
 
 ```bash
 npm install
 npm run dev        # desktop app with hot reload
-npm run build      # Windows installer (output copied to download/)
+npm run build      # Windows installer (copied to download/)
 ```
 
 | Command | Purpose |
 |---|---|
 | `npm run typecheck` · `npm run lint` · `npm test` | Quality checks |
 | `npm run check:i18n` | English and Vietnamese must match |
-| `npm run icons` | Regenerate every app, installer and uninstaller icon (`pip install pillow`) |
+| `npm run icons` | Regenerate app, installer, uninstaller and Store icons (`pip install pillow`) |
 | `npm run portable` | Portable zip after a build |
-| `cargo check` (in `src-tauri`) | Check the Rust backend |
 
-## Project structure
+> The npm packages `@tauri-apps/*` and the Rust crates `tauri*` are pinned to the same minor version. Update them together.
+
+## 🏪 Microsoft Store (MSIX)
+
+`msix/` contains the manifest template and every logo size the Store needs (tiles, taskbar, splash, badge, store listing). See [`msix/README.md`](msix/README.md).
+
+## 🗂️ Project structure
 
 ```
 src/                React + TypeScript UI
   components/       Shared UI (navigation, player, dialogs, M3E controls)
   views/            Library views, Settings, Statistics, Duplicates
-  lib/              Audio engine, store (Zustand), theme, i18n, helpers
-src-tauri/          Rust backend: scan, tags, lyrics, window state, tray, system
-  icons/            Complete icon set (ico, icns, png, Windows tiles, installer art)
+  lib/              Audio engine, store (Zustand), theme, i18n, shapes
+src-tauri/          Rust backend: scan, tags, lyrics, window state, tray
+  icons/            Icon set (ico, icns, png, tiles, installer art)
+msix/               Microsoft Store assets and manifest
 scripts/            Icon generator, i18n check, release helpers
 ```
 
-## Credits
+## 🤝 Open source
 
-Created by **minhtrong67**, with the help of the AI assistant **Claude Sonnet 5.5** (Anthropic).
+Material Music is **fully open source** under the [MIT license](LICENSE): use it, study it, change it and share it. Contributions are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## License
+## 👤 Credits
 
-[MIT](LICENSE)
+| | |
+|---|---|
+| **Author** | `minhtrong67` |
+| **AI assistant** | `Claude Sonnet 5.5` (Anthropic) |
+
+<div align="center">
+
+Made with ♥ for people who still love their music files.
+
+</div>

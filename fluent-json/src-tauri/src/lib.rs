@@ -65,13 +65,7 @@ mod dwm {
 
 /// Apply a Windows backdrop material to the window.
 ///
-/// * `material` – `"mica"`, `"mica-alt"` (the "Tabbed" backdrop), `"acrylic"`, `"frosted"` (native blur-behind),
-///                `"liquid"` (a nearly clear acrylic, finished by the web layer) or `"none"`.
-/// * `theme`    – `"light"` / `"dark"` to force the window theme, or `None` to follow Windows.
-///
-/// Returns the material that is now active. Mica and Mica Alt need Windows 11; Acrylic, Frosted and Liquid
-/// work on Windows 10 1809+ and Windows 11. On any other platform an error is returned and the frontend
-/// falls back to solid surfaces.
+/// * `material` – `"mica"`, `"mica-alt"` (the "Tabbed" backdrop), `"acrylic"`, `"smoke"` (black-tinted acrylic) or `"none"`.
 #[tauri::command]
 fn set_window_material(window: WebviewWindow, material: String, theme: Option<String>) -> Result<String, String> {
     let forced = match theme.as_deref() {
@@ -97,15 +91,10 @@ fn set_window_material(window: WebviewWindow, material: String, theme: Option<St
             .effect(Effect::Acrylic)
             .color(if dark { Color(32, 32, 32, 140) } else { Color(243, 243, 243, 140) })
             .build(),
-        // Frosted Glass: plain blur-behind with a cool milky tint (no wallpaper colour).
-        "frosted" => EffectsBuilder::new()
-            .effect(Effect::Blur)
-            .color(if dark { Color(28, 30, 36, 150) } else { Color(244, 247, 252, 150) })
-            .build(),
-        // Liquid Glass: acrylic with an almost clear tint so the desktop shows through the glossy panels.
-        "liquid" => EffectsBuilder::new()
+        // Smoke: translucent black, the same in light and dark (it is the dim layer Fluent puts behind dialogs).
+        "smoke" => EffectsBuilder::new()
             .effect(Effect::Acrylic)
-            .color(if dark { Color(20, 22, 30, 30) } else { Color(255, 255, 255, 24) })
+            .color(Color(0, 0, 0, 120))
             .build(),
         "none" => {
             window.set_effects(None).map_err(|e| e.to_string())?;

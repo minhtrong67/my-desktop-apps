@@ -20,13 +20,13 @@ async function limited<T>(fn: () => Promise<T>): Promise<T> {
 }
 
 /** string = có ảnh, null = chắc chắn không có, undefined = chưa biết (bài cũ) */
-export function coverUrlOf(t: Track): string | null | undefined {
+function coverUrlOf(t: Track): string | null | undefined {
   if (t.cover) return assetUrl(t.cover);
   if (t.cover === '') return null;
   return undefined;
 }
 
-export function loadCover(t: Track): Promise<string | null> {
+function loadCover(t: Track): Promise<string | null> {
   if (legacy.has(t.id)) return Promise.resolve(legacy.get(t.id)!);
   let p = pending.get(t.id);
   if (!p) {

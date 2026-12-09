@@ -9,7 +9,7 @@ let derivedFor: Record<string, Track> | null = null;
 let derivedLang: ActiveLang | null = null;
 let derivedCache: { all: Track[]; albums: Album[]; artists: Artist[] } | null = null;
 
-export function derive(byId: Record<string, Track>) {
+function derive(byId: Record<string, Track>) {
   if (derivedFor === byId && derivedCache && derivedLang === getActiveLang()) return derivedCache;
   const all = Object.values(byId);
   const albumMap = new Map<string, Track[]>();

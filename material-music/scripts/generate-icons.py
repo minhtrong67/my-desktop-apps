@@ -281,3 +281,61 @@ try:
     print('icon.icns written')
 except Exception as e:  # pragma: no cover
     print('icon.icns skipped:', e)
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Microsoft Store / MSIX assets  ->  msix/Assets (copy this folder next to AppxManifest.xml, see msix/README.md)
+# Naming follows the Windows resource rules, so Windows picks the right size for every scale, view and theme:
+#   scale-100/125/150/200/400, targetsize-N (+ _altform-unplated / _altform-lightunplated for the taskbar and Start list)
+# ---------------------------------------------------------------------------------------------------------------
+MSIX = os.path.join(ROOT, 'msix', 'Assets')
+STORE = os.path.join(ROOT, 'msix', 'store-listing')
+os.makedirs(MSIX, exist_ok=True)
+os.makedirs(STORE, exist_ok=True)
+SCALES = {100: 1.0, 125: 1.25, 150: 1.5, 200: 2.0, 400: 4.0}
+# the icon fills its square (tiles need breathing room, so tile logos use ~66 % of the shorter side)
+
+
+def on_canvas(w, h, fill):
+    """The app icon centred on a transparent w x h canvas, `fill` = share of the shorter side"""
+    side = max(1, round(min(w, h) * fill))
+    cv = Image.new('RGBA', (w, h), (0, 0, 0, 0))
+    ic = resized(app, side)
+    cv.alpha_composite(ic, ((w - side) // 2, (h - side) // 2))
+    return cv
+
+
+def tile_set(name, w, h, fill):
+    for sc, k in SCALES.items():
+        on_canvas(round(w * k), round(h * k), fill).save(os.path.join(MSIX, f'{name}.scale-{sc}.png'))
+
+
+tile_set('Square44x44Logo', 44, 44, 0.94)    # app list / taskbar: nearly full-bleed
+tile_set('Square71x71Logo', 71, 71, 0.70)
+tile_set('Square150x150Logo', 150, 150, 0.66)
+tile_set('Wide310x150Logo', 310, 150, 0.66)
+tile_set('Square310x310Logo', 310, 310, 0.66)
+tile_set('StoreLogo', 50, 50, 0.94)
+tile_set('BadgeLogo', 24, 24, 0.94)
+tile_set('LockScreenLogo', 24, 24, 0.94)
+
+# taskbar, title bar, Alt-Tab, Explorer (small / medium / large / extra large icons) and Start list
+for t in (16, 20, 24, 30, 32, 36, 40, 48, 60, 64, 72, 80, 96, 256):
+    img = on_canvas(t, t, 1.0)
+    img.save(os.path.join(MSIX, f'Square44x44Logo.targetsize-{t}.png'))
+    img.save(os.path.join(MSIX, f'Square44x44Logo.targetsize-{t}_altform-unplated.png'))
+    img.save(os.path.join(MSIX, f'Square44x44Logo.targetsize-{t}_altform-lightunplated.png'))
+
+# splash screen: brand colour + logo
+for sc, k in SCALES.items():
+    w, h = round(620 * k), round(300 * k)
+    bg = Image.new('RGBA', (w, h), BRAND + (255,))
+    side_px = round(h * 0.5)
+    bg.alpha_composite(resized(app, side_px), ((w - side_px) // 2, (h - side_px) // 2))
+    bg.save(os.path.join(MSIX, f'SplashScreen.scale-{sc}.png'))
+
+# Partner Center -> Store listing -> "Store logos"
+for px in (1080, 720, 300, 150, 71):
+    resized(app, px).save(os.path.join(STORE, f'app-icon-{px}x{px}.png'))
+
+print('msix assets written to', MSIX)

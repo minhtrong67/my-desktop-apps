@@ -2,7 +2,7 @@ import type { LangSetting } from './i18n';
 import { bus } from './bus';
 
 export interface WindowState { w: number; h: number; x?: number; y?: number; maximized?: boolean }
-export type Material = 'mica' | 'mica-alt' | 'acrylic' | 'frosted' | 'liquid';
+export type Material = 'mica' | 'mica-alt' | 'acrylic' | 'smoke';
 export interface Settings {
   theme: 'light' | 'dark' | 'system';
   /** Manual accent colour (used when `systemAccent` is off). */
@@ -33,7 +33,7 @@ export const DEFAULTS: Settings = {
 const KEY = 'fluent-json:settings';
 
 export const CODE_FONT_IDS = ['default', 'jetbrains-mono', 'fira-code', 'cascadia-code', 'source-code-pro', 'roboto-mono', 'ibm-plex-mono', 'consolas'];
-export const MATERIALS: Material[] = ['mica', 'mica-alt', 'acrylic', 'frosted', 'liquid'];
+export const MATERIALS: Material[] = ['mica', 'mica-alt', 'acrylic', 'smoke'];
 
 function load(): Settings {
   try {
@@ -43,6 +43,7 @@ function load(): Settings {
     const s: Settings = { ...DEFAULTS, ...raw };
     if (!['system', 'en', 'vi'].includes(s.lang)) s.lang = 'system';
     if (!['light', 'dark', 'system'].includes(s.theme)) s.theme = 'system';
+    if (!MATERIALS.includes(s.material)) s.material = 'mica';
     if (!/^#[0-9a-f]{6}$/i.test(s.color)) s.color = DEFAULTS.color;
     if (!CODE_FONT_IDS.includes(s.codeFont)) s.codeFont = 'default';
     if (!MATERIALS.includes(s.material)) s.material = 'mica';

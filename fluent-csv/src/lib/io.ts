@@ -16,7 +16,6 @@ export const ENCODINGS: [string, string][] = [
   ['windows-1251', 'Cyrillic (Windows-1251)'], ['GBK', 'Chinese (GBK)'], ['Shift_JIS', 'Japanese (Shift_JIS)'], ['EUC-KR', 'Korean (EUC-KR)'],
 ];
 const KEEP_RAW_LIMIT = 8_000_000; // larger files are not kept as text a second time (saves RAM)
-export const LARGE_ROWS = 200_000;
 
 interface Opened { path: string; name: string; size: number; kind: 'text' | 'sheet'; text: string; data: string; encoding: string; bom: boolean }
 
@@ -106,40 +105,51 @@ export function addDoc(d: Doc) {
   emit();
 }
 
+/** Shows the skeleton while a file loads, and lets the browser paint it before the heavy parsing starts. */
+async function loading<T>(name: string, work: () => Promise<T>): Promise<T> {
+  app.loading = name; emit();
+  await new Promise<void>(r => requestAnimationFrame(() => setTimeout(r, 0)));
+  try { return await work(); } finally { app.loading = null; emit(); }
+}
+
 export async function openPaths(paths: string[], encoding?: string) {
   for (const p of paths) {
     const dup = app.docs.find(x => x.path && x.path.toLowerCase() === p.toLowerCase());
     if (dup && !encoding) { app.doc = dup; emit(); continue; }
-    try {
-      const o = await inv<Opened>('open_file', { path: p, encoding: encoding || null });
-      if (o.kind === 'sheet') {
-        const bin = Uint8Array.from(atob(o.data), c => c.charCodeAt(0));
-        const d = await docFromSheet(bin, o.name, o.size);
-        if (d) { addDoc(d); pushRecent(p); }
-      } else {
-        addDoc(docFromText(o.text, { name: o.name, path: p, size: o.size, enc: o.encoding, bom: o.bom }));
-        pushRecent(p);
+    await loading(baseName(p), async () => {
+      try {
+        const o = await inv<Opened>('open_file', { path: p, encoding: encoding || null });
+        if (o.kind === 'sheet') {
+          const bin = Uint8Array.from(atob(o.data), c => c.charCodeAt(0));
+          const d = await docFromSheet(bin, o.name, o.size);
+          if (d) { addDoc(d); pushRecent(p); }
+        } else {
+          addDoc(docFromText(o.text, { name: o.name, path: p, size: o.size, enc: o.encoding, bom: o.bom }));
+          pushRecent(p);
+        }
+      } catch {
+        toast(t('openFailed', { name: baseName(p) }), 'error');
       }
-    } catch {
-      toast(t('openFailed', { name: baseName(p) }), 'error');
-    }
+    });
   }
 }
 
 export async function openFileObjects(files: File[]) {
   for (const f of files) {
-    try {
-      if (SHEET_EXT.includes(extOf(f.name))) {
-        const d = await docFromSheet(new Uint8Array(await f.arrayBuffer()), f.name, f.size);
-        if (d) addDoc(d);
-      } else {
-        const buf = await f.arrayBuffer();
-        let text: string, enc = 'UTF-8';
-        try { text = new TextDecoder('utf-8', { fatal: true }).decode(buf); }
-        catch { text = new TextDecoder('windows-1252').decode(buf); enc = 'windows-1252'; }
-        addDoc(docFromText(text, { name: f.name, size: f.size, enc, bom: false }));
-      }
-    } catch { toast(t('openFailed', { name: f.name }), 'error'); }
+    await loading(f.name, async () => {
+      try {
+        if (SHEET_EXT.includes(extOf(f.name))) {
+          const d = await docFromSheet(new Uint8Array(await f.arrayBuffer()), f.name, f.size);
+          if (d) addDoc(d);
+        } else {
+          const buf = await f.arrayBuffer();
+          let text: string, enc = 'UTF-8';
+          try { text = new TextDecoder('utf-8', { fatal: true }).decode(buf); }
+          catch { text = new TextDecoder('windows-1252').decode(buf); enc = 'windows-1252'; }
+          addDoc(docFromText(text, { name: f.name, size: f.size, enc, bom: false }));
+        }
+      } catch { toast(t('openFailed', { name: f.name }), 'error'); }
+    });
   }
 }
 

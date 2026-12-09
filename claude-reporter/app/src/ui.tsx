@@ -62,8 +62,9 @@ export function Avatar({ name, src, size = 40 }: { name: string; src?: string; s
 
 /** Fluent tooltip: shows on hover (delayed) and keyboard focus; stays inside the viewport. */
 export function Tip({ label, kbd, side = "top", disabled, children }: { label: string; kbd?: string; side?: "top" | "bottom" | "right"; disabled?: boolean; children: ReactElement }) {
-  const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
-  const [dx, setDx] = useState(0);
+  // Anchor rect is stored; the final side/offset is resolved after measuring so tips never leave the window.
+  const [anchor, setAnchor] = useState<DOMRect | null>(null);
+  const [place, setPlace] = useState<{ side: "top" | "bottom" | "right" | "left"; dx: number; dy: number }>({ side, dx: 0, dy: 0 });
   const timer = useRef<number>();
   const tipRef = useRef<HTMLDivElement>(null);
   const id = useId();
@@ -71,34 +72,56 @@ export function Tip({ label, kbd, side = "top", disabled, children }: { label: s
   const show = (el: HTMLElement, delay: number) => {
     if (disabled) return;
     window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => {
-      const r = el.getBoundingClientRect();
-      setDx(0);
-      setPos(side === "right" ? { x: r.right + 8, y: r.top + r.height / 2 } : { x: r.left + r.width / 2, y: side === "top" ? r.top - 6 : r.bottom + 6 });
-    }, delay);
+    timer.current = window.setTimeout(() => setAnchor(el.getBoundingClientRect()), delay);
   };
   const hide = () => {
     window.clearTimeout(timer.current);
-    setPos(null);
+    setAnchor(null);
   };
   useEffect(() => () => window.clearTimeout(timer.current), []);
   useEffect(() => {
-    if (!pos) return;
-    const off = () => setPos(null);
+    if (!anchor) return;
+    const off = () => setAnchor(null);
     window.addEventListener("scroll", off, true);
     window.addEventListener("blur", off);
+    window.addEventListener("resize", off);
     return () => {
       window.removeEventListener("scroll", off, true);
       window.removeEventListener("blur", off);
+      window.removeEventListener("resize", off);
     };
-  }, [pos]);
+  }, [anchor]);
+
+  const pos = anchor && (place.side === "right" ? { x: anchor.right + 8, y: anchor.top + anchor.height / 2 } : place.side === "left" ? { x: anchor.left - 8, y: anchor.top + anchor.height / 2 } : { x: anchor.left + anchor.width / 2, y: place.side === "top" ? anchor.top - 6 : anchor.bottom + 6 });
+
   useLayoutEffect(() => {
     const el = tipRef.current;
-    if (!el || !pos || side === "right") return;
+    if (!el || !anchor) return;
+    const m = 8;
+    const W = window.innerWidth;
+    const H = window.innerHeight;
     const r = el.getBoundingClientRect();
-    if (r.left < 8) setDx(8 - r.left);
-    else if (r.right > window.innerWidth - 8) setDx(window.innerWidth - 8 - r.right);
-  }, [pos, side]);
+    // Pass 1 (still on the requested side): flip when the tip would leave the window.
+    if (place.dx === 0 && place.dy === 0 && place.side === side) {
+      let next: typeof side | "left" = side;
+      if (side === "top" && r.top < m && anchor.bottom + 6 + r.height < H - m) next = "bottom";
+      else if (side === "bottom" && r.bottom > H - m && anchor.top - 6 - r.height > m) next = "top";
+      else if (side === "right" && r.right > W - m && anchor.left - 8 - r.width > m) next = "left";
+      if (next !== side) return setPlace({ side: next, dx: 0, dy: 0 });
+    }
+    // Pass 2: nudge along the other axis to stay inside.
+    let dx = 0;
+    let dy = 0;
+    if (place.side === "right" || place.side === "left") {
+      if (r.top < m) dy = m - r.top;
+      else if (r.bottom > H - m) dy = H - m - r.bottom;
+    } else if (r.left < m) dx = m - r.left;
+    else if (r.right > W - m) dx = W - m - r.right;
+    if (dx !== place.dx || dy !== place.dy) setPlace({ ...place, dx, dy });
+  }, [anchor, place, side]);
+  useEffect(() => {
+    if (!anchor) setPlace((p) => (p.side === side && !p.dx && !p.dy ? p : { side, dx: 0, dy: 0 }));
+  }, [anchor, side]);
 
   const child = children as ReactElement<Record<string, unknown>>;
   return (
@@ -109,11 +132,11 @@ export function Tip({ label, kbd, side = "top", disabled, children }: { label: s
         onFocus: (e: React.FocusEvent<HTMLElement>) => e.currentTarget.matches(":focus-visible") && show(e.currentTarget, 80),
         onBlur: hide,
         onMouseDown: hide,
-        "aria-describedby": pos ? id : undefined,
+        "aria-describedby": anchor ? id : undefined,
       })}
       {pos &&
         createPortal(
-          <div ref={tipRef} id={id} role="tooltip" className={`tip tip-${side}`} style={{ left: pos.x, top: pos.y, ["--dx" as string]: `${dx}px` }}>
+          <div ref={tipRef} id={id} role="tooltip" className={`tip tip-${place.side}`} style={{ left: pos.x, top: pos.y, ["--dx" as string]: `${place.dx}px`, ["--dy" as string]: `${place.dy}px` }}>
             {label}
             {kbd && <kbd>{kbd}</kbd>}
           </div>,

@@ -1,90 +1,122 @@
 <div align="center">
 
-<img src="brand/logo-512.png" width="112" alt="Fluent CSV logo" />
+<img src="brand/logo-512.png" width="128" alt="Fluent CSV" />
 
 # Fluent CSV
 
-**A fast CSV editor for Windows, designed with Microsoft Fluent Design.**
+### A fast, free and fully open-source CSV editor for Windows
+Designed with Microsoft Fluent Design · Mica · Light and dark · English and Vietnamese
 
-[![Tauri 2](https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white)](https://tauri.app)
-[![React](https://img.shields.io/badge/React-19-149ECA?logo=react&logoColor=white)](https://react.dev)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](#license)
+<br/>
+
+[![Open Source](https://img.shields.io/badge/Open%20Source-100%25-2ea44f?style=for-the-badge&logo=opensourceinitiative&logoColor=white)](https://github.com/minhtrong67/my-tauri-apps)
+[![License: MIT](https://img.shields.io/badge/License-MIT-0078D4?style=for-the-badge)](LICENSE)
+[![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=for-the-badge&logo=windows11&logoColor=white)](#install)
+[![Version](https://img.shields.io/badge/Version-4.1.0-5C2D91?style=for-the-badge)](#)
+
+<br/>
+
+<img src="https://skillicons.dev/icons?i=tauri,rust,react,ts,vite,tailwind,pnpm,windows&perline=8" alt="Tauri, Rust, React, TypeScript, Vite, Tailwind CSS, pnpm, Windows" />
 
 </div>
 
+<br/>
+
+<div align="center">
+
+| | |
+|:---:|:---:|
+| <img src="screenshots/image01.png" alt="Welcome" /> | <img src="screenshots/image02.png" alt="Table view" /> |
+| <img src="screenshots/image03.png" alt="Settings" /> | <img src="screenshots/image04.png" alt="Dark theme" /> |
+
+</div>
+
+## ✨ Features
+
 | | |
 |---|---|
-| ![Welcome](screenshots/image01.png) | ![Grid](screenshots/image02.png) |
-| ![Settings](screenshots/image03.png) | ![Dark](screenshots/image04.png) |
+| 📝 **Edit like a spreadsheet** | Virtual grid, multi-cell selection, formula bar, fill, Excel copy and paste, unlimited-feeling undo and redo |
+| 📂 **Open anything** | CSV, TSV, TXT, XLSX, XLS, XLSM, ODS. Encoding and delimiter are detected for you |
+| 💾 **Export anywhere** | CSV, TSV, JSON, Excel, Markdown, HTML |
+| 🔎 **Data tools** | Sort, filters, find and replace (regex), column statistics, remove duplicates and empty rows |
+| 🗂 **Made for work** | Tabs, drag and drop, row details pane, table, card and list views, command palette, crash recovery |
+| ⚡ **Light and fast** | Opens in a blink, renders only visible rows, system fonts only, capped undo memory |
 
-## Highlights
+## 🎨 Fluent Design
 
-- **Spreadsheet-style editing**: virtualized grid, multi-cell selection, formula bar, fill, Excel copy/paste, undo/redo.
-- **Many formats**: open CSV, TSV, TXT, XLSX, XLS, XLSM, ODS; export to CSV, TSV, JSON, Excel, Markdown, HTML.
-- **Data tools**: sort, quick and advanced filters, find & replace (regex), column statistics, remove duplicates.
-- **Workflow**: tabs, drag & drop, row details pane, table / card / list views, command palette (`Ctrl+Shift+P`), crash recovery.
-- **Light on resources**: system fonts only, virtual rendering, capped undo memory, drafts saved only when you pause typing.
-- **Languages**: English, Vietnamese, or follow the system.
+| Setting | Options |
+|---|---|
+| **Theme** | System · Light · Dark |
+| **Accent color** | Automatic (follows Windows, on by default) · 16 Microsoft colors · Custom |
+| **Window effect** | **Mica** (default) · **Mica Alt** · **Acrylic** · **Smoke** |
+| **Text size** | Small · Medium · Large (the font is always your system font) |
+| **Language** | System · English · Tiếng Việt |
+| **On startup** | Remember size and position · Always open maximized |
 
-## Fluent Design
-
-- Windows 11 title bar with tabs, WinUI-style controls, flyouts, dialogs and compact InfoBar toasts.
-- Light, dark or system theme. The accent color can **follow Windows automatically**, use a preset, or any custom color.
-- Uses your system font (Segoe UI Variable on Windows 11).
+The title bar is built into the app: tabs, window buttons and drag area are drawn by Fluent CSV itself.
 
 ### Window effects
 
-Settings → Appearance → Window effect. Each effect has its own look:
+| Effect | What it is |
+|---|---|
+| **Mica** | The Windows 11 default. A soft backdrop that samples your wallpaper once, so it is light on resources |
+| **Mica Alt** | A deeper Mica with more saturation and contrast. Made for tabbed title bars: it separates the title bar from the content |
+| **Acrylic** | Live frosted glass: you can faintly see the windows behind. Recalculated all the time, so it uses more resources |
+| **Smoke** | A semi-transparent black veil that dims everything behind the window. The same in light and dark |
 
-| Effect | Look | Needs |
-|---|---|---|
-| **Mica** | Calm and soft, tinted by the wallpaper (default) | Windows 11 |
-| **Mica Alt** | Deeper tint with a darker title bar | Windows 11 22H2+ |
-| **Acrylic** | Blurred glass with a fine grain | Windows 10 1903+ |
-| **Frosted Glass** | Bright, milky frost with soft white edges | Windows 10 / 11 |
-| **Liquid Glass** | Clear, floating glass panels with glowing edges | Windows 10 / 11 |
+## 📥 Install
 
-Unsupported systems fall back to a solid background. Acrylic and blur effects can feel laggy while resizing: this is a Windows limitation.
+**Microsoft Store**: coming soon.  
+**Build it yourself** (below) to get a Windows installer.
 
-### Window behavior
+## 🛠 Build from source
 
-Settings → Window: **remember size and position**, or **always open maximized**. The start mode is applied by the Rust side before the window is shown, so there is no flicker. A window restored off-screen (unplugged monitor) is moved back automatically.
-
-## Getting started
-
-Requirements: Node.js 20+, [pnpm](https://pnpm.io), Rust and the [Tauri prerequisites for Windows](https://tauri.app/start/prerequisites/).
+You need [Node.js 20+](https://nodejs.org), [pnpm](https://pnpm.io), [Rust](https://rustup.rs) and the [Tauri prerequisites for Windows](https://tauri.app/start/prerequisites/).
 
 ```bash
 pnpm install
-pnpm dev        # desktop app with hot reload
-pnpm build      # Windows installer (NSIS)
-pnpm web:dev    # UI only, in the browser (window effects are simulated)
+pnpm dev          # run the desktop app with hot reload
+pnpm build        # create the Windows installer (NSIS)
+pnpm web:dev      # UI only in the browser (window effects are simulated)
 ```
 
-The installer is written to `target/release/bundle/nsis/` (shared Cargo workspace target folder).
+To publish on the Microsoft Store, see [`msix/`](msix/README.md): it has every icon size, the listing art, the manifest and a build script.
 
-## Project structure
-
-```
-src/            React UI: components, and lib (store, theme, csv, io, ops ...)
-src-tauri/      Rust side: file IO, accent color, window mode, single instance, installer config
-public/         Favicon, logo, Excel reader
-brand/          Logo sources (SVG) and exports
-screenshots/    README images
-```
-
-## App icon
-
-`brand/logo.svg` is the source. A simplified `logo-small.svg` is used for 16–32 px so the icon stays sharp. `src-tauri/icons/` holds the full set: multi-size `icon.ico` (16–256 px, used by the app, installer and uninstaller), `icon.icns`, PNG and Windows tile sizes, and the installer banners.
-
-## Author
+## 🧱 Tech stack
 
 | | |
 |---|---|
-| Author | [minhtrong67](https://github.com/minhtrong67) |
-| AI assistant | Claude Sonnet 5.5 (Anthropic) |
-| Source code | [github.com/minhtrong67/my-tauri-apps](https://github.com/minhtrong67/my-tauri-apps) |
+| <img src="https://skillicons.dev/icons?i=tauri" width="28" align="center" /> **Tauri 2** | Native window, file access, installer |
+| <img src="https://skillicons.dev/icons?i=rust" width="28" align="center" /> **Rust** | File reading, encodings, accent color, window state |
+| <img src="https://skillicons.dev/icons?i=react" width="28" align="center" /> **React 19** | The whole interface |
+| <img src="https://skillicons.dev/icons?i=ts" width="28" align="center" /> **TypeScript** | Strict types across the UI |
+| <img src="https://skillicons.dev/icons?i=vite" width="28" align="center" /> **Vite 7** | Fast dev server and build |
+| <img src="https://skillicons.dev/icons?i=tailwind" width="28" align="center" /> **Tailwind CSS 4** | Styling on top of Fluent design tokens |
 
-## License
+## 📁 Project structure
 
-MIT, open source.
+```
+src/            React UI (components) and logic (lib: store, theme, csv, io, ops)
+src-tauri/      Rust backend, capabilities, icons and installer config
+msix/           Microsoft Store package: assets, manifest, build script, listing art
+brand/          Logo sources (SVG) and exports
+public/         Favicon and the Excel reader
+screenshots/    README images
+```
+
+## 🤝 Open source
+
+Fluent CSV is **100% open source** under the [MIT License](LICENSE). Use it, learn from it, fork it, improve it.
+
+**Source code:** [github.com/minhtrong67/my-tauri-apps](https://github.com/minhtrong67/my-tauri-apps)
+
+## 👤 Credits
+
+<table>
+  <tr>
+    <td align="center"><a href="https://github.com/minhtrong67"><img src="https://github.com/minhtrong67.png" width="72" alt="minhtrong67" /></a><br/><b>minhtrong67</b><br/>Author · <a href="https://github.com/minhtrong67">GitHub</a></td>
+    <td align="center"><img src="https://img.shields.io/badge/Claude-Sonnet%205.5-D97757?style=for-the-badge&logo=anthropic&logoColor=white" alt="Claude Sonnet 5.5" /><br/><b>Claude Sonnet 5.5</b><br/>AI assistant · <a href="https://www.anthropic.com">Anthropic</a></td>
+  </tr>
+</table>
+
+<div align="center"><sub>Made with care for Windows. If you like it, give the repository a ⭐</sub></div>

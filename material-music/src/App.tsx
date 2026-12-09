@@ -11,7 +11,7 @@ import { NavDrawer } from './components/NavDrawer';
 import { PlayerBar } from './components/PlayerBar';
 import { QueuePanel } from './components/QueuePanel';
 import { MiniPlayer } from './components/MiniPlayer';
-import { ContextMenu, Icon, Logo, Snackbar } from './components/ui';
+import { ContextMenu, Icon, Logo, PageSkeleton, Snackbar } from './components/ui';
 import { AlbumView, AlbumsView, ArtistView, ArtistsView, HomeView, LikedView, PlaylistView, PlaylistsView, RecentView, SearchView, SmartView, SongsView } from './views/Library';
 
 // heavy screens are loaded on demand so the app opens faster
@@ -50,10 +50,10 @@ function CurrentView() {
     case 'liked': return <LikedView />;
     case 'recent': return <RecentView />;
     case 'smart': return <SmartView id={view.id} />;
-    case 'smartlist': return <Suspense fallback={null}><SmartListView id={view.id} /></Suspense>;
-    case 'stats': return <Suspense fallback={null}><StatsView /></Suspense>;
-    case 'duplicates': return <Suspense fallback={null}><DuplicatesView /></Suspense>;
-    case 'settings': return <Suspense fallback={null}><SettingsView /></Suspense>;
+    case 'smartlist': return <Suspense fallback={<PageSkeleton />}><SmartListView id={view.id} /></Suspense>;
+    case 'stats': return <Suspense fallback={<PageSkeleton />}><StatsView /></Suspense>;
+    case 'duplicates': return <Suspense fallback={<PageSkeleton />}><DuplicatesView /></Suspense>;
+    case 'settings': return <Suspense fallback={<PageSkeleton />}><SettingsView /></Suspense>;
   }
 }
 
@@ -126,6 +126,13 @@ export default function App() {
     const st = useStore.getState();
     nextIds.split('|').forEach((id) => prefetchSeed(st.byId[id]));
   }, [nextIds, settings.dynamicColor]);
+
+  // safety net: if anything ever scrolls the page itself, put it back
+  useEffect(() => {
+    const fix = () => { const e = document.scrollingElement; if (e && (e.scrollTop || e.scrollLeft)) e.scrollTo(0, 0); };
+    window.addEventListener('scroll', fix, { passive: true });
+    return () => window.removeEventListener('scroll', fix);
+  }, []);
 
   // system font / frosted glass (also remembered for the next start, see main.tsx)
   useEffect(() => {
@@ -300,7 +307,7 @@ export default function App() {
   if (mini) return (<div key={lang} className="h-full"><MiniPlayer /><ContextMenu /><Snackbar /></div>);
 
   return (
-    <div key={lang} className="app-bg relative h-full flex flex-col text-on-surface overflow-hidden">
+    <div key={lang} className="app-bg relative h-full flex flex-col text-on-surface overflow-clip">
       <div className="bg-shape w-[38vw] h-[38vw] bg-primary -right-[10vw] top-[8vh]" style={{ clipPath: SHAPE_COOKIE }} aria-hidden />
       <div className="bg-shape w-[26vw] h-[26vw] bg-tertiary left-[14vw] -bottom-[8vw]" style={{ clipPath: SHAPE_SQUIRCLE }} aria-hidden />
       <TitleBar />

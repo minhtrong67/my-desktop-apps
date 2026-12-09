@@ -8,7 +8,7 @@ import type { AppData, ChromeProfile, Histories, Settings, WindowMode } from "./
 import { AccountState, accountTitle, analyze, errText, fmtClock, fmtCountdown, fmtDay, plural, sortViews, tickFor } from "./lib";
 import { isActive, onActivity } from "./activity";
 import { I18nProvider, Key, useI18n } from "./i18n";
-import { Prefs, usePrefs, ViewMode } from "./prefs";
+import { Material, Prefs, usePrefs, ViewMode } from "./prefs";
 import { AccountCard } from "./AccountCard";
 import { SettingsView } from "./SettingsView";
 import { TitleBar } from "./TitleBar";
@@ -49,10 +49,10 @@ function useNow(fast: boolean) {
 }
 
 export default function App() {
-  const { prefs, setPrefs, lang, ready } = usePrefs();
+  const { prefs, setPrefs, lang, ready, material } = usePrefs();
   return (
     <I18nProvider lang={lang}>
-      <Shell prefs={prefs} setPrefs={setPrefs} lang={lang} ready={ready} />
+      <Shell prefs={prefs} setPrefs={setPrefs} lang={lang} ready={ready} material={material} />
     </I18nProvider>
   );
 }
@@ -80,7 +80,7 @@ function Boot({ error, onRetry }: { error: boolean; onRetry: () => void }) {
   );
 }
 
-function Shell({ prefs, setPrefs, lang, ready }: { prefs: Prefs; setPrefs: (p: Partial<Prefs>) => void; lang: "vi" | "en"; ready: () => void }) {
+function Shell({ prefs, setPrefs, lang, ready, material }: { prefs: Prefs; setPrefs: (p: Partial<Prefs>) => void; lang: "vi" | "en"; ready: () => void; material: Material }) {
   const { t } = useI18n();
   const [data, setData] = useState<AppData | null>(null);
   const [loadErr, setLoadErr] = useState(false);
@@ -453,7 +453,7 @@ function Shell({ prefs, setPrefs, lang, ready }: { prefs: Prefs; setPrefs: (p: P
                   )}
                 </>
               ) : (
-                <SettingsView data={data} prefs={prefs} setPrefs={setPrefs} onSettings={onSettings} onWindowMode={onWindowMode} notify={notify} refresh={refresh} />
+                <SettingsView data={data} prefs={prefs} setPrefs={setPrefs} material={material} onSettings={onSettings} onWindowMode={onWindowMode} notify={notify} refresh={refresh} />
               )}
             </main>
           </div>

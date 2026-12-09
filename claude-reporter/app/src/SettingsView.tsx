@@ -1,10 +1,11 @@
 import { ReactNode, useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import {
-  Alert20Regular, AlertOn20Regular, ArrowDownload20Regular, ArrowMaximize20Regular, ArrowReset20Regular, Checkmark16Regular, ChevronRight16Regular, Clock20Regular, Copy20Regular, Delete20Regular, Desktop20Regular, Eye20Regular, EyeOff20Regular, Key20Regular, KeyReset20Regular, LocalLanguage20Regular, Power20Regular, Stethoscope20Regular, WeatherMoon20Regular, Window20Regular, Warning20Regular, Timer20Regular,
+  Alert20Regular, Color20Regular, TextFontSize20Regular, AlertOn20Regular, ArrowDownload20Regular, ArrowMaximize20Regular, ArrowReset20Regular, Checkmark16Regular, ChevronRight16Regular, Clock20Regular, Copy20Regular, Delete20Regular, Desktop20Regular, Eye20Regular, EyeOff20Regular, Key20Regular, KeyReset20Regular, LocalLanguage20Regular, Power20Regular, Stethoscope20Regular, WeatherMoon20Regular, Window20Regular, Warning20Regular, Timer20Regular,
 } from "@fluentui/react-icons";
 import type { AppData, Settings, WindowMode } from "./types";
-import type { Prefs } from "./prefs";
+import type { Backdrop, Material, Prefs } from "./prefs";
+import { ACCENTS } from "./accent";
 import { errText } from "./lib";
 import { Key, rich, useI18n } from "./i18n";
 import { ConfirmDialog, InfoBar, Logo, Segmented, Switch, Tip, TimeField, ToastKind } from "./ui";
@@ -72,19 +73,28 @@ function Range({ id, label, value, min, max, step, disabled, onChange }: { id: s
   );
 }
 
-type Cat = "general" | "notify" | "conn" | "data" | "about";
+type Cat = "general" | "appearance" | "notify" | "conn" | "data" | "about";
 const CATS: [Cat, Key][] = [
   ["general", "set.cat.general"],
+  ["appearance", "set.cat.appearance"],
   ["notify", "set.cat.notify"],
   ["conn", "set.cat.conn"],
   ["data", "set.cat.data"],
   ["about", "set.cat.about"],
 ];
+const BACKDROPS: Backdrop[] = ["mica", "alt", "acrylic", "smoke"];
+/** Readable check-mark color on top of a swatch. */
+function onColor(hex: string) {
+  const n = parseInt(hex.slice(1), 16);
+  const l = (0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255;
+  return l > 0.6 ? "#000" : "#fff";
+}
 type Dlg = null | { kind: "token" } | { kind: "port" };
 
-export function SettingsView({ data, prefs, setPrefs, onSettings, onWindowMode, notify, refresh }: {
+export function SettingsView({ data, prefs, material, setPrefs, onSettings, onWindowMode, notify, refresh }: {
   data: AppData;
   prefs: Prefs;
+  material: Material;
   setPrefs: (p: Partial<Prefs>) => void;
   onSettings: (s: Settings) => void;
   onWindowMode: (m: WindowMode) => void;
@@ -132,7 +142,7 @@ export function SettingsView({ data, prefs, setPrefs, onSettings, onWindowMode, 
       <div className="set-body" key={cat}>
         {cat === "general" && (
           <>
-            <SGroup title={t("set.g.appearance")}>
+            <SGroup title={t("set.g.language")}>
               <SCard icon={<LocalLanguage20Regular />} title={t("set.lang")} desc={t("set.lang.desc")}>
                 <Segmented
                   label={t("set.lang")}
@@ -142,18 +152,6 @@ export function SettingsView({ data, prefs, setPrefs, onSettings, onWindowMode, 
                     { value: "en", label: t("lang.en") },
                     { value: "vi", label: t("lang.vi") },
                     { value: "system", label: t("lang.system") },
-                  ]}
-                />
-              </SCard>
-              <SCard icon={<WeatherMoon20Regular />} title={t("set.theme")} desc={t("set.theme.desc")}>
-                <Segmented
-                  label={t("set.theme")}
-                  value={prefs.theme}
-                  onChange={(v) => setPrefs({ theme: v })}
-                  options={[
-                    { value: "light", label: t("set.theme.light") },
-                    { value: "dark", label: t("set.theme.dark") },
-                    { value: "system", label: t("set.theme.system") },
                   ]}
                 />
               </SCard>
@@ -178,6 +176,78 @@ export function SettingsView({ data, prefs, setPrefs, onSettings, onWindowMode, 
               <SCard icon={<Power20Regular />} title={t("set.autostart")} desc={t("set.autostart.desc")}>
                 <Switch checked={!!data.autostart} onChange={(v) => run(async () => { await invoke("set_autostart", { enabled: v }); await refresh(); })} label={t("set.autostart")} />
               </SCard>
+            </SGroup>
+          </>
+        )}
+
+        {cat === "appearance" && (
+          <>
+            <SGroup title={t("set.g.color")}>
+              <SCard icon={<WeatherMoon20Regular />} title={t("set.theme")} desc={t("set.theme.desc")}>
+                <Segmented
+                  label={t("set.theme")}
+                  value={prefs.theme}
+                  onChange={(v) => setPrefs({ theme: v })}
+                  options={[
+                    { value: "light", label: t("set.theme.light") },
+                    { value: "dark", label: t("set.theme.dark") },
+                    { value: "system", label: t("set.theme.system") },
+                  ]}
+                />
+              </SCard>
+              <SCard icon={<Color20Regular />} title={t("set.accent.auto")} desc={t("set.accent.auto.desc")}>
+                <Switch checked={prefs.accentAuto} onChange={(v) => setPrefs({ accentAuto: v })} label={t("set.accent.auto")} />
+              </SCard>
+              {!prefs.accentAuto && (
+                <SCard stack title={t("set.accent")} desc={t("set.accent.desc")}>
+                  <div className="swatches" role="radiogroup" aria-label={t("set.accent")}>
+                    {ACCENTS.map((c) => {
+                      const on = c.hex.toLowerCase() === prefs.accent.toLowerCase();
+                      return (
+                        <Tip key={c.hex} label={c.name}>
+                          <button role="radio" aria-checked={on} aria-label={c.name} className={`swatch ${on ? "on" : ""}`} style={{ ["--c" as string]: c.hex, ["--on" as string]: onColor(c.hex) }} onClick={() => setPrefs({ accent: c.hex })}>
+                            <Checkmark16Regular aria-hidden="true" />
+                          </button>
+                        </Tip>
+                      );
+                    })}
+                  </div>
+                </SCard>
+              )}
+            </SGroup>
+            <SGroup title={t("set.g.text")}>
+              <SCard icon={<TextFontSize20Regular />} title={t("set.size")} desc={t("set.size.desc")}>
+                <Segmented
+                  label={t("set.size")}
+                  value={prefs.size}
+                  onChange={(v) => setPrefs({ size: v })}
+                  options={[
+                    { value: "s", label: t("size.s") },
+                    { value: "m", label: t("size.m") },
+                    { value: "l", label: t("size.l") },
+                  ]}
+                />
+              </SCard>
+            </SGroup>
+            <SGroup title={t("set.g.backdrop")}>
+              <p className="hint">{t("bd.desc")}</p>
+              <div className="bd-grid" role="radiogroup" aria-label={t("set.g.backdrop")}>
+                {BACKDROPS.map((id) => {
+                  const on = prefs.backdrop === id;
+                  return (
+                    <button key={id} role="radio" aria-checked={on} className={`bd-card ${on ? "on" : ""}`} onClick={() => setPrefs({ backdrop: id })}>
+                      {on && <span className="bd-check"><Checkmark16Regular aria-hidden="true" /></span>}
+                      <div className={`bd-prev bd-${id}`} aria-hidden="true">
+                        <i className="bd-shape a" /><i className="bd-shape b" />
+                        <div className="bd-win"><i className="bd-side" /></div>
+                      </div>
+                      <div className="bd-name">{t(`bd.${id}` as Key)}{id === "mica" && <span className="tag">{t("bd.default")}</span>}</div>
+                      <div className="bd-desc">{t(`bd.${id}.d` as Key)}</div>
+                    </button>
+                  );
+                })}
+              </div>
+              {material === "none" && prefs.backdrop !== "smoke" && <InfoBar kind="warning">{t("bd.fallback")}</InfoBar>}
             </SGroup>
           </>
         )}

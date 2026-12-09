@@ -1,5 +1,5 @@
 // Find & replace over the current view.
-import { app, cur, visCols, editCells, rebuildView, setSel } from './store';
+import { app, cur, visCols, editCells, setSel } from './store';
 import { toast } from './overlay';
 import { t } from './i18n';
 
@@ -94,9 +94,3 @@ export function replaceAll(scopeSel = false) {
   toast(n ? t('replacedN', { n }) : t('nothingToDo'), n ? 'success' : 'info');
 }
 
-export function refreshView() {
-  const d = cur();
-  if (!d) return;
-  compile();
-  rebuildView(d);
-}

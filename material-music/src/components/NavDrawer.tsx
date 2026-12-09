@@ -85,12 +85,13 @@ export function NavDrawer() {
   return (
     <nav ref={ref} style={{ width: collapsed ? 80 : width }} className="relative shrink-0 flex flex-col pl-3 pr-2 pb-2 [transition:width_300ms_cubic-bezier(.2,0,0,1)]">
       {!collapsed && <ResizeHandle nav={ref} />}
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain [scrollbar-width:thin]">
       <div className="space-y-1">{getItems().map((i) => item(i.icon, i.label, activeFor(view, i.view), () => nav(i.view)))}</div>
       <div className={`flex items-center ${collapsed ? 'justify-center' : 'justify-between pl-4 pr-1'} mt-4 mb-1`}>
         {!collapsed && <button className="text-title-sm text-on-surface-variant hover:text-on-surface" onClick={() => nav({ name: 'playlists' })}>{tr('playlists')}</button>}
         <IconButton icon="add" size="sm" title={tr('createPlaylist')} onClick={() => st.openDialog({ type: 'prompt', title: tr('newPlaylist'), label: tr('playlistName'), confirmLabel: tr('create'), onSubmit: (v) => nav({ name: 'playlist', id: st.createPlaylist(v) }) })} />
       </div>
-      <div className="flex-1 min-h-0 overflow-y-auto space-y-1">
+      <div className="space-y-1">
         {smartLists.map((l) => item('wand', l.name, view.name === 'smartlist' && view.id === l.id, () => nav({ name: 'smartlist', id: l.id })))}
         {playlists.map((p) =>
           item(p.folder ? 'folder' : 'queue_music', p.name, view.name === 'playlist' && view.id === p.id, () => nav({ name: 'playlist', id: p.id }),
@@ -102,7 +103,8 @@ export function NavDrawer() {
             ])),
         )}
       </div>
-      <div className="pt-2">{item('settings', tr('navSettings'), view.name === 'settings', () => nav({ name: 'settings' }))}</div>
+      </div>
+      <div className="pt-2 shrink-0">{item('settings', tr('navSettings'), view.name === 'settings', () => nav({ name: 'settings' }))}</div>
     </nav>
   );
 }

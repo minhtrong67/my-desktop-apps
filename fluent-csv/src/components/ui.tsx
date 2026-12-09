@@ -23,7 +23,7 @@ export function TooltipHost() {
     const show = (n: HTMLElement) => {
       const text = n.dataset.tip; if (!text || !n.isConnected) return;
       const r = n.getBoundingClientRect();
-      const below = r.bottom + 44 < innerHeight;
+      const below = r.bottom + 48 < innerHeight || r.top < 48;
       visible.current = true;
       setTip({ text, kbd: n.dataset.kbd, x: r.left + r.width / 2, y: below ? r.bottom + 8 : r.top - 8, below });
     };
@@ -61,9 +61,10 @@ export function TooltipHost() {
   useLayoutEffect(() => {
     const n = el.current; if (!n || !tip) return;
     const w = n.offsetWidth, h = n.offsetHeight;
-    const x = Math.min(Math.max(8, tip.x - w / 2), innerWidth - w - 8);
+    const x = Math.min(Math.max(8, tip.x - w / 2), Math.max(8, innerWidth - w - 8));
+    const y = Math.min(Math.max(8, tip.below ? tip.y : tip.y - h), Math.max(8, innerHeight - h - 8));
     n.style.left = x + 'px';
-    n.style.top = (tip.below ? tip.y : tip.y - h) + 'px';
+    n.style.top = y + 'px';
     n.style.setProperty('--ty', tip.below ? '-4px' : '4px');
   }, [tip]);
 

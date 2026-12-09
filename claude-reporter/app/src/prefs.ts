@@ -1,22 +1,34 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { Lang, LangPref, resolveLang } from "./i18n";
+import { applyAccent, BRAND } from "./accent";
+import { onActivity } from "./activity";
 
 export type ThemePref = "system" | "light" | "dark";
 export type ViewMode = "grid" | "list";
-/** "mica" when Windows provides it, otherwise "none" (solid background). */
-export type Material = "mica" | "none";
+export type TextSize = "s" | "m" | "l";
+/** Backdrop the user picks. */
+export type Backdrop = "mica" | "alt" | "acrylic" | "smoke";
+/** Backdrop actually in use: the pick, or "none" (solid) when Windows can't provide it. */
+export type Material = Backdrop | "none";
 
 export interface Prefs {
   theme: ThemePref;
   lang: LangPref;
   view: ViewMode;
   navOpen: boolean;
+  /** Follow the Windows accent color (default). */
+  accentAuto: boolean;
+  /** Manual accent, used when accentAuto is off. */
+  accent: string;
+  size: TextSize;
+  backdrop: Backdrop;
 }
 
 const KEY = "claude-reporter.prefs";
-const FX_KEY = "claude-reporter.fx";
-const DEFAULTS: Prefs = { theme: "system", lang: "system", view: "grid", navOpen: true };
+const FX_KEY = "claude-reporter.fx"; // last effective material (read by index.html before React)
+const SEED_KEY = "claude-reporter.seed"; // last resolved accent (read by index.html before React)
+const DEFAULTS: Prefs = { theme: "system", lang: "system", view: "grid", navOpen: true, accentAuto: true, accent: "#0078D4", size: "m", backdrop: "mica" };
 
 function loadPrefs(): Prefs {
   try {
@@ -25,9 +37,16 @@ function loadPrefs(): Prefs {
     return DEFAULTS;
   }
 }
+const store = (k: string, v: string) => {
+  try {
+    localStorage.setItem(k, v);
+  } catch {}
+};
+const MATERIALS: Material[] = ["mica", "alt", "acrylic", "smoke", "none"];
 const loadMaterial = (): Material => {
   try {
-    return localStorage.getItem(FX_KEY) === "none" ? "none" : "mica";
+    const v = localStorage.getItem(FX_KEY) as Material;
+    return MATERIALS.includes(v) ? v : "mica";
   } catch {
     return "mica";
   }
@@ -41,13 +60,18 @@ export function usePrefs() {
   const [sysDark, setSysDark] = useState(() => darkQuery().matches);
   const [sysLang, setSysLang] = useState(0); // only forces a re-render when the system language changes
   const [material, setMaterialState] = useState<Material>(loadMaterial);
+  const [sysAccent, setSysAccent] = useState<string | null>(() => {
+    try {
+      return localStorage.getItem(SEED_KEY);
+    } catch {
+      return null;
+    }
+  });
 
   const setMaterial = useCallback((m: string) => {
-    const next: Material = m === "mica" ? "mica" : "none";
+    const next = (MATERIALS.includes(m as Material) ? m : "none") as Material;
     setMaterialState(next);
-    try {
-      localStorage.setItem(FX_KEY, next);
-    } catch {}
+    store(FX_KEY, next);
   }, []);
 
   useEffect(() => {
@@ -65,35 +89,57 @@ export function usePrefs() {
   const setPrefs = useCallback((p: Partial<Prefs>) => {
     setPrefsState((old) => {
       const next = { ...old, ...p };
-      try {
-        localStorage.setItem(KEY, JSON.stringify(next));
-      } catch {}
+      store(KEY, JSON.stringify(next));
       return next;
     });
   }, []);
 
-  const theme: "light" | "dark" = prefs.theme === "system" ? (sysDark ? "dark" : "light") : prefs.theme;
+  const colorMode: "light" | "dark" = prefs.theme === "system" ? (sysDark ? "dark" : "light") : prefs.theme;
+  // Smoke is a dark translucent layer whatever the color mode is.
+  const theme: "light" | "dark" = material === "smoke" ? "dark" : colorMode;
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const lang: Lang = useMemo(() => resolveLang(prefs.lang), [prefs.lang, sysLang]);
+
+  // Windows accent color: read at start and whenever the window comes back (the user may have changed it).
+  useEffect(() => {
+    if (!prefs.accentAuto || !inTauri()) return;
+    const read = () =>
+      invoke<string | null>("get_system_accent")
+        .then((c) => {
+          if (c) {
+            setSysAccent(c);
+            store(SEED_KEY, c);
+          }
+        })
+        .catch(() => {});
+    read();
+    return onActivity(read);
+  }, [prefs.accentAuto]);
+  const seed = prefs.accentAuto ? sysAccent ?? BRAND : prefs.accent;
 
   // Reflect on <html> right away (CSS keys off data-*)
   useEffect(() => {
     const r = document.documentElement;
     r.dataset.theme = theme;
     r.dataset.fx = material;
+    r.dataset.size = prefs.size;
     r.lang = lang;
-  }, [theme, material, lang]);
+  }, [theme, material, prefs.size, lang]);
+  useEffect(() => {
+    applyAccent(seed, theme === "dark");
+    store(SEED_KEY, seed);
+  }, [seed, theme]);
 
-  // Tell the backend the color mode: it re-tints Mica and remembers it for the next launch.
+  // Tell the backend the color mode + backdrop: it applies the material and remembers both for the next launch.
   useEffect(() => {
     let alive = true;
-    invoke<string>("set_appearance", { dark: theme === "dark" })
+    invoke<string>("set_appearance", { dark: colorMode === "dark", backdrop: prefs.backdrop })
       .then((m) => alive && setMaterial(m))
       .catch(() => alive && setMaterial("none")); // plain browser -> solid background
     return () => {
       alive = false;
     };
-  }, [theme, setMaterial]);
+  }, [colorMode, prefs.backdrop, setMaterial]);
 
   // Keep the Windows frame (menus, system dialogs) in sync with the chosen mode.
   useEffect(() => {
@@ -103,12 +149,12 @@ export function usePrefs() {
       .catch(() => {});
   }, [prefs.theme]);
 
-  /** First frame is ready: backend applies Mica and reveals the window (no blank flash). */
+  /** First frame is ready: backend applies the backdrop and reveals the window (no blank flash). */
   const ready = useCallback(() => {
-    invoke<string>("app_ready", { dark: theme === "dark" })
+    invoke<string>("app_ready", { dark: colorMode === "dark", backdrop: prefs.backdrop })
       .then(setMaterial)
       .catch(() => {});
-  }, [theme, setMaterial]);
+  }, [colorMode, prefs.backdrop, setMaterial]);
 
-  return { prefs, setPrefs, lang, theme, material, ready };
+  return { prefs, setPrefs, lang, theme, material, seed, ready };
 }

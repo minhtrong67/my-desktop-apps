@@ -150,12 +150,14 @@ struct WindowPrefs {
     x: Option<i32>,
     y: Option<i32>,
     maximized: bool,
-    /// Last applied dark mode, so Mica has the right tint before the UI loads.
+    /// Last applied dark mode, so the backdrop has the right tint before the UI loads.
     dark: Option<bool>,
+    /// Window backdrop: "mica" (default), "alt" (Mica Alt), "acrylic" or "smoke".
+    backdrop: String,
 }
 impl Default for WindowPrefs {
     fn default() -> Self {
-        Self { mode: "remember".into(), width: None, height: None, x: None, y: None, maximized: false, dark: None }
+        Self { mode: "remember".into(), width: None, height: None, x: None, y: None, maximized: false, dark: None, backdrop: "mica".into() }
     }
 }
 
@@ -1159,21 +1161,54 @@ fn open_profiles(profile_dirs: Vec<String>, url: Option<String>) -> Result<usize
     spawn_profiles(profile_dirs, url.unwrap_or_else(|| "https://claude.ai/".into()))
 }
 
-// ---------- Window: Mica material ----------
+// ---------- Window: backdrop material ----------
 
-/// Applies Mica (Windows 11). Returns the material actually in use: "mica", or "none" when the system has no
-/// Mica (Windows 10) — the UI then paints a solid background.
-fn apply_material(app: &AppHandle, dark: bool) -> &'static str {
+/// Applies a backdrop and returns the one actually in use:
+///  - "mica"    Mica (Windows 11)
+///  - "alt"     Mica Alt, the stronger variant (Windows 11 22H2+; falls back to Mica)
+///  - "acrylic" real-time frosted glass (Windows 10 1809+ / 11)
+///  - "smoke"   no system material: the UI paints a translucent black layer over the transparent window
+///  - "none"    the system has no such material: the UI paints a solid background
+fn apply_backdrop(app: &AppHandle, kind: &str, dark: bool) -> &'static str {
     let Some(win) = app.get_webview_window("main") else { return "none" };
     #[cfg(windows)]
     {
-        if window_vibrancy::apply_mica(&win, Some(dark)).is_ok() {
-            return "mica";
+        use window_vibrancy::{apply_acrylic, apply_mica, apply_tabbed, clear_acrylic, clear_mica, clear_tabbed};
+        // Start from a clean slate so switching never stacks two materials.
+        let _ = clear_acrylic(&win);
+        let _ = clear_tabbed(&win);
+        let _ = clear_mica(&win);
+        match kind {
+            "smoke" => return "smoke",
+            "acrylic" => {
+                // apply_mica also sets the immersive-dark flag, which tints the acrylic correctly on Windows 11.
+                let _ = apply_mica(&win, Some(dark));
+                let tint = if dark { (32, 32, 32, 150) } else { (243, 243, 243, 150) };
+                if apply_acrylic(&win, Some(tint)).is_ok() {
+                    return "acrylic";
+                }
+            }
+            "alt" => {
+                if apply_tabbed(&win, Some(dark)).is_ok() {
+                    return "alt";
+                }
+                if apply_mica(&win, Some(dark)).is_ok() {
+                    return "mica";
+                }
+            }
+            _ => {
+                if apply_mica(&win, Some(dark)).is_ok() {
+                    return "mica";
+                }
+            }
         }
     }
     #[cfg(not(windows))]
     {
         let _ = (&win, dark);
+        if kind == "smoke" {
+            return "smoke";
+        }
     }
     "none"
 }
@@ -1182,28 +1217,62 @@ fn system_dark(app: &AppHandle) -> bool {
     app.get_webview_window("main").and_then(|w| w.theme().ok()).map(|t| t == Theme::Dark).unwrap_or(false)
 }
 
-/// The UI reports the resolved color mode; Mica is re-tinted to match and the choice is remembered so the
-/// next launch starts with the right tint.
+fn norm_backdrop(k: &str) -> &'static str {
+    match k {
+        "alt" => "alt",
+        "acrylic" => "acrylic",
+        "smoke" => "smoke",
+        _ => "mica",
+    }
+}
+
+/// The UI reports the resolved color mode and chosen backdrop; the material is re-applied and both are
+/// remembered so the next launch starts with the right look. Returns the backdrop actually in use.
 #[tauri::command]
-fn set_appearance(app: AppHandle, st: State<AppState>, dark: bool) -> String {
+fn set_appearance(app: AppHandle, st: State<AppState>, dark: bool, backdrop: String) -> String {
+    let kind = norm_backdrop(&backdrop);
     {
         let mut s = lock(&st.store);
-        if s.window.dark != Some(dark) {
+        if s.window.dark != Some(dark) || s.window.backdrop != kind {
             s.window.dark = Some(dark);
+            s.window.backdrop = kind.into();
             persist(&st.path, &s);
         }
     }
-    apply_material(&app, dark).into()
+    apply_backdrop(&app, kind, dark).into()
 }
 
-/// The UI has rendered its first frame: apply Mica with the right tint and reveal the window (no blank flash).
+/// The UI has rendered its first frame: apply the backdrop and reveal the window (no blank flash).
 #[tauri::command]
-fn app_ready(app: AppHandle, st: State<AppState>, dark: bool) -> String {
-    let fx = apply_material(&app, dark);
+fn app_ready(app: AppHandle, st: State<AppState>, dark: bool, backdrop: String) -> String {
+    let fx = apply_backdrop(&app, norm_backdrop(&backdrop), dark);
     if st.show_on_ready.load(Ordering::Relaxed) {
         reveal(&app);
     }
     fx.into()
+}
+
+/// Windows accent color as "#RRGGBB" (None when unavailable, e.g. not on Windows).
+#[tauri::command]
+fn get_system_accent() -> Option<String> {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        for name in ["AccentColor", "ColorizationColor"] {
+            let out = std::process::Command::new("reg")
+                .args(["query", r"HKCU\Software\Microsoft\Windows\DWM", "/v", name])
+                .creation_flags(0x0800_0000) // CREATE_NO_WINDOW
+                .output();
+            let Ok(out) = out else { continue };
+            let text = String::from_utf8_lossy(&out.stdout);
+            let Some(hex) = text.split("0x").nth(1).map(|h| h.trim().chars().take_while(|c| c.is_ascii_hexdigit()).collect::<String>()) else { continue };
+            let Ok(v) = u32::from_str_radix(&hex, 16) else { continue };
+            // AccentColor is 0xAABBGGRR, ColorizationColor is 0xAARRGGBB.
+            let (r, g, b) = if name == "AccentColor" { (v & 0xff, (v >> 8) & 0xff, (v >> 16) & 0xff) } else { ((v >> 16) & 0xff, (v >> 8) & 0xff, v & 0xff) };
+            return Some(format!("#{:02X}{:02X}{:02X}", r, g, b));
+        }
+    }
+    None
 }
 
 // ---------- Window: size / position / maximize ----------
@@ -1480,7 +1549,7 @@ fn main() {
             // Material and geometry are applied while the window is still hidden; the UI reveals it once its
             // first frame is ready (`app_ready`). A timer is the safety net if the UI never answers.
             let dark = win_prefs.dark.unwrap_or_else(|| system_dark(app.handle()));
-            apply_material(app.handle(), dark);
+            apply_backdrop(app.handle(), norm_backdrop(&win_prefs.backdrop), dark);
             place_window(app.handle(), &win_prefs);
             if !minimized {
                 let handle = app.handle().clone();
@@ -1523,6 +1592,7 @@ fn main() {
             set_window_mode,
             set_appearance,
             app_ready,
+            get_system_accent,
             request_refresh,
             copy_text,
             list_chrome_profiles,

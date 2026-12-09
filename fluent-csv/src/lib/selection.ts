@@ -1,6 +1,5 @@
-import { cur, visCols } from './store';
+import { cur } from './store';
 import { rect, selectionStats } from './ops';
-import { colName } from './csv';
 import { t } from './i18n';
 import { fmtNum } from './util';
 
@@ -14,4 +13,3 @@ export function describeSel() {
   if (st && st.nums > 1) s += ` · ${t('sum')} ${fmtNum(st.sum)} · ${t('avg')} ${fmtNum(st.sum / st.nums)} · ${t('min')} ${fmtNum(st.min)} · ${t('max')} ${fmtNum(st.max)}`;
   return s;
 }
-export const cellRef = () => { const d = cur(); return d && d.sel.ar >= 0 ? colName(visCols(d)[d.sel.ac] ?? 0) + (d.view[d.sel.ar] + 1) : ''; };

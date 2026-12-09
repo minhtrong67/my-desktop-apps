@@ -11,8 +11,7 @@ let el: HTMLElement;
 let codeSel: Select | null = null;
 
 const MAT: Record<Material, [Key, Key]> = {
-  mica: ['set.mica', 'set.micaD'], 'mica-alt': ['set.micaAlt', 'set.micaAltD'], acrylic: ['set.acrylic', 'set.acrylicD'],
-  frosted: ['set.frosted', 'set.frostedD'], liquid: ['set.liquid', 'set.liquidD'],
+  mica: ['set.mica', 'set.micaD'], 'mica-alt': ['set.micaAlt', 'set.micaAltD'], acrylic: ['set.acrylic', 'set.acrylicD'], smoke: ['set.smoke', 'set.smokeD'],
 };
 export const materialName = (m: Material) => t(MAT[m][0]);
 

@@ -218,6 +218,33 @@ def svg_logo(shadow=True):
     )
 
 
+def store_assets(full, small):
+    """Microsoft Store / MSIX logo set -> assets/store (reference names from the Store packaging docs)."""
+    out = ROOT / "assets" / "store"
+    out.mkdir(parents=True, exist_ok=True)
+
+    def square(n, pad=0.0):
+        art = sized(small if n < 48 else full, max(1, round(n * (1 - pad))))
+        c = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+        c.alpha_composite(art, ((n - art.width) // 2, (n - art.height) // 2))
+        return c
+
+    for name, n in [("StoreLogo", 50), ("Square44x44Logo", 44), ("Square71x71Logo", 71), ("Square89x89Logo", 89), ("Square107x107Logo", 107),
+                    ("Square142x142Logo", 142), ("Square150x150Logo", 150), ("Square284x284Logo", 284), ("Square310x310Logo", 310)]:
+        square(n, 0.0 if n <= 71 else 0.12).save(out / f"{name}.png")
+    for n in (16, 24, 32, 48, 256):   # taskbar / Start list / Explorer, with and without plate
+        square(n).save(out / f"Square44x44Logo.targetsize-{n}.png")
+        square(n).save(out / f"Square44x44Logo.targetsize-{n}_altform-unplated.png")
+    for name, (w, h) in {"Wide310x150Logo": (310, 150), "SplashScreen": (620, 300)}.items():
+        c = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        art = sized(full, round(h * 0.7))
+        c.alpha_composite(art, ((w - art.width) // 2, (h - art.height) // 2))
+        c.save(out / f"{name}.png")
+    # 1:1 Store listing icons (App icon 300x300 and 1080x1080, the Store requires an opaque-free PNG)
+    sized(full, 300).save(out / "StoreListing300.png")
+    sized(full, 1080).save(out / "StoreListing1080.png")
+
+
 def main():
     full = tile(True)
     small = tile(False)
@@ -245,6 +272,7 @@ def main():
     pub = ROOT / "app" / "public"
     pub.mkdir(parents=True, exist_ok=True)
     (pub / "favicon.svg").write_text(svg_logo(shadow=False), encoding="utf-8")
+    store_assets(full, small)
     print("OK")
 
 

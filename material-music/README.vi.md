@@ -1,123 +1,178 @@
 <div align="center">
 
-<img src="src-tauri/icons/icon.png" width="128" alt="Material Music" />
+<img src="src-tauri/icons/icon.png" width="160" alt="Material Music" />
 
 # Material Music
 
 **Trình phát nhạc offline nhanh gọn cho thư viện trên máy, thiết kế theo Material 3 Expressive.**
 
-![Tauri](https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white)
-![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)
-![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
-![Rust](https://img.shields.io/badge/Rust-stable-DEA584?logo=rust&logoColor=black)
-![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?logo=windows&logoColor=white)
-![License](https://img.shields.io/badge/License-MIT-green)
+[![Open Source](https://img.shields.io/badge/Open%20Source-100%25-E61A61?style=for-the-badge&logo=opensourceinitiative&logoColor=white)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](LICENSE)
+[![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=for-the-badge&logo=windows&logoColor=white)](#cài-đặt)
+[![Offline](https://img.shields.io/badge/100%25-Offline-4CAF50?style=for-the-badge)](#)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-FF9800?style=for-the-badge)](CONTRIBUTING.md)
 
 [English](README.md) · Tiếng Việt
+
+<br/>
+
+<img src="screenshots/image01.png" alt="Material Music" width="860" />
 
 </div>
 
 ---
 
-## Giới thiệu
+## ✨ Điểm nổi bật
 
-Material Music phát các bài hát lưu trên máy tính của bạn. Ứng dụng **ưu tiên offline và chỉ dành cho tệp nội bộ**: không tài khoản, không streaming, không theo dõi. Xây dựng bằng [Tauri](https://tauri.app), React và Rust nên khởi động nhanh và dùng ít RAM.
+| | |
+|---|---|
+| 🎨 **Material 3 Expressive** | Roboto Flex, nút đổi hình, chuyển động lò xo thật, bề mặt tonal và biểu tượng hình cookie. |
+| 💿 **Ảnh bìa đổi hình** | Hình bo vuông khi dừng; thành chiếc đĩa hình cookie xoay khi đang phát. |
+| 🌈 **Material You** | Theo màu hệ thống, 15 màu có sẵn, màu tuỳ chọn hoặc màu từ ảnh bìa. |
+| 🪟 **Kính mờ** | Bề mặt trong suốt, làm mờ nền (tuỳ chọn), lấy cảm hứng từ Android mới. |
+| 📊 **Visualizer cột sóng** | Cột theo tần số log, có chấm đỉnh và phản chiếu, đồng bộ theo độ trễ đầu ra. |
+| 🔒 **Riêng tư** | Không tài khoản, không streaming, không theo dõi. Nhạc ở lại trên máy bạn. |
+| ⚡ **Nhanh và nhẹ** | Khởi động nhanh, tải trễ các màn hình nặng, danh sách ảo hoá, CPU và RAM nhàn rỗi thấp. |
 
-- Giao diện **Material 3 Expressive**: phông Roboto Flex, nút đổi hình, chuyển động lò xo thật, bề mặt tonal và biểu tượng app dạng cookie.
-- **Ảnh bìa đổi hình**: hình bo vuông khi tạm dừng, biến thành hình cookie khi đang phát nhạc.
-- **Màu Material You**: theo màu nhấn của thiết bị, chọn 1 trong 15 màu có sẵn, màu tùy chỉnh, hoặc theo ảnh bìa.
-- **Tiếng Anh và tiếng Việt**, hoặc theo ngôn ngữ hệ thống.
+## 🖼️ Ảnh chụp màn hình
 
-## Ảnh chụp màn hình
+| Bài hát | Album | Đang phát |
+|:---:|:---:|:---:|
+| <img src="screenshots/image02.png" /> | <img src="screenshots/image03.png" /> | <img src="screenshots/image04.png" /> |
 
-| Trang chủ | Bài hát |
-|:---:|:---:|
-| ![Home](screenshots/image01.png) | ![Songs](screenshots/image02.png) |
+## 🛠️ Công nghệ
 
-| Album | Đang phát |
-|:---:|:---:|
-| ![Albums](screenshots/image03.png) | ![Now Playing](screenshots/image04.png) |
+<p align="center">
+  <img src="https://skillicons.dev/icons?i=tauri,rust,react,ts,vite,tailwind,nodejs,python&perline=8" alt="Tauri, Rust, React, TypeScript, Vite, Tailwind CSS, Node.js, Python" />
+</p>
 
-## Tính năng
+| | Dùng cho |
+|---|---|
+| <img src="https://skillicons.dev/icons?i=tauri" width="28" /> **Tauri 2** | Cửa sổ native, khay hệ thống, trình cài đặt, dung lượng nhỏ |
+| <img src="https://skillicons.dev/icons?i=rust" width="28" /> **Rust** | Quét thư viện, thẻ nhạc (lofty), theo dõi thư mục, lời bài hát, trạng thái cửa sổ |
+| <img src="https://skillicons.dev/icons?i=react" width="28" /> **React 18** | Giao diện, store Zustand, danh sách ảo hoá |
+| <img src="https://skillicons.dev/icons?i=ts" width="28" /> **TypeScript** | Frontend an toàn kiểu và bộ máy âm thanh (Web Audio) |
+| <img src="https://skillicons.dev/icons?i=vite" width="28" /> **Vite** | Dev server nhanh và build chia nhỏ mã |
+| <img src="https://skillicons.dev/icons?i=tailwind" width="28" /> **Tailwind CSS** | Token Material 3 dưới dạng biến CSS |
+| <img src="https://skillicons.dev/icons?i=python" width="28" /> **Python (Pillow)** | Tạo icon: app, trình cài đặt và asset Microsoft Store |
 
-**Thư viện**
-- Thêm thư mục (thành playlist), tệp, hoặc kéo thả. Mở tệp nhạc bằng app từ Explorer.
-- Tự quét thư mục Music khi mở app, theo dõi thư mục theo thời gian thực.
-- Bài hát, Album, Nghệ sĩ, Playlist, Yêu thích, Gần đây và Thống kê, dạng danh sách hoặc lưới, tìm kiếm nhanh không phân biệt dấu (`Ctrl+F`).
-- Danh sách ảo hóa, mượt với hàng chục nghìn bài.
-- Sửa thẻ, tìm bài trùng, playlist thông minh (có sẵn và theo luật của bạn), nhập/xuất M3U.
-- Lưu trữ an toàn: ghi nguyên tử, tự khôi phục, sao lưu hằng ngày, sao lưu và khôi phục thủ công.
+## 🎵 Tính năng
 
-**Phát nhạc**
-- Phát liền mạch, crossfade, ReplayGain, equalizer 10 băng, đổi tốc độ và visualizer cột sóng âm đồng bộ theo độ trễ đầu ra.
-- Hàng chờ kéo thả, hẹn giờ tắt có giảm dần âm lượng, mini player, chọn thiết bị âm thanh.
-- Lời bài hát đồng bộ từ tệp `.lrc` hoặc thẻ nhúng. Lời còn thiếu có thể tra trên [LRCLIB](https://lrclib.net) khi bạn yêu cầu.
-- Scrobble [ListenBrainz](https://listenbrainz.org) tùy chọn (mặc định tắt).
+<table>
+<tr>
+<td width="33%" valign="top">
 
-**Máy tính**
-- Thanh bên kéo giãn được (kéo mép, nhấp đúp để đặt lại), thu gọn thành biểu tượng.
-- Nhớ kích thước và vị trí cửa sổ, hoặc luôn mở phóng to. Đóng xuống khay. Luôn ở trên cùng.
-- Phím media, phím tắt toàn cục tùy chọn, phím tắt tùy chỉnh hoàn toàn.
+**📚 Thư viện**
+- Thêm thư mục, tệp hoặc kéo thả
+- Tự quét và theo dõi thư mục
+- Bài hát, Album, Nghệ sĩ, Playlist, Yêu thích, Gần đây, Thống kê
+- Tìm kiếm không phân biệt dấu (`Ctrl+F`)
+- Sửa thẻ, tìm bài trùng, playlist thông minh, M3U
+- Lưu an toàn, sao lưu hằng ngày, khôi phục
 
-**Định dạng hỗ trợ**: MP3, FLAC, WAV, OGG, Opus, M4A, AAC.
+</td>
+<td width="33%" valign="top">
 
-### Phím tắt
+**▶️ Phát nhạc**
+- Gapless, crossfade, ReplayGain
+- Equalizer 10 băng, đổi tốc độ
+- Hàng chờ kéo thả sắp xếp
+- Hẹn giờ tắt có giảm âm dần
+- Mini player, chọn thiết bị đầu ra
+- Lời đồng bộ (`.lrc`, thẻ nhạc, tuỳ chọn [LRCLIB](https://lrclib.net))
+
+</td>
+<td width="33%" valign="top">
+
+**🖥️ Máy tính**
+- Thanh bên đổi kích thước, thu gọn được
+- Nhớ kích thước cửa sổ, hoặc mở toàn màn hình
+- Đóng xuống khay, luôn trên cùng
+- Phím media, phím tắt toàn cục, tuỳ chỉnh phím
+- Tiếng Anh, Tiếng Việt hoặc theo hệ thống
+- Scrobble [ListenBrainz](https://listenbrainz.org) tuỳ chọn (mặc định tắt)
+
+</td>
+</tr>
+</table>
+
+**Định dạng hỗ trợ:** `MP3` `FLAC` `WAV` `OGG` `Opus` `M4A` `AAC`
+
+<details>
+<summary><b>⌨️ Phím tắt</b></summary>
 
 | Phím | Chức năng | Phím | Chức năng |
 |---|---|---|---|
 | `Space` | Phát / tạm dừng | `M` | Tắt tiếng |
-| `Ctrl+←` `Ctrl+→` | Bài trước / sau | `S` | Trộn bài |
-| `←` `→` | Tua 5 giây | `R` | Lặp lại |
+| `Ctrl+←` `Ctrl+→` | Trước / sau | `S` | Trộn bài |
+| `←` `→` | Tua 5 giây | `R` | Lặp |
 | `↑` `↓` | Âm lượng | `L` | Yêu thích |
 | `Q` | Hàng chờ | `N` | Đang phát |
 | `Ctrl+F` | Tìm kiếm | `F5` | Quét lại thư viện |
 
-Có thể đổi mọi phím tắt trong *Cài đặt → Giới thiệu → Phím tắt*.
+Mọi phím tắt đều đổi được trong *Cài đặt → Giới thiệu → Phím tắt*.
 
-## Cài đặt
+</details>
 
-1. Tải `Material-Music_<phiên bản>_x64-setup.exe` mới nhất ở trang **Releases**.
-2. Chạy tệp cài đặt. App cài cho riêng người dùng, không cần quyền quản trị. Nếu SmartScreen hiện cảnh báo (bộ cài chưa ký số), chọn **More info → Run anyway**.
-3. Mở **Material Music**. Thư mục Music sẽ được quét tự động.
+## 📥 Cài đặt
 
-Yêu cầu: Windows 10 (1809+) hoặc Windows 11 64-bit, Microsoft Edge WebView2 (có sẵn trên Windows hiện nay).
+1. Tải `Material-Music_<version>_x64-setup.exe` ở trang **Releases**.
+2. Chạy tệp. Cài theo từng người dùng, không cần quyền quản trị. Nếu SmartScreen hiện ra (trình cài chưa ký số), chọn **More info → Run anyway**.
+3. Mở **Material Music**. Thư mục Music của bạn được quét tự động.
 
-Gỡ cài đặt tại *Settings → Apps*. Dữ liệu ở `%APPDATA%\com.minhtrong67.material-music`, bộ nhớ đệm ảnh bìa ở `%LOCALAPPDATA%\com.minhtrong67.material-music`.
+Yêu cầu: Windows 10 (1809+) hoặc Windows 11, 64-bit, Microsoft Edge WebView2 (đã có sẵn trên Windows hiện nay).
 
-## Phát triển
+Dữ liệu app: `%APPDATA%\com.minhtrong67.material-music`. Cache ảnh bìa: `%LOCALAPPDATA%\com.minhtrong67.material-music`.
 
-Yêu cầu: [Node.js](https://nodejs.org) 18+, [Rust](https://rustup.rs) stable và [điều kiện của Tauri](https://tauri.app/start/prerequisites/).
+## 🧑‍💻 Build từ mã nguồn
+
+Cần: [Node.js](https://nodejs.org) 20+, [Rust](https://rustup.rs) stable và [điều kiện của Tauri](https://tauri.app/start/prerequisites/).
 
 ```bash
 npm install
-npm run dev        # chạy app với hot reload
-npm run build      # tạo bộ cài Windows (chép vào download/)
+npm run dev        # chạy app có hot reload
+npm run build      # trình cài đặt Windows (chép vào download/)
 ```
 
 | Lệnh | Công dụng |
 |---|---|
 | `npm run typecheck` · `npm run lint` · `npm test` | Kiểm tra chất lượng |
-| `npm run check:i18n` | Tiếng Anh và tiếng Việt phải khớp nhau |
-| `npm run icons` | Tạo lại toàn bộ icon app, bộ cài, gỡ cài (`pip install pillow`) |
-| `npm run portable` | Tạo bản zip portable sau khi build |
-| `cargo check` (trong `src-tauri`) | Kiểm tra phần Rust |
+| `npm run check:i18n` | Tiếng Anh và Tiếng Việt phải khớp |
+| `npm run icons` | Tạo lại icon app, installer, uninstaller và Store (`pip install pillow`) |
+| `npm run portable` | Bản portable sau khi build |
 
-## Cấu trúc dự án
+> Các gói npm `@tauri-apps/*` và crate Rust `tauri*` được ghim cùng phiên bản minor. Hãy nâng cấp cùng lúc.
+
+## 🏪 Microsoft Store (MSIX)
+
+`msix/` chứa manifest mẫu và mọi kích thước logo mà Store cần (tile, taskbar, splash, badge, ảnh listing). Xem [`msix/README.md`](msix/README.md).
+
+## 🗂️ Cấu trúc dự án
 
 ```
-src/                Giao diện React + TypeScript
-  components/       UI dùng chung (điều hướng, trình phát, hộp thoại, điều khiển M3E)
-  views/            Thư viện, Cài đặt, Thống kê, Bài trùng
-  lib/              Audio engine, store (Zustand), theme, i18n, tiện ích
-src-tauri/          Backend Rust: quét, thẻ, lời, trạng thái cửa sổ, khay, hệ thống
-  icons/            Bộ icon đầy đủ (ico, icns, png, ô Windows, ảnh bộ cài)
-scripts/            Tạo icon, kiểm tra i18n, hỗ trợ phát hành
+src/                React + TypeScript UI
+  components/       UI dùng chung (điều hướng, player, hộp thoại, điều khiển M3E)
+  views/            Các màn hình thư viện, Cài đặt, Thống kê, Bài trùng
+  lib/              Bộ máy âm thanh, store (Zustand), theme, i18n, hình dạng
+src-tauri/          Backend Rust: quét, thẻ nhạc, lời, trạng thái cửa sổ, khay
+  icons/            Bộ icon (ico, icns, png, tile, ảnh installer)
+msix/               Asset và manifest Microsoft Store
+scripts/            Tạo icon, kiểm tra i18n, tiện ích phát hành
 ```
 
-## Ghi công
+## 🤝 Mã nguồn mở
 
-Phát triển bởi **minhtrong67**, với sự hỗ trợ của trợ lý AI **Claude Sonnet 5.5** (Anthropic).
+Material Music là **phần mềm mã nguồn mở hoàn toàn** theo [giấy phép MIT](LICENSE): bạn có thể dùng, nghiên cứu, chỉnh sửa và chia sẻ. Rất hoan nghênh đóng góp, xem [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Giấy phép
+## 👤 Tác giả
 
-[MIT](LICENSE)
+| | |
+|---|---|
+| **Tác giả** | `minhtrong67` |
+| **AI hỗ trợ** | `Claude Sonnet 5.5` (Anthropic) |
+
+<div align="center">
+
+Làm với ♥ cho những ai vẫn yêu những tệp nhạc của mình.
+
+</div>

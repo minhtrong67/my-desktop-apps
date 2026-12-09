@@ -383,3 +383,20 @@ export function Select<T extends string>({
     </>
   );
 }
+
+/** Placeholder shown while a page's code is loading: same rhythm as the real pages (title, hero, tiles), so nothing jumps */
+export function PageSkeleton() {
+  return (
+    <div className="h-full overflow-hidden px-8 pt-8" aria-busy="true">
+      <div className="skeleton h-9 w-56 rounded-full bg-surface-container-high" />
+      <div className="skeleton mt-3 h-4 w-40 rounded-full bg-surface-container-high" />
+      <div className="skeleton mt-8 h-40 rounded-[32px] bg-surface-container-high" />
+      <div className="mt-4 grid grid-cols-2 lg:grid-cols-4 gap-3">
+        {[0, 1, 2, 3].map((i) => <div key={i} className="skeleton h-24 rounded-[24px] bg-surface-container-high" style={{ animationDelay: `${i * 90}ms` }} />)}
+      </div>
+      <div className="mt-6 space-y-2">
+        {[0, 1, 2].map((i) => <div key={i} className="skeleton h-14 rounded-2xl bg-surface-container-high" style={{ animationDelay: `${i * 90}ms` }} />)}
+      </div>
+    </div>
+  );
+}

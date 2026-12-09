@@ -2,6 +2,28 @@
 
 All notable changes to Material Music. The format follows [Keep a Changelog](https://keepachangelog.com/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.9.0] - 2026-12-09
+
+### Fixed
+- `tauri dev` failed with "version mismatched Tauri packages": the npm packages (`@tauri-apps/api`, `plugin-dialog`, `cli`) and the Rust crates (`tauri`, `tauri-plugin-dialog`) are now pinned to the same minor versions (2.12 and 2.8). Delete `node_modules` and your lock file once, then run `pnpm install`.
+- On small windows the Settings item of the sidebar slid under the player bar; the whole sidebar now scrolls and Settings stays pinned.
+
+### Added
+- **Microsoft Store / MSIX assets** in `msix/`: every tile, taskbar (`targetsize` plain, unplated, light-unplated), splash, badge and store logo in all scales, a manifest template and packaging notes.
+- Page skeletons while a screen loads.
+
+### Changed
+- Frosted glass retuned: stronger blur and saturation, tinted surface, soft specular edge, solid fallback.
+- README rewritten with badges, tech-stack icons, feature cards and the open-source notice (English and Vietnamese).
+
+### Removed
+- Unused code: 40+ old translation keys (online features), unused exports and styles.
+
+## [1.8.2] - 2026-12-08
+
+### Fixed
+- The whole window could shift up (title bar hidden, empty strip at the bottom) because the page itself could be scrolled. The page is now clipped and can never scroll.
+
 ## [1.8.1] - 2026-12-08
 
 ### Changed

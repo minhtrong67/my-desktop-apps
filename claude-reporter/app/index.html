@@ -6,13 +6,17 @@
     <title>Claude Reporter</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <script>
-      // Apply the saved look before React runs: no light/dark flash, correct material on the very first frame.
+      // Apply the saved look before React runs: no flash of the wrong color mode, accent, size or material.
       try {
         var p = JSON.parse(localStorage.getItem("claude-reporter.prefs") || "{}");
         var d = document.documentElement.dataset;
-        var dark = p.theme === "dark" || ((!p.theme || p.theme === "system") && matchMedia("(prefers-color-scheme: dark)").matches);
+        var fx = localStorage.getItem("claude-reporter.fx") || "mica";
+        var dark = fx === "smoke" || p.theme === "dark" || ((!p.theme || p.theme === "system") && matchMedia("(prefers-color-scheme: dark)").matches);
         d.theme = dark ? "dark" : "light";
-        d.fx = localStorage.getItem("claude-reporter.fx") === "none" ? "none" : "mica";
+        d.fx = fx;
+        d.size = p.size || "m";
+        var seed = p.accentAuto === false ? p.accent : localStorage.getItem("claude-reporter.seed");
+        if (seed && /^#[0-9a-f]{6}$/i.test(seed)) document.documentElement.style.setProperty("--seed", seed);
       } catch (e) {}
     </script>
   </head>

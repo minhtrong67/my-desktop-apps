@@ -79,7 +79,6 @@ export function openModal<T = unknown>(render: (close: (v?: T) => void) => React
     modals.set(l => [...l, { id, render: render as ModalItem['render'], opts, resolve: resolve as (v: unknown) => void }]);
   });
 }
-export const closeAllModals = () => modals.get().forEach(m => closeModal(m.id));
 export const hasModal = () => modals.get().some(m => !m.closing);
 
 /* --------------------------------- menus --------------------------------- */

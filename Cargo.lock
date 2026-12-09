@@ -1474,22 +1474,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "fluent-folder-icon"
-version = "1.0.0"
-dependencies = [
- "base64 0.22.1",
- "serde",
- "serde_json",
- "tauri",
- "tauri-build",
- "tauri-plugin-dialog",
- "tauri-plugin-single-instance",
- "tauri-plugin-window-state",
- "windows-sys 0.59.0",
- "winreg 0.52.0",
-]
-
-[[package]]
 name = "fluent-json"
 version = "2.0.0"
 dependencies = [
@@ -3040,7 +3024,7 @@ dependencies = [
 
 [[package]]
 name = "material-music"
-version = "1.8.1"
+version = "1.9.0"
 dependencies = [
  "base64 0.22.1",
  "lofty",

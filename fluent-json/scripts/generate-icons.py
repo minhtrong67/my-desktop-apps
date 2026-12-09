@@ -14,7 +14,8 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 OUT = os.path.join(ROOT, 'src-tauri', 'icons')
 PUB = os.path.join(ROOT, 'public')
-os.makedirs(OUT, exist_ok=True); os.makedirs(PUB, exist_ok=True)
+STORE = os.path.join(ROOT, 'store')
+os.makedirs(OUT, exist_ok=True); os.makedirs(PUB, exist_ok=True); os.makedirs(STORE, exist_ok=True)
 
 S = 1024          # final master size
 SS = 2            # supersampling factor
@@ -199,6 +200,18 @@ def write_ico(path, full, small, sizes=(16, 20, 24, 32, 40, 48, 64, 128, 256)):
         table += struct.pack('<BBBBHHII', sz % 256, sz % 256, 0, 0, 1, 32, len(b), off); off += len(b)
     with open(path, 'wb') as f:
         f.write(head + table + b''.join(b for _, b in blobs))
+
+# Microsoft Store listing art: 300x300 app tile icon (1:1) and 1080x1080 box art.
+save_png(app, 'StoreLogo-300.png', 300, STORE)
+box = vgrad_box = Image.new('RGBA', (1080, 1080))
+top, bottom = (0, 120, 212), (0, 53, 110)
+px = box.load()
+for y in range(1080):
+    t = y / 1079
+    c = tuple(int(top[i] + (bottom[i] - top[i]) * t) for i in range(3)) + (255,)
+    for x in range(1080): px[x, y] = c
+box.alpha_composite(app.resize((680, 680), Image.LANCZOS), (200, 200))
+box.convert('RGB').save(os.path.join(STORE, 'BoxArt-1080.png'))
 
 write_ico(os.path.join(OUT, 'icon.ico'), app, app_s)
 write_ico(os.path.join(OUT, 'installer.ico'), installer, installer_s)

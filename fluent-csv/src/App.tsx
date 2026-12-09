@@ -13,7 +13,7 @@ import { Titlebar } from './components/Titlebar';
 import { CommandBar } from './components/CommandBar';
 import { FindBar, AdvBar, FormulaBar, closeFind } from './components/Bars';
 import { Grid } from './components/Grid';
-import { Cards, Details, StatusBar, Welcome } from './components/Views';
+import { Cards, Details, StatusBar, Welcome, GridSkeleton } from './components/Views';
 import { ToastHost, ModalHost, MenuHost, TooltipHost } from './components/ui';
 import { confirmDialog } from './components/Dialogs';
 
@@ -28,7 +28,9 @@ export function App() {
     (async () => {
       // Resolve the Windows accent and the window effect first, then show the window, so nothing flashes.
       // Nothing here can leave the window hidden (Rust also shows it after 3 s).
-      try { await Promise.race([TH.refreshSystemAccent(), new Promise(r => setTimeout(r, 600))]); } catch { /* ignore */ }
+      // The last known accent is cached, so the registry read can finish in the background.
+      const accent = Promise.all([TH.refreshSystemAccent(), TH.refreshTransparency()]);
+      if (!TH.hasCachedAccent()) { try { await Promise.race([accent, new Promise(r => setTimeout(r, 600))]); } catch { /* ignore */ } }
       try { await Promise.race([TH.themeReady, new Promise(r => setTimeout(r, 1200))]); } catch { /* ignore */ }
       try { await TH.applyWindowMode(); } catch { /* ignore */ }
       try { await TH.keepOnScreen(); } catch { /* ignore */ }
@@ -122,9 +124,10 @@ export function App() {
         <FindBar />
         <AdvBar />
         <FormulaBar />
-        <main className="flex min-h-0 flex-1">
+        <main className="relative flex min-h-0 flex-1">
           {d ? (app.mode === 'table' ? <Grid key="grid" /> : <Cards key={'cards' + d.id} />) : <Welcome />}
           {d && <Details />}
+          {app.loading && <GridSkeleton name={app.loading} />}
         </main>
         <StatusBar />
       </div>

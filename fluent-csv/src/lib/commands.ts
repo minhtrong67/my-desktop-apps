@@ -1,7 +1,7 @@
 // Command registry shared by the command bar, menus, context menus, the palette and the keyboard.
 import {
   FilePlus2, FolderOpen, Save, SaveAll, X, FolderSearch, Download, Settings as Cog, Info, Keyboard, Command, Maximize, Palette, Languages,
-  Undo2, Redo2, Scissors, Copy, ClipboardPaste, Eraser, Pencil, ArrowDownToLine, ArrowRightToLine, Table2, Rows3, Columns3, Trash2,
+  Undo2, Redo2, Scissors, Copy, ClipboardPaste, Eraser, Pencil, ArrowDownToLine, ArrowRightToLine, Table2, Columns3, Trash2,
   MoveUp, MoveDown, MoveLeft, MoveRight, EyeOff, Eye, ArrowDownAZ, ArrowUpAZ, Search, Replace, CornerDownRight, ListFilter, WandSparkles,
   ChartColumn, LayoutGrid, List, PanelRight, ZoomIn, ZoomOut, ScanSearch, Snowflake, ArrowUpToLine, ListPlus, Columns2 as ColumnsIcon, type Icon,
 } from './icons';

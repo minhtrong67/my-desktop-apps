@@ -1,6 +1,6 @@
 [package]
 name = "material-music"
-version = "1.8.1"
+version = "1.9.0"
 description = "Material Music - offline music player (Material 3 Expressive)"
 authors = ["minhtrong67"]
 edition = "2021"
@@ -16,8 +16,8 @@ tauri-build = { version = "2", features = [] }
 winreg = "0.52"
 
 [dependencies]
-tauri = { version = "2", features = ["protocol-asset", "tray-icon"] }
-tauri-plugin-dialog = "2"
+tauri = { version = "~2.12", features = ["protocol-asset", "tray-icon"] }
+tauri-plugin-dialog = "~2.8"
 tauri-plugin-single-instance = "2"
 tauri-plugin-global-shortcut = "2"
 rayon = "1"

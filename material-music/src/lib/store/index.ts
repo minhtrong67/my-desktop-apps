@@ -19,5 +19,5 @@ export const useStore = create<State>((set, get, api) => {
 });
 
 export type { State } from './types';
-export { albumKey, sortTracksNatural } from './helpers';
-export { derive, useDerived, useCurrent, useTrackList, searchLibrary, useViewMode } from './derived';
+export { sortTracksNatural } from './helpers';
+export { useDerived, useCurrent, useTrackList, searchLibrary, useViewMode } from './derived';

@@ -1,4 +1,4 @@
-import { ChevronDown, Eye, PanelRight, Settings, Terminal, Table2, LayoutGrid, List, Download, Rows3, Columns3, ArrowDownUp, ListFilter, Search, Wrench, type Icon } from '../lib/icons';
+import { ChevronDown, Eye, PanelRight, Terminal, Table2, LayoutGrid, List, Download, Rows3, Columns3, ArrowDownUp, ListFilter, Search, Wrench, type Icon } from '../lib/icons';
 import { useApp, cur, activeFilters, app } from '../lib/store';
 import { CMD, label, keyOf, isEnabled, isChecked, run } from '../lib/commands';
 import { openNamedMenu } from '../lib/menus';

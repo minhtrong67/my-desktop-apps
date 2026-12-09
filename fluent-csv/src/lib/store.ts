@@ -9,9 +9,9 @@ const KEY = 'fluentcsv.settings.v1';
 
 export type ThemePref = 'system' | 'light' | 'dark';
 export type SizeId = 'small' | 'medium' | 'large';
-/** Window effect: native Mica / Mica Alt / Acrylic / blur backdrops, each with its own look in index.css. */
-export type MaterialId = 'mica' | 'mica-alt' | 'acrylic' | 'frosted' | 'liquid';
-export const MATERIAL_IDS: MaterialId[] = ['mica', 'mica-alt', 'acrylic', 'frosted', 'liquid'];
+/** Window effect: Mica (default), Mica Alt, Acrylic or Smoke. Each has its own look in index.css. */
+export type MaterialId = 'mica' | 'mica-alt' | 'acrylic' | 'smoke';
+export const MATERIAL_IDS: MaterialId[] = ['mica', 'mica-alt', 'acrylic', 'smoke'];
 
 export interface Settings {
   lang: LangPref; theme: ThemePref; accent: string; accentAuto: boolean; material: MaterialId;
@@ -59,6 +59,8 @@ export const app = {
   doc: null as Doc | null,
   mode: 'table' as 'table' | 'cards' | 'list',
   advOpen: false,
+  /** name of the file being opened (drives the skeleton) */
+  loading: null as string | null,
   find: { open: false, replace: false, q: '', rep: '', matchCase: false, whole: false, regex: false, filterRows: false, matches: [], cur: -1, re: null, error: false } as FindState,
   editing: null as Editing | null,
   /** one-shot request for the grid to scroll a view cell into sight */

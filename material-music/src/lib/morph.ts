@@ -3,24 +3,24 @@
  * the bar grows into the screen while the small cover flies to its big place, and everything runs backwards on close.
  */
 
-export const EMPHASIZED = 'cubic-bezier(0.2, 0, 0, 1)';
-export const OPEN_MS = 560;
-export const CLOSE_MS = 400;
+const EMPHASIZED = 'cubic-bezier(0.2, 0, 0, 1)';
+const OPEN_MS = 560;
+const CLOSE_MS = 400;
 
 export const prefersReducedMotion = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** clip-path that exactly covers `r` (the player bar) inside a full-window element */
-export function clipFor(r: DOMRect | null, radius = 32): string {
+function clipFor(r: DOMRect | null, radius = 32): string {
   if (!r) return `inset(46% 30% 46% 30% round ${radius}px)`; // no bar on screen (mini mode...): grow from the middle
   const w = window.innerWidth, h = window.innerHeight;
   const top = Math.max(0, r.top), left = Math.max(0, r.left);
   return `inset(${top}px ${Math.max(0, w - r.right)}px ${Math.max(0, h - r.bottom)}px ${left}px round ${radius}px)`;
 }
 
-export const FULL_CLIP = 'inset(0px 0px 0px 0px round 0px)';
+const FULL_CLIP = 'inset(0px 0px 0px 0px round 0px)';
 
 /** transform that makes `to` look like `from` (First-Last-Invert-Play) */
-export function flipTransform(from: DOMRect, to: DOMRect): string {
+function flipTransform(from: DOMRect, to: DOMRect): string {
   const sx = from.width / Math.max(1, to.width);
   const sy = from.height / Math.max(1, to.height);
   return `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${sx}, ${sy})`;

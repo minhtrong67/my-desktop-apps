@@ -1,0 +1,240 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --accent: #0067c0;
+  --accent-hover: color-mix(in srgb, var(--accent) 88%, black);
+  --on-accent: #ffffff;
+  --text: #1b1b1b;
+  --text2: #5c5c5c;
+  --layer: rgba(255, 255, 255, 0.7);   /* CardBackgroundFillColorDefault */
+  --layer2: rgba(255, 255, 255, 0.4);
+  --ctrl: rgba(255, 255, 255, 0.7);    /* ControlFillColorDefault */
+  --ctrl-hover: rgba(249, 249, 249, 0.5);
+  --stroke: rgba(0, 0, 0, 0.08);
+  --stroke-strong: rgba(0, 0, 0, 0.16);
+  --solid: #f3f3f3;
+  --dialog: #fbfbfb;
+  --check-a: #e4e4e4;
+  --check-b: #f6f6f6;
+  --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+.dark {
+  --accent-hover: color-mix(in srgb, var(--accent) 85%, white);
+  --text: #ffffff;
+  --text2: #c8c8c8;
+  --layer: rgba(255, 255, 255, 0.051);
+  --layer2: rgba(255, 255, 255, 0.03);
+  --ctrl: rgba(255, 255, 255, 0.06);
+  --ctrl-hover: rgba(255, 255, 255, 0.084);
+  --stroke: rgba(255, 255, 255, 0.08);
+  --stroke-strong: rgba(255, 255, 255, 0.18);
+  --solid: #202020;
+  --dialog: #2b2b2b;
+  --check-a: #2a2a2a;
+  --check-b: #353535;
+  --card-shadow: none;
+}
+
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  background: transparent;
+  color: var(--text);
+  font-family: system-ui, "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  font-size: 14px;
+  overflow: hidden;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+html[data-effect="none"] body { background: var(--solid); }
+input, textarea, select, button { font: inherit; color: inherit; }
+
+.card {
+  background: var(--layer);
+  border: 1px solid var(--stroke);
+  border-radius: 8px;
+  box-shadow: var(--card-shadow);
+}
+.btn {
+  display: inline-flex; align-items: center; gap: 8px; justify-content: center;
+  height: 32px; padding: 0 12px; border-radius: 4px;
+  background: var(--ctrl); border: 1px solid var(--stroke);
+  border-bottom-color: var(--stroke-strong);
+  cursor: pointer; white-space: nowrap; transition: background .12s;
+}
+.btn:hover:not(:disabled) { background: var(--ctrl-hover); }
+.btn:active:not(:disabled) { opacity: .75; }
+.btn:disabled { opacity: .4; cursor: default; }
+.btn-accent { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+.btn-accent:hover:not(:disabled) { background: var(--accent-hover); }
+.btn-subtle { background: transparent; border-color: transparent; }
+.btn-icon { width: 32px; padding: 0; }
+.btn-sm { height: 26px; padding: 0 8px; font-size: 12px; }
+
+.input {
+  height: 32px; width: 100%; padding: 0 10px; border-radius: 4px; outline: none;
+  background: var(--ctrl); border: 1px solid var(--stroke); border-bottom-color: var(--stroke-strong);
+  user-select: text;
+}
+textarea.input { height: auto; padding: 6px 10px; resize: none; }
+.input:focus { border-bottom-color: var(--accent); box-shadow: inset 0 -1px 0 var(--accent); }
+select.input option { background: var(--dialog); color: var(--text); }
+
+.seg { position: relative; display: flex; padding: 2px; gap: 0; border-radius: 6px; background: var(--layer2); border: 1px solid var(--stroke); }
+.seg > button { flex: 1; height: 26px; border-radius: 4px; border: 0; background: transparent; cursor: pointer; font-size: 12.5px; padding: 0 6px; white-space: nowrap; }
+.seg > button { position: relative; z-index: 1; transition: font-weight .15s, background .15s }
+.seg > button:hover { background: var(--ctrl-hover); }
+.seg > button[data-on="true"] { background: transparent; font-weight: 600; }
+.seg-thumb { position: absolute; top: 2px; bottom: 2px; left: 2px; width: calc((100% - 4px) / var(--n)); border-radius: 4px; background: var(--ctrl); box-shadow: 0 1px 2px rgba(0,0,0,.2); transform: translateX(calc(var(--i) * 100%)); transition: transform .3s cubic-bezier(.2,.8,.2,1) }
+
+.switch { width: 40px; height: 20px; border-radius: 10px; border: 1px solid var(--stroke-strong); background: transparent; position: relative; cursor: pointer; flex: none; transition: background .12s; }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 12px; height: 12px; border-radius: 50%; background: var(--text2); transition: all .15s; }
+.switch[aria-checked="true"] { background: var(--accent); border-color: transparent; }
+.switch[aria-checked="true"]::after { left: 23px; background: var(--on-accent); }
+
+input[type="range"] { width: 100%; accent-color: var(--accent); height: 20px; cursor: pointer; }
+input[type="color"] { width: 32px; height: 32px; padding: 2px; border-radius: 4px; border: 1px solid var(--stroke-strong); background: var(--ctrl); cursor: pointer; flex: none; }
+
+.check-bg {
+  background-color: var(--check-b);
+  background-image: linear-gradient(45deg, var(--check-a) 25%, transparent 25%, transparent 75%, var(--check-a) 75%),
+    linear-gradient(45deg, var(--check-a) 25%, transparent 25%, transparent 75%, var(--check-a) 75%);
+  background-size: 16px 16px; background-position: 0 0, 8px 8px;
+}
+.tile { border: 1px solid transparent; border-radius: 6px; cursor: pointer; background: transparent; display: grid; place-items: center; aspect-ratio: 1; }
+.tile:hover { background: var(--ctrl-hover); }
+.tile[data-on="true"] { background: var(--ctrl); border-color: var(--accent); }
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--stroke-strong); border-radius: 5px; border: 2px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-track { background: transparent; }
+
+/* ---------- animation ---------- */
+@keyframes fade-in { from { opacity: 0 } to { opacity: 1 } }
+@keyframes fade-up { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
+@keyframes pop-in { from { opacity: 0; transform: scale(.96) translateY(6px) } to { opacity: 1; transform: none } }
+@keyframes toast-out { to { opacity: 0; transform: translateY(8px) scale(.98) } }
+@keyframes slide-right { from { opacity: 0; transform: translateX(-8px) } to { opacity: 1; transform: none } }
+@keyframes toast-in { from { opacity: 0; transform: translateY(16px) scale(.98) } to { opacity: 1; transform: none } }
+@keyframes check-draw { to { stroke-dashoffset: 0 } }
+@keyframes spin { to { transform: rotate(360deg) } }
+.anim-fade { animation: fade-in .18s ease-out both }
+.anim-tab { animation: fade-up .26s cubic-bezier(.2,.8,.2,1) both }
+.anim-pop { animation: pop-in .22s cubic-bezier(.2,.8,.2,1) both }
+.anim-row { animation: slide-right .26s cubic-bezier(.2,.8,.2,1) both }
+.anim-toast { animation: toast-in .28s cubic-bezier(.2,.8,.2,1) both }
+.spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--stroke-strong); border-top-color: var(--accent); animation: spin .7s linear infinite }
+.btn, .tile, .seg > button, .switch, .switch::after, .card, .opt { transition: background .15s, border-color .15s, transform .12s, opacity .15s, box-shadow .15s }
+.btn:active:not(:disabled) { transform: scale(.97) }
+.tile:hover { transform: scale(1.08) }
+.tile:active { transform: scale(.95) }
+.preview-img { transition: transform .25s cubic-bezier(.2,.8,.2,1), filter .25s }
+.preview-img:hover { transform: scale(1.03); filter: drop-shadow(0 10px 16px rgba(0,0,0,.22)) }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important } }
+
+/* ---------- checkbox ---------- */
+.cb { width: 18px; height: 18px; border-radius: 4px; flex: none; padding: 0; cursor: pointer; display: grid; place-items: center;
+  background: var(--ctrl); border: 1px solid var(--text2); transition: background .15s, border-color .15s, transform .12s }
+.cb:hover { background: var(--ctrl-hover) }
+.cb:active { transform: scale(.88) }
+.cb[aria-checked="true"] { background: var(--accent); border-color: var(--accent) }
+.cb svg { width: 12px; height: 12px; fill: none; stroke: var(--on-accent); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 14; stroke-dashoffset: 14 }
+.cb[aria-checked="true"] svg { animation: check-draw .22s .02s ease-out forwards }
+
+/* ---------- dropdown ---------- */
+.combo { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; height: 32px; padding: 0 10px; border-radius: 4px; cursor: pointer; text-align: left;
+  background: var(--ctrl); border: 1px solid var(--stroke); border-bottom-color: var(--stroke-strong) }
+.combo:hover { background: var(--ctrl-hover) }
+.combo[data-open="true"] { border-bottom-color: var(--accent); box-shadow: inset 0 -1px 0 var(--accent) }
+.combo svg { transition: transform .2s; opacity: .7 }
+.combo[data-open="true"] svg { transform: rotate(180deg) }
+.menu { position: fixed; z-index: 100; overflow-y: auto; padding: 4px; border-radius: 8px; background: var(--dialog); border: 1px solid var(--stroke-strong);
+  box-shadow: 0 12px 32px rgba(0,0,0,.3); animation: pop-in .16s cubic-bezier(.2,.8,.2,1) both }
+.opt { position: relative; display: flex; align-items: center; width: 100%; height: 34px; padding: 0 12px; border: 0; border-radius: 4px; background: transparent; cursor: pointer; text-align: left }
+.opt:hover { background: var(--ctrl-hover) }
+.opt[data-on="true"] { background: var(--ctrl) }
+.opt[data-on="true"]::before { content: ""; position: absolute; left: 0; top: 9px; bottom: 9px; width: 3px; border-radius: 2px; background: var(--accent) }
+
+/* ---------- swatches ---------- */
+.sw { width: 100%; aspect-ratio: 1; border-radius: 6px; border: 1px solid var(--stroke-strong); cursor: pointer; padding: 0; transition: transform .12s, box-shadow .15s }
+.sw:hover { transform: scale(1.12); z-index: 1 }
+.sw[data-on="true"] { box-shadow: 0 0 0 2px var(--dialog), 0 0 0 4px var(--accent) }
+
+/* ---------- settings ---------- */
+.nav-item { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; height: 38px; padding: 0 12px; border: 0; border-radius: 6px; background: transparent; cursor: pointer; text-align: left }
+.nav-item:hover { background: var(--ctrl-hover) }
+.nav-item[data-on="true"] { background: var(--ctrl) }
+.nav-item::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 2px; background: var(--accent); transform: scaleY(0); transition: transform .2s }
+.nav-item[data-on="true"]::before { transform: scaleY(1) }
+.srow { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 16px; border-radius: 8px; background: var(--layer); border: 1px solid var(--stroke) }
+
+/* Mica unavailable (e.g. Windows 10): solid surfaces */
+html[data-effect="none"] { --layer: rgba(255,255,255,.75); --layer2: rgba(255,255,255,.5) }
+.dark[data-effect="none"] { --layer: rgba(255,255,255,.045); --layer2: rgba(255,255,255,.025) }
+
+/* ---------- tooltip ---------- */
+.tip { position: fixed; z-index: 200; max-width: 300px; padding: 6px 10px; border-radius: 6px; font-size: 12.5px; line-height: 1.35; pointer-events: none; word-break: break-word;
+  background: var(--dialog); color: var(--text); border: 1px solid var(--stroke-strong); box-shadow: 0 8px 24px rgba(0,0,0,.3); animation: fade-in .12s ease-out both }
+
+/* ---------- folder rows / cards ---------- */
+:root { --accent-text: var(--accent) }
+.dark { --accent-text: color-mix(in srgb, var(--accent) 55%, white) }
+.frow { position: relative; display: flex; align-items: center; gap: 10px; padding: 5px 8px; border-radius: 6px; cursor: pointer; transition: background .15s }
+.frow:hover { background: var(--ctrl-hover) }
+.frow[data-on="true"] { background: var(--ctrl) }
+.frow[data-on="true"]::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 2px; background: var(--accent) }
+.gcard { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 22px 8px 8px; border-radius: 8px; cursor: pointer; background: var(--layer2); border: 1px solid var(--stroke); transition: background .15s, border-color .15s, transform .15s }
+.gcard:hover { background: var(--ctrl-hover); transform: translateY(-2px) }
+.gcard[data-on="true"] { border-color: var(--accent); background: var(--ctrl) }
+.gcard[data-sel="true"] { box-shadow: inset 0 0 0 1px var(--accent) }
+
+/* ---------- split apply button ---------- */
+.split { display: inline-flex }
+.split-main { border-top-right-radius: 0; border-bottom-right-radius: 0 }
+.split-arrow { width: auto; min-width: 32px; padding: 0 6px; gap: 2px; border-top-left-radius: 0; border-bottom-left-radius: 0; margin-left: 1px }
+.split-arrow svg { transition: transform .2s }
+.split-arrow[data-open="true"] svg { transform: rotate(180deg) }
+
+/* ---------- prominent warning-style button ---------- */
+.btn-warn { background: color-mix(in srgb, #f59e0b 18%, var(--ctrl)); border-color: color-mix(in srgb, #f59e0b 60%, transparent); font-weight: 600 }
+.btn-warn svg { color: #f59e0b }
+.btn-warn:hover:not(:disabled) { background: color-mix(in srgb, #f59e0b 30%, var(--ctrl)) }
+
+/* ---------- about ---------- */
+.credit { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 8px; background: var(--layer); border: 1px solid var(--stroke) }
+.avatar2 { width: 48px; height: 48px; flex: none; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 600; font-size: 18px }
+.pill2 { display: inline-flex; align-items: center; height: 22px; padding: 0 10px; border-radius: 11px; font-size: 12px; font-weight: 600; color: var(--text); background: var(--ctrl); border: 1px solid var(--stroke-strong) }
+
+/* ---------- accent swatches ---------- */
+.dot { position: relative; width: 28px; height: 28px; flex: none; border: 0; padding: 0; border-radius: 50%; cursor: pointer; display: grid; place-items: center;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.22), 0 1px 3px rgba(0,0,0,.25); transition: transform .15s, box-shadow .15s }
+.dot:hover { transform: scale(1.14) }
+.dot[data-on="true"] { box-shadow: 0 0 0 2px var(--dialog), 0 0 0 4px var(--text) }
+
+/* ---------- focus ---------- */
+:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px }
+.input:focus-visible, .seg > button:focus-visible { outline-offset: -2px }
+.dot:focus-visible, .sw:focus-visible { outline-offset: 3px }
+
+/* ---------- toast ---------- */
+.toast { display: flex; align-items: center; gap: 10px; max-width: min(520px, 100%); padding: 8px 8px 8px 14px; border-radius: 8px;
+  background: var(--dialog); border: 1px solid var(--stroke-strong); border-left: 4px solid; box-shadow: 0 8px 28px rgba(0,0,0,.28) }
+.toast-text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 13px; line-height: 1.35; word-break: break-word }
+.toast-out { animation: toast-out .16s ease-in forwards }
+
+/* ---------- settings: stacked row, accent chip ---------- */
+.srow[data-stack="true"] { flex-direction: column; align-items: stretch; gap: 8px }
+.chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px 0 6px; border-radius: 14px; cursor: pointer; background: var(--ctrl); border: 1px solid var(--stroke-strong); transition: background .15s, border-color .15s, transform .12s }
+.chip:hover { background: var(--ctrl-hover) }
+.chip:active { transform: scale(.97) }
+.chip[data-on="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); font-weight: 600 }
+.chip-dot { width: 16px; height: 16px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255,255,255,.3) }
+
+/* ---------- compact toolbar on narrow windows: icons only, tooltips carry the names ---------- */
+.btn-accent .spinner { border-color: color-mix(in srgb, var(--on-accent) 35%, transparent); border-top-color: var(--on-accent) }
+@media (max-width: 1179px) {
+  header .btn-label { display: none }
+  header .btn:not(.btn-icon) { padding: 0 9px }
+}
+@media (max-width: 1039px) { .app-title { display: none } }

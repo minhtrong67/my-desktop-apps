@@ -38,12 +38,13 @@
     "publisher": "minhtrong67",
     "copyright": "Copyright (c) 2026 minhtrong67",
     "shortDescription": "Fluent CSV: a full featured CSV editor",
-    "longDescription": "Fluent CSV is a fast CSV editor with a native Windows 11 Fluent Design interface and Mica, Acrylic or Mica Alt window materials: edit cells, sort, filter, find and replace, undo and redo, and export to CSV, TSV, JSON, Excel, Markdown or HTML.",
+    "longDescription": "Fluent CSV is a fast CSV editor with a native Windows 11 Fluent Design interface and Mica, Mica Alt, Acrylic or Smoke window effects: edit cells, sort, filter, find and replace, undo and redo, and export to CSV, TSV, JSON, Excel, Markdown or HTML.",
     "category": "Productivity",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
       "icons/128x128@2x.png",
+      "icons/icon.png",
       "icons/icon.icns",
       "icons/icon.ico"
     ],

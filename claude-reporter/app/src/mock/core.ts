@@ -130,7 +130,9 @@ export async function invoke<T = unknown>(cmd: string, args?: Record<string, unk
       return undefined as T;
     case "set_appearance":
     case "app_ready":
-      return "none" as T; // plain browser: solid background
+      return ((args as { backdrop?: string } | undefined)?.backdrop ?? "mica") as T; // preview every backdrop in the browser
+    case "get_system_accent":
+      return "#0078D4" as T; // pretend Windows default blue
     case "get_diagnostics": {
       const m: Record<string, unknown> = {};
       for (const a of accounts) m[a.id] = { five_hour: a.limits[0], seven_day: a.limits[1] };

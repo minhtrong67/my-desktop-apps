@@ -1,6 +1,6 @@
 // Row details pane, cards / list views, status bar and the welcome screen.
 import { useMemo, useState, useRef } from 'react';
-import { X, FolderOpen, FilePlus2, Sparkles, Minus, Plus, FileText, Heart, Code2, Command, Search, Table2, PanelRight } from '../lib/icons';
+import { X, FolderOpen, FilePlus2, Sparkles, Minus, Plus, FileText, Command, Search, Table2, PanelRight } from '../lib/icons';
 import { app, cur, useApp, editCells, setSel, visCols, rebuildView, emit, saveSettings, newDoc } from '../lib/store';
 import * as IO from '../lib/io';
 import { run, keyOf } from '../lib/commands';
@@ -155,3 +155,17 @@ export function Welcome() {
   );
 }
 void Table2; void useMemo; void newDoc; void useRef;
+
+/** Placeholder table shown while a file opens. It only appears if loading takes more than a moment. */
+export function GridSkeleton({ name }: { name: string }) {
+  const widths = [18, 34, 22, 26, 14, 30, 20, 24];
+  return (
+    <div className="skel" role="status" aria-label={t('opening', { name })}>
+      <div className="skel-head">{widths.map((w, i) => <i key={i} style={{ width: w + '%' }} />)}</div>
+      {Array.from({ length: 18 }, (_, r) => (
+        <div key={r} className="skel-row">{widths.map((w, i) => <i key={i} style={{ width: `${Math.max(8, w - ((r * 7 + i * 5) % 12))}%` }} />)}</div>
+      ))}
+      <div className="skel-msg"><span className="spin" />{t('opening', { name })}</div>
+    </div>
+  );
+}

@@ -2,14 +2,13 @@
 import { useState } from 'react';
 import {
   Settings as Cog, Palette, Globe, FileText, AppWindow, Info, X, Sun, Moon, Monitor, SunMoon, Rows3, Sparkles, Table2, Columns3, PanelRight, Keyboard,
-  ALargeSmall, Check, Plus, RotateCcw, Heart, Quote, FilePlus2, CornerDownLeft, FolderClock, Maximize, ShieldCheck, Code2, LifeBuoy, ExternalLink,
+  ALargeSmall, Check, Plus, RotateCcw, Heart, Quote, FilePlus2, CornerDownLeft, FolderClock, Maximize, ShieldCheck, Code2, LifeBuoy,
   TriangleAlert as Warning, WandSparkles, Languages, type Icon,
 } from '../lib/icons';
 import { app, useApp, APP_VERSION, type SizeId } from '../lib/store';
 import { t } from '../lib/i18n';
 import { applySetting, setAccent, openShortcuts, resetSettings } from '../lib/actions';
 import { PRESETS, MATERIALS, swatchColor, systemAccent, resolvedAccent, onColor, matState, resetWindowSize } from '../lib/theme';
-import { openLink } from '../lib/tauri';
 import { Segmented, Switch, ScrollTopFab, useScrolled, tip, cx } from './ui';
 import { Logo } from './Logo';
 import { confirmDialog } from './Dialogs';
@@ -18,7 +17,6 @@ const PAGES = [['appearance', Palette], ['general', Globe], ['files', FileText],
 type PageId = typeof PAGES[number][0];
 
 const AUTHOR = 'minhtrong67';
-const PROFILE_URL = 'https://github.com/minhtrong67';
 
 function Row({ icon: I, title, desc, children, col }: { icon: Icon; title: string; desc?: string; children?: React.ReactNode; col?: boolean }) {
   return (
@@ -69,15 +67,18 @@ function Appearance() {
       <Accent />
 
       <div className="shead">{t('set.sectionEffect')}</div>
+      <p className="fxsub">{t('set.effectDesc')}</p>
       <div className="fxgrid" role="radiogroup" aria-label={t('set.effect')}>
         {MATERIALS.map(id => (
-          <button key={id} className={cx('fxtile', s.material === id && 'on')} role="radio" aria-checked={s.material === id} onClick={() => applySetting('material', id)}>
-            <span className={cx('fxprev', id)} /><span className="fxname">{t('mat.' + id)}</span><Check size={14} className="fxcheck" />
+          <button key={id} className={cx('fxcard', s.material === id && 'on')} role="radio" aria-checked={s.material === id} onClick={() => applySetting('material', id)}>
+            <span className={cx('fxprev', id)} aria-hidden><i className="wp" /><span className="win"><span className="tbp" /><span className="pg"><b /><b /><b /></span></span></span>
+            <Check size={16} className="fxcheck" />
+            <span className="fxhead">{t('mat.' + id)}{id === 'mica' && <span className="fxchip">{t('mat.default')}</span>}</span>
+            <span className="fxdesc">{t('mat.' + id + 'Desc')}</span>
           </button>
         ))}
       </div>
-      <p className="mx-0.5 mb-0 mt-2 text-xs text-fg2">{t('mat.' + s.material + 'Desc')}</p>
-      {!matState.ok && <p className="mx-0.5 mb-0 mt-2 flex items-center gap-2 text-xs text-warn"><Warning size={16} />{t('set.effectUnsupported')}</p>}
+      {(!matState.ok || matState.off || matState.fallback) && <p className="mx-0.5 mb-0 mt-2 flex items-center gap-2 text-xs text-warn"><Warning size={16} className="flex-none" />{t(!matState.ok ? 'set.effectUnsupported' : matState.off ? 'set.effectOff' : 'set.effectFallback')}</p>}
 
       <div className="shead">{t('set.sectionText')}</div>
       <Row icon={ALargeSmall} title={t('set.fontSize')} desc={t('set.fontSizeDesc')}>
@@ -175,8 +176,7 @@ function About() {
           <p className="m-0 mt-1 max-w-md text-sm leading-5 text-fg2">{t('about.desc')}</p>
         </div>
       </div>
-      <Info2 icon={Code2} label={t('about.author')} value={AUTHOR} sub={'GitHub: ' + AUTHOR}
-        action={<button className="btn" onClick={() => openLink(PROFILE_URL)}><ExternalLink size={16} />{t('about.profile')}</button>} />
+      <Info2 icon={Code2} label={t('about.author')} value={AUTHOR} sub={'GitHub: ' + AUTHOR} />
       <Info2 icon={Heart} label={t('about.ai')} value="Claude Sonnet 5.5" sub="Anthropic" />
       <Info2 icon={ShieldCheck} label={t('about.license')} value={t('about.licenseValue')} sub={t('about.built')} />
     </>

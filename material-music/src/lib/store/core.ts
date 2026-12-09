@@ -7,7 +7,7 @@ import { normalize, pathKey, replayGainDb, sortTracksNatural } from './helpers';
 import type { GetFn, SetFn, State, SubscribeFn } from './types';
 
 /** Counted listens kept for the statistics page (newest first) */
-export const MAX_LISTENS = 3000;
+const MAX_LISTENS = 3000;
 
 let saveTimer: number | undefined;
 let libSaveTimer: number | undefined;
