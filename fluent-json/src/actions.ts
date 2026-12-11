@@ -1,7 +1,7 @@
 import { ed } from './editor';
-import { analyze, escapeText, indentString, parseJson, stringifyNode, unescapeText } from './json';
+import { analyze, escapeText, hasComments, indentString, parseJson, stringifyNode, unescapeText, type JArray, type JNode } from './json';
 import { t } from './i18n';
-import { copyText, toast } from './ui';
+import { copyText, dialog, toast } from './ui';
 import { settings } from './settings';
 
 const indent = () => indentString(settings.indent);
@@ -9,39 +9,62 @@ const indent = () => indentString(settings.indent);
 /** Toolbar actions give feedback through the editor flash only. Errors still use toasts. */
 function done() { ed.flash(); }
 
+interface Parsed { node: JNode; jsonl: boolean; lenient: boolean }
+
 /** Parse the whole document; falls back to the lenient parser so Format also repairs. */
-function parsed(): { node: ReturnType<typeof parseJson>; repaired: boolean } | null {
+function parsed(): Parsed | null {
   const text = ed.text();
   if (!text.trim()) return null;
   const r = analyze(text);
-  if (r.ok && r.node) return { node: r.node, repaired: false };
-  if (r.repairable) return { node: parseJson(text, { lenient: true }), repaired: true };
+  if (r.ok && r.node) return { node: r.node, jsonl: r.kind === 'jsonl', lenient: !!r.lenient };
+  if (r.repairable) return { node: parseJson(text, { lenient: true }), jsonl: false, lenient: false };
   if (r.error) toast(t('toast.invalid', { l: r.error.line, c: r.error.col }), 'error');
   return null;
 }
 
-export function format() {
-  const p = parsed(); if (!p) return;
-  ed.replaceAll(stringifyNode(p.node, { indent: indent() }));
+/** JSONC and JSON5 comments cannot survive a rewrite, so ask first. */
+async function keepGoing(p: Parsed): Promise<boolean> {
+  if (!p.lenient || !hasComments(ed.text())) return true;
+  const r = await dialog({
+    title: t('dlg.commentsTitle'), body: t('dlg.commentsBody'), icon: 'warn',
+    actions: [{ id: 'cancel', label: t('dlg.cancel'), icon: 'close' }, { id: 'go', label: t('dlg.continue'), primary: true }],
+  });
+  return r === 'go';
+}
+
+/** Serialise: JSON Lines keeps one compact value per line, everything else is one document. */
+function render(p: Parsed, o: { indent?: string; sort?: 'asc' | 'desc' } = {}): string {
+  if (p.jsonl) return (p.node as JArray).items.map((n) => stringifyNode(n, { sort: o.sort })).join('\n') + '\n';
+  return stringifyNode(p.node, o);
+}
+
+export async function format() {
+  const p = parsed(); if (!p || !(await keepGoing(p))) return;
+  ed.replaceAll(render(p, { indent: indent() }));
   done();
 }
-export function minify() {
-  const p = parsed(); if (!p) return;
-  ed.replaceAll(stringifyNode(p.node));
+export async function minify() {
+  const p = parsed(); if (!p || !(await keepGoing(p))) return;
+  ed.replaceAll(render(p));
   done();
 }
-export function sortKeys(order: 'asc' | 'desc') {
-  const p = parsed(); if (!p) return;
+export async function sortKeys(order: 'asc' | 'desc') {
+  const p = parsed(); if (!p || !(await keepGoing(p))) return;
   const minified = !ed.text().includes('\n');
-  ed.replaceAll(stringifyNode(p.node, { indent: minified ? '' : indent(), sort: order }));
+  ed.replaceAll(render(p, { indent: minified ? '' : indent(), sort: order }));
   done();
 }
-export function repair() {
+export async function repair() {
   const text = ed.text();
   if (!text.trim()) return;
+  const cur = analyze(text);
   try {
-    const node = parseJson(text, { lenient: true });
-    ed.replaceAll(stringifyNode(node, { indent: indent() }));
+    if (cur.kind === 'jsonl') {
+      const lines = text.split('\n').filter((l) => l.trim()).map((l) => stringifyNode(parseJson(l, { lenient: true })));
+      ed.replaceAll(lines.join('\n') + '\n');
+    } else {
+      ed.replaceAll(stringifyNode(parseJson(text, { lenient: true }), { indent: indent() }));
+    }
     done();
   } catch { toast(t('toast.cantRepair'), 'error'); }
 }

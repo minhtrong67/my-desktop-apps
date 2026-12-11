@@ -41,6 +41,9 @@ export const CMD: Record<string, Command> = {
   'export.xlsx': { icon: Download, enabled: has, run: () => IO.exportAs('xlsx') },
   'export.md': { icon: Download, enabled: has, run: () => IO.exportAs('md') },
   'export.html': { icon: Download, enabled: has, run: () => IO.exportAs('html') },
+  'export.jsonl': { icon: Download, enabled: has, run: () => IO.exportAs('jsonl') },
+  'export.xml': { icon: Download, enabled: has, run: () => IO.exportAs('xml') },
+  'export.sql': { icon: Download, enabled: has, run: () => IO.exportAs('sql') },
 
   'app.settings': { icon: Cog, key: 'Ctrl+,', run: () => A.openSettings() },
   'app.about': { icon: Info, run: () => A.openSettings('about') },

@@ -67,6 +67,7 @@ export function TooltipHost() {
     };
     document.addEventListener("pointerover", over, { passive: true });
     document.addEventListener("pointerdown", hide, true);
+    document.documentElement.addEventListener("mouseleave", hide);
     document.addEventListener("focusin", focus);
     document.addEventListener("focusout", hide);
     window.addEventListener("blur", hide);
@@ -75,6 +76,7 @@ export function TooltipHost() {
     return () => {
       document.removeEventListener("pointerover", over);
       document.removeEventListener("pointerdown", hide, true);
+      document.documentElement.removeEventListener("mouseleave", hide);
       document.removeEventListener("focusin", focus);
       document.removeEventListener("focusout", hide);
       window.removeEventListener("blur", hide);
@@ -97,7 +99,7 @@ export function TooltipHost() {
     <div
       ref={boxRef}
       role="tooltip"
-      className="pointer-events-none fixed z-[200] flex items-center gap-2 rounded border border-stroke bg-dialog px-2.5 py-1 text-xs text-fg shadow-fl8"
+      className="pointer-events-none fixed z-[200] flex max-w-[min(22rem,calc(100vw-1rem))] items-center gap-2 break-words rounded border border-stroke bg-dialog px-2.5 py-1 text-xs text-fg shadow-fl8"
       style={{
         left: tip.x,
         top: tip.y,

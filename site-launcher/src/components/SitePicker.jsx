@@ -28,9 +28,17 @@ export default function SitePicker({ value, onChange, sites, onRemember, onForge
     return list;
   }, [sites, value, q, typed]);
 
+  // Mở danh sách bên dưới ô nhập; hết chỗ thì mở lên trên, luôn nằm trong cửa sổ
   const show = () => {
     const r = box.current?.getBoundingClientRect();
-    if (r) setPos({ left: r.left, top: r.bottom + 4, width: r.width });
+    if (r) {
+      const vh = document.documentElement.clientHeight;
+      const below = vh - r.bottom - 12;
+      const above = r.top - 12;
+      const up = below < 200 && above > below;
+      const maxH = Math.max(120, Math.min(320, up ? above : below));
+      setPos({ left: r.left, width: r.width, maxH, ...(up ? { bottom: vh - r.top + 4 } : { top: r.bottom + 4 }) });
+    }
     setOpen(true);
   };
   const hide = () => {
@@ -102,14 +110,14 @@ export default function SitePicker({ value, onChange, sites, onRemember, onForge
         }}
       >
         {value.map((u) => (
-          <span key={u} className="tok" title={u}>
+          <span key={u} className="tok" data-tip={u}>
             <Fav url={u} size={16} />
             <span className="tl">{labelOf(u)}</span>
             <button
               type="button"
               className="tx"
               aria-label={`${t("removeSite")}: ${labelOf(u)}`}
-              title={t("removeSite")}
+              data-tip={t("removeSite")}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => onChange(value.filter((x) => x !== u))}
             >
@@ -144,7 +152,7 @@ export default function SitePicker({ value, onChange, sites, onRemember, onForge
           className="cv"
           tabIndex={-1}
           aria-label={t("toggleList")}
-          title={t("toggleList")}
+          data-tip={t("toggleList")}
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => {
             if (open) return hide();
@@ -169,7 +177,7 @@ export default function SitePicker({ value, onChange, sites, onRemember, onForge
             className="drop"
             role="listbox"
             aria-multiselectable="true"
-            style={{ left: pos.left, top: pos.top, width: pos.width }}
+            style={{ left: pos.left, top: pos.top, bottom: pos.bottom, width: pos.width, maxHeight: pos.maxH }}
             onMouseDown={(e) => e.preventDefault()}
           >
             <li className="dh" aria-hidden="true">
@@ -197,9 +205,7 @@ export default function SitePicker({ value, onChange, sites, onRemember, onForge
                       <Plus />
                     </span>
                   ) : (
-                    <span className={`chk ${on ? "on" : ""}`}>
-                      <Cb />
-                    </span>
+                    <Cb />
                   )}
                   <Fav url={it.url} />
                   <span className="si">
@@ -211,7 +217,7 @@ export default function SitePicker({ value, onChange, sites, onRemember, onForge
                       type="button"
                       className="x"
                       aria-label={t("forget")}
-                      title={t("forget")}
+                      data-tip={t("forget")}
                       onClick={(e) => {
                         e.stopPropagation();
                         onForget(it.url);

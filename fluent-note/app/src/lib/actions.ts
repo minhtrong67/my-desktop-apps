@@ -14,13 +14,25 @@ import {
 } from "./tauri";
 import { t } from "./i18n";
 import { baseName, clamp } from "./utils";
+import { TEXT_EXTENSIONS } from "./filetypes";
 
 const filters = (): Filter[] => [
-  { name: t("filter.text"), extensions: ["txt", "md", "log", "json", "csv", "xml", "ini", "yml", "yaml", "toml"] },
+  { name: t("filter.text"), extensions: TEXT_EXTENSIONS },
   { name: t("filter.all"), extensions: ["*"] },
 ];
 
-const errText = (e: unknown) => (typeof e === "string" ? e : e instanceof Error ? e.message : "");
+/** A short, readable reason (never the raw system message). */
+function reason(e: unknown): string {
+  const m = typeof e === "string" ? e : e instanceof Error ? e.message : "";
+  if (m === "binary") return t("err.binary");
+  if (m === "too-large") return t("err.large");
+  return "";
+}
+const shortName = (n: string, max = 28) => (n.length > max ? n.slice(0, max - 1) + "…" : n);
+const openError = (name: string, e: unknown) => {
+  const r = reason(e);
+  return `${t("err.open")}: ${shortName(name)}${r ? ` · ${r}` : ""}`;
+};
 
 /** Native dialogs steal focus; make sure the caret comes back afterwards. */
 async function nativeDialog<T>(fn: () => Promise<T>): Promise<T> {
@@ -79,7 +91,7 @@ export async function openPaths(paths: string[]) {
       last = doc.id;
     } catch (e) {
       dropRecent(p);
-      toast.error(`${t("err.open")}: ${baseName(p)}${errText(e) ? " (" + errText(e) + ")" : ""}`);
+      toast.error(openError(baseName(p), e));
     }
   }
   if (last === null) return;
@@ -96,7 +108,7 @@ export async function openDialog() {
     const paths = await nativeDialog(() => pickFiles(filters()));
     if (paths.length) await openPaths(paths);
   } catch (e) {
-    toast.error(`${t("err.open")} ${errText(e)}`);
+    toast.error(t("err.open"));
   }
 }
 
@@ -115,7 +127,7 @@ export async function saveDoc(id: number, o: { as?: boolean; silent?: boolean } 
     try {
       sel = await nativeDialog(() => pickSavePath(suggested, filters()));
     } catch (e) {
-      toast.error(`${t("err.save")}${errText(e) ? ": " + errText(e) : ""}`);
+      toast.error(t("err.save"));
       return false;
     }
     if (!sel) return false;
@@ -150,7 +162,7 @@ export async function saveDoc(id: number, o: { as?: boolean; silent?: boolean } 
     queuePersist();
     return true;
   } catch (e) {
-    toast.error(`${t("err.save")}${errText(e) ? ": " + errText(e) : ""}`);
+    toast.error(t("err.save"));
     return false;
   }
 }
@@ -176,7 +188,7 @@ export async function reloadDoc(id: number, encoding?: string) {
     if (useFind.getState().open) refreshFind();
     queuePersist();
   } catch (e) {
-    toast.error(`${t("err.open")}: ${baseName(d.path)}${errText(e) ? " (" + errText(e) + ")" : ""}`);
+    toast.error(openError(baseName(d.path), e));
   }
 }
 
@@ -332,10 +344,10 @@ export async function checkExternalChanges() {
       if (!cur) continue;
       if (!cur.dirty) {
         await reloadDoc(cur.id);
-        toast.info(t("msg.reloaded", { name: docName(cur) }));
+        toast.info(t("msg.reloaded", { name: shortName(docName(cur)) }));
       } else if (!cur.conflict) {
         updateDoc(cur.id, { conflict: true });
-        toast.warning(t("msg.external", { name: docName(cur) }), { duration: 5000 });
+        toast.warning(t("msg.external", { name: shortName(docName(cur)) }), { duration: 5000 });
       }
     }
   } finally {

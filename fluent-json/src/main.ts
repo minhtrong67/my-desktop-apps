@@ -240,10 +240,12 @@ const status = $('#status');
 let lastValid: 'ok' | 'bad' | 'empty' | '' = '';
 // The document is parsed once per change; moving the cursor never re-parses it.
 let parsedDoc: unknown = null;
+let parsedKind = '';
 let parsed: ReturnType<typeof analyze> | null = null;
 function parsedNow() {
   const d = ed.state.doc;
-  if (d !== parsedDoc) { parsed = analyze(ed.text()); parsedDoc = d; }
+  const k = docs.kindOf(docs.active());
+  if (d !== parsedDoc || k !== parsedKind) { parsed = analyze(ed.text()); parsedDoc = d; parsedKind = k; }
   return parsed!;
 }
 function paintStatus() {
@@ -255,7 +257,8 @@ function paintStatus() {
   const chip = r.empty ? `<span class="st-chip blank">${icon('info')}${esc(t('st.empty'))}</span>`
     : r.ok ? `<span class="st-chip ok${pop}">${icon('ok')}${esc(t('st.valid'))}</span>`
     : `<button class="st-chip bad${pop}" id="st-err" title="${esc(errText(r.error!))}">${icon('error')}<span class="st-msg">${esc(errText(r.error!))}</span><em>${r.error!.line}:${r.error!.col}</em></button>${r.repairable ? `<button class="st-fix" id="st-fix">${icon('tool')}${esc(t('st.fix'))}</button>` : ''}`;
-  status.innerHTML = `${chip}<button class="st-path" id="st-path" title="${esc(t('st.path'))}" hidden></button><span class="grow"></span><span class="st-item" id="st-pos"></span><span class="st-item st-hide" id="st-lines">${esc(t('st.lines', { n: ed.state.doc.lines }))}</span><span class="st-item st-hide">${formatBytes(byteLength(text))}</span>${isTauri ? '' : `<span class="st-item st-hide st-web">${esc(t('st.web'))}</span>`}`;
+  const flavour = r.kind && r.kind !== 'json' ? `<span class="st-kind">${r.kind === 'jsonl' ? 'JSON Lines' : r.kind.toUpperCase()}${r.lines ? ` · ${esc(t('st.records', { n: r.lines }))}` : ''}</span>` : '';
+  status.innerHTML = `${chip}${flavour}<button class="st-path" id="st-path" title="${esc(t('st.path'))}" hidden></button><span class="grow"></span><span class="st-item" id="st-pos"></span><span class="st-item st-hide" id="st-lines">${esc(t('st.lines', { n: ed.state.doc.lines }))}</span><span class="st-item st-hide">${formatBytes(byteLength(text))}</span>${isTauri ? '' : `<span class="st-item st-hide st-web">${esc(t('st.web'))}</span>`}`;
   paintCursor();
 }
 function paintCursor() {

@@ -1,7 +1,7 @@
 import { analyze, nodeAtPath, toValue, type PathSeg } from '../json';
 import { toJsonSchema } from '../convert';
 import { bus } from '../bus';
-import { active, docs, displayName, textOf, create, switchTo } from '../docs';
+import { active, docs, displayName, kindOf, textOf, create, switchTo } from '../docs';
 import { ed } from '../editor';
 import { icon } from '../icons';
 import { t } from '../i18n';
@@ -83,7 +83,8 @@ function render() {
   if (!others.length) { body.innerHTML = box('schema', t('sc.noSchema')); return; }
   const data = analyze(ed.text());
   if (!data.ok || !data.node) { body.innerHTML = box('error', t('sc.invalidDoc')); return; }
-  const sch = analyze(textOf(docs.find((d) => d.id === schemaId)!));
+  const schemaDoc = docs.find((d) => d.id === schemaId)!;
+  const sch = analyze(textOf(schemaDoc), kindOf(schemaDoc));
   if (!sch.ok || !sch.node) { body.innerHTML = box('error', t('sc.badSchema', { msg: displayName(docs.find((d) => d.id === schemaId)!) })); return; }
   try {
     if (!ajvLib) { loadAjv(); body.innerHTML = ''; return; }

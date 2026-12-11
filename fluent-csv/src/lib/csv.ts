@@ -27,6 +27,29 @@ export function detectDelimiter(text: string): string {
   return best;
 }
 
+/** "Delimiter" value for plain text: every line is one row with a single column (useful for log files). */
+export const PLAIN = '';
+
+/** A delimiter only if the first lines all contain it the same number of times (a real table). Otherwise null. */
+export function detectStrictDelimiter(text: string): string | null {
+  const lines = text.slice(0, 40000).split(/\r\n|\n|\r/).filter(l => l !== '').slice(0, 12);
+  if (lines.length < 2) return null;
+  let best: string | null = null, bestCount = 0;
+  for (const d of DELIMS) {
+    const counts = lines.map(l => countOutsideQuotes(l, d));
+    // commas and semicolons also appear in ordinary sentences, so they must show up at least twice per line
+    const need = d === ',' || d === ';' ? 2 : 1;
+    if (counts[0] >= need && counts[0] > bestCount && counts.every(c => c === counts[0])) { best = d; bestCount = counts[0]; }
+  }
+  return best;
+}
+
+export function parseLines(text: string): string[][] {
+  const lines = text.split(/\r\n|\n|\r/);
+  if (lines.length && lines[lines.length - 1] === '') lines.pop();
+  return lines.map(l => [l]);
+}
+
 export function detectEol(text: string): string {
   const i = text.search(/\r|\n/);
   if (i < 0) return '\r\n';

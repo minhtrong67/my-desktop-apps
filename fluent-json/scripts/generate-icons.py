@@ -2,7 +2,7 @@
 """Generate every icon used by Fluent JSON in the Microsoft Fluent / Windows 11 style:
 a layered paper sheet with a folded corner, a soft blue gradient, a glass highlight and a bold { : } glyph.
 
-Outputs: app icon (PNG / ICO 16-256 px / ICNS), installer + uninstaller icons (ICO) and the NSIS banners.
+Outputs: MSIX assets, app icon (PNG / ICO 16-256 px / ICNS), installer + uninstaller icons (ICO) and the NSIS banners.
 Sizes up to 48 px use a simplified, bolder artwork so the logo stays crisp in the taskbar, title bar, Explorer and Start menu.
 
 Requires Pillow:  pip install pillow
@@ -96,7 +96,7 @@ def glyph(color, cx=470, cy=600, simple=False):
     return layer
 
 def tile(stops, simple=False):
-    """simple=True is the hand-tuned variant for 16-48 px: no back sheet or shadows, bigger sheet, bolder glyph."""
+    """simple=True is the hand-tuned variant for 16-48 px: no back sheet, bigger sheet, bolder glyph. No outer drop shadow anywhere (it shows as a dark border on dark backgrounds)."""
     img = Image.new('RGBA', (W, W), (0, 0, 0, 0))
     if not simple:
         # back sheet: translucent "glass" layer (Mica / Acrylic reference)
@@ -106,13 +106,10 @@ def tile(stops, simple=False):
         g = vgrad(None, ((255, 255, 255), (214, 238, 255), (170, 214, 250)), .1)
         back = Image.composite(g, back, bm)
         back.putalpha(bm.point(lambda v: int(v * .78)))
-        img = Image.alpha_composite(img, shadow_of(bm, 18, 14, .22))
         img = Image.alpha_composite(img, back)
     # front sheet
     box = (150, 48, 874, 976) if simple else (236, 112, 884, 912)
     fm = sheet_mask(box, 96 if simple else 84, 200 if simple else 170)
-    if not simple:
-        img = Image.alpha_composite(img, shadow_of(fm, 30, 34, .5))
     body = Image.composite(vgrad(box, stops, .45), Image.new('RGBA', (W, W), (0, 0, 0, 0)), fm)
     img = Image.alpha_composite(img, body)
     # folded corner
@@ -151,7 +148,7 @@ def badge(img, kind):
     big = img.resize((W, W), Image.LANCZOS)
     r = 190 * SS; cx, cy = 770 * SS, 770 * SS
     sh = Image.new('RGBA', (W, W), (0, 0, 0, 0))
-    ImageDraw.Draw(sh).ellipse([cx - r, cy - r + 12 * SS, cx + r, cy + r + 12 * SS], fill=(0, 0, 0, 110))
+    ImageDraw.Draw(sh).ellipse([cx - r, cy - r + 12 * SS, cx + r, cy + r + 12 * SS], fill=(0, 30, 70, 70))
     big = Image.alpha_composite(big, sh.filter(ImageFilter.GaussianBlur(14 * SS)))
     d = ImageDraw.Draw(big)
     fill, ink = ((255, 255, 255, 255), (0, 95, 184, 255)) if kind == 'download' else ((32, 32, 32, 255), (255, 255, 255, 255))
@@ -173,8 +170,29 @@ app = tile(BLUE); app_s = tile(BLUE, True)
 installer = badge(tile(BLUE), 'download'); installer_s = badge(tile(BLUE, True), 'download')
 uninstaller = badge(tile(GREY), 'remove'); uninstaller_s = badge(tile(GREY, True), 'remove')
 
+import numpy as np
+
+def tight(img, pad=0.06):
+    """Crop to the visible artwork and pad to a square, so the icon fills its canvas on a transparent background."""
+    a = img.split()[3].point(lambda v: 255 if v > 24 else 0)
+    x0, y0, x1, y1 = a.getbbox()
+    side = int(max(x1 - x0, y1 - y0) * (1 + 2 * pad))
+    cx, cy = (x0 + x1) // 2, (y0 + y1) // 2
+    sq = Image.new('RGBA', (side, side), (0, 0, 0, 0))
+    sq.alpha_composite(img, (side // 2 - cx, side // 2 - cy))
+    return sq
+
+def clean_rgba(im):
+    """Give fully transparent pixels the artwork colour instead of black, so Windows never scales a dark fringe into the edge."""
+    arr = np.array(im.convert('RGBA'))
+    solid = arr[..., 3] > 200
+    if solid.any():
+        mean = arr[solid][:, :3].mean(axis=0).astype('uint8')
+        arr[arr[..., 3] <= 2, :3] = mean
+    return Image.fromarray(arr, 'RGBA')
+
 def save_png(img, name, size, folder=OUT):
-    img.resize((size, size), Image.LANCZOS).save(os.path.join(folder, name))
+    clean_rgba(img.resize((size, size), Image.LANCZOS)).save(os.path.join(folder, name))
 
 # PNGs: the 32 px icon uses the simplified artwork, everything larger uses the full one.
 save_png(app_s, '32x32.png', 32)
@@ -182,41 +200,112 @@ for name, size in [('128x128.png', 128), ('128x128@2x.png', 256), ('icon.png', 5
     save_png(app, name, size)
 save_png(app, 'icon.png', 512, PUB)
 
-def write_ico(path, full, small, sizes=(16, 20, 24, 32, 40, 48, 64, 128, 256)):
-    """Multi-size ICO: classic 32-bit BMP entries up to 48 px (maximum compatibility, incl. NSIS), PNG entries from 64 px."""
+ICO_SIZES = (16, 20, 24, 30, 32, 36, 40, 48, 60, 64, 72, 80, 96, 128, 256)
+
+def write_ico(path, full, small, sizes=ICO_SIZES):
+    """Multi-size ICO. Every entry is PNG compressed (what Tauri's own generator writes). The 96 px entry is the Explorer
+    "Large icons" size, 48 px is "Medium", 256 px is "Extra large". Up to 48 px the simplified artwork is used."""
+    full, small = tight(full, 0.03), tight(small, 0.02)
     blobs = []
     for sz in sizes:
-        im = (small if sz <= 48 else full).resize((sz, sz), Image.LANCZOS).convert('RGBA')
-        if sz >= 64:
-            buf = io.BytesIO(); im.save(buf, 'PNG'); blobs.append((sz, buf.getvalue())); continue
-        px = im.load(); rows = []
-        for y in range(sz - 1, -1, -1):
-            rows.append(b''.join(struct.pack('BBBB', px[x, y][2], px[x, y][1], px[x, y][0], px[x, y][3]) for x in range(sz)))
-        mask = b'\x00' * (((sz + 31) // 32) * 4 * sz)
-        hdr = struct.pack('<IiiHHIIiiII', 40, sz, sz * 2, 1, 32, 0, len(b''.join(rows)) + len(mask), 0, 0, 0, 0)
-        blobs.append((sz, hdr + b''.join(rows) + mask))
+        im = clean_rgba((small if sz <= 48 else full).resize((sz, sz), Image.LANCZOS))
+        buf = io.BytesIO(); im.save(buf, 'PNG', optimize=True); blobs.append((sz, buf.getvalue()))
     head = struct.pack('<HHH', 0, 1, len(blobs)); off = 6 + 16 * len(blobs); table = b''
     for sz, b in blobs:
         table += struct.pack('<BBBBHHII', sz % 256, sz % 256, 0, 0, 1, 32, len(b), off); off += len(b)
     with open(path, 'wb') as f:
         f.write(head + table + b''.join(b for _, b in blobs))
 
-# Microsoft Store listing art: 300x300 app tile icon (1:1) and 1080x1080 box art.
-save_png(app, 'StoreLogo-300.png', 300, STORE)
-box = vgrad_box = Image.new('RGBA', (1080, 1080))
-top, bottom = (0, 120, 212), (0, 53, 110)
-px = box.load()
-for y in range(1080):
-    t = y / 1079
-    c = tuple(int(top[i] + (bottom[i] - top[i]) * t) for i in range(3)) + (255,)
-    for x in range(1080): px[x, y] = c
-box.alpha_composite(app.resize((680, 680), Image.LANCZOS), (200, 200))
-box.convert('RGB').save(os.path.join(STORE, 'BoxArt-1080.png'))
-
 write_ico(os.path.join(OUT, 'icon.ico'), app, app_s)
 write_ico(os.path.join(OUT, 'installer.ico'), installer, installer_s)
 write_ico(os.path.join(OUT, 'uninstaller.ico'), uninstaller, uninstaller_s)
 app.save(os.path.join(OUT, 'icon.icns'))
+
+
+# ---- Microsoft Store listing art (Partner Center > Store logos) -------------------------------------------------
+# 1:1 app tile icons (300 / 150 / 71, transparent background), 1:1 box art (1080 / 2160), 9:16 poster art (720x1080 / 1440x2160).
+for size, src, name in [(300, app, 'AppTile-300.png'), (150, app, 'AppTile-150.png'), (71, app_s, 'AppTile-71.png')]:
+    clean_rgba(tight(src).resize((size, size), Image.LANCZOS)).save(os.path.join(STORE, name))
+
+def backdrop(w, h):
+    """Fluent blue backdrop: diagonal gradient with a soft light bloom, no transparency."""
+    y, x = np.mgrid[0:h, 0:w].astype('float32')
+    t = np.clip((x / w * 0.35 + y / h * 0.65), 0, 1)[..., None]
+    top, bot = np.array([0, 128, 224], 'float32'), np.array([0, 44, 104], 'float32')
+    px = top + (bot - top) * t
+    glow = np.exp(-(((x - w * 0.2) / (w * 0.7)) ** 2 + ((y - h * 0.12) / (h * 0.5)) ** 2))[..., None]
+    px = px + (np.array([120, 200, 255], 'float32') - px) * glow * 0.35
+    return Image.fromarray(np.clip(px, 0, 255).astype('uint8'), 'RGB').convert('RGBA')
+
+def find_font(size, weight='SemiBold'):
+    for path in (f'/usr/share/fonts/opentype/inter/Inter-{weight}.otf', 'C:/Windows/Fonts/segoeuib.ttf', 'C:/Windows/Fonts/segoeui.ttf',
+                 '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'):
+        if os.path.exists(path):
+            return ImageFont.truetype(path, size)
+    return None
+
+def center_text(img, text, cy, size, fill, weight='SemiBold'):
+    f = find_font(size, weight)
+    if f is None:
+        return
+    d = ImageDraw.Draw(img)
+    w = d.textlength(text, font=f)
+    d.text(((img.width - w) / 2, cy - size / 2), text, font=f, fill=fill)
+
+def box_art(n):
+    img = backdrop(n, n)
+    ic = int(n * 0.62)
+    img.alpha_composite(tight(app, 0.02).resize((ic, ic), Image.LANCZOS), ((n - ic) // 2, (n - ic) // 2))
+    img.convert('RGB').save(os.path.join(STORE, f'BoxArt-{n}.png'))
+
+def poster(w):
+    h = w * 3 // 2
+    img = backdrop(w, h)
+    ic = int(w * 0.64)
+    img.alpha_composite(tight(app, 0.02).resize((ic, ic), Image.LANCZOS), ((w - ic) // 2, int(h * 0.2)))
+    center_text(img, 'Fluent JSON', int(h * 0.67), int(w * 0.105), (255, 255, 255, 255))
+    center_text(img, 'A fast JSON editor for Windows', int(h * 0.725), int(w * 0.044), (255, 255, 255, 215), 'Regular')
+    img.convert('RGB').save(os.path.join(STORE, f'Poster-{w}x{h}.png'))
+
+for n in (1080, 2160): box_art(n)
+for w in (720, 1440): poster(w)
+
+
+# ---- MSIX assets (msix/assets) ---------------------------------------------------------------------------------
+# Scale variants sit on the accent-coloured tile plate; the targetsize / altform-unplated variants are what the taskbar,
+# Start list and Explorer use, so they are full bleed on a transparent background. FileIcon.* is the file-type icon.
+MSIX = os.path.join(ROOT, 'msix', 'assets')
+os.makedirs(MSIX, exist_ok=True)
+for old in os.listdir(MSIX):
+    os.remove(os.path.join(MSIX, old))
+
+def fit(size, pad, src):
+    inner = max(1, int(round(size * (1 - 2 * pad))))
+    art = tight(src, 0.0).resize((inner, inner), Image.LANCZOS)
+    c = Image.new('RGBA', (size, size), (0, 0, 0, 0))
+    c.alpha_composite(art, ((size - inner) // 2, (size - inner) // 2))
+    return c
+
+def put(name, img):
+    clean_rgba(img).save(os.path.join(MSIX, name))
+
+def pick(px):
+    return app if px >= 48 else app_s
+
+for sc, px in {100: 44, 125: 55, 150: 66, 200: 88, 400: 176}.items():
+    put(f'Square44x44Logo.scale-{sc}.png', fit(px, .08, pick(px)))
+for t in (16, 24, 32, 48, 256):
+    for alt in ('', '_altform-unplated', '_altform-lightunplated'):
+        put(f'Square44x44Logo.targetsize-{t}{alt}.png', fit(t, 0 if t < 48 else .02, pick(t)))
+for sc, px in {100: 150, 125: 188, 150: 225, 200: 300, 400: 600}.items():
+    put(f'Square150x150Logo.scale-{sc}.png', fit(px, .18, app))
+for sc, px in {100: 50, 125: 63, 150: 75, 200: 100, 400: 200}.items():
+    put(f'StoreLogo.scale-{sc}.png', fit(px, .06, pick(px)))
+for t in (16, 24, 32, 48, 256):
+    put(f'FileIcon.targetsize-{t}.png', fit(t, 0 if t < 48 else .02, pick(t)))
+# plain names, used when resources.pri cannot be built
+put('Square44x44Logo.png', fit(44, .08, app_s)); put('Square150x150Logo.png', fit(150, .18, app))
+put('StoreLogo.png', fit(50, .06, app_s)); put('FileIcon.png', fit(256, .02, app))
 
 # ---- NSIS banners (24-bit BMP, exact sizes required by the installer) ----
 def font(size):

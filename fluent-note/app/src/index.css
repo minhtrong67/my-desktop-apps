@@ -1,17 +1,4 @@
 @import "tailwindcss";
-@import "@fontsource-variable/roboto/wght.css";
-@import "@fontsource-variable/google-sans-flex/wght.css";
-@import "@fontsource-variable/roboto-flex/wght.css";
-@import "@fontsource-variable/open-sans/wght.css";
-@import "@fontsource-variable/noto-sans/wght.css";
-@import "@fontsource-variable/source-sans-3/wght.css";
-@import "@fontsource/be-vietnam-pro/400.css";
-@import "@fontsource/be-vietnam-pro/500.css";
-@import "@fontsource/be-vietnam-pro/600.css";
-@import "@fontsource/be-vietnam-pro/700.css";
-@import "@fontsource-variable/inter/wght.css";
-@import "@fontsource-variable/lora/wght.css";
-@import "@fontsource-variable/jetbrains-mono/wght.css";
 
 @custom-variant dark (&:where([data-scheme="dark"], [data-scheme="dark"] *));
 
@@ -208,24 +195,8 @@ input:focus-visible, textarea:focus-visible { outline: none; }
   box-shadow: inset 0 1px 0 var(--fl-edge-hi, transparent), inset 0 -1px 0 var(--fl-edge-lo, transparent), var(--fl-layer-shadow, none);
 }
 :root[data-mica] [role="dialog"] { box-shadow: inset 0 1px 0 var(--fl-edge-hi, transparent), var(--fl-shadow-28); }
-:root[data-effect="frosted"] [role="dialog"], :root[data-effect="liquid"] [role="dialog"] {
-  -webkit-backdrop-filter: blur(var(--fl-blur)) saturate(var(--fl-sat)); backdrop-filter: blur(var(--fl-blur)) saturate(var(--fl-sat));
-}
-:root[data-effect="frosted"] .fl-flyout, :root[data-effect="liquid"] .fl-flyout {
-  -webkit-backdrop-filter: blur(var(--fl-blur)) saturate(var(--fl-sat)); backdrop-filter: blur(var(--fl-blur)) saturate(var(--fl-sat));
-  box-shadow: inset 0 1px 0 var(--fl-edge-hi), var(--fl-shadow-16);
-}
 /* line numbers sit on the translucent layer: no second background, or they would look lighter */
-:root[data-effect="acrylic"] .gutter, :root[data-effect="frosted"] .gutter, :root[data-effect="liquid"] .gutter { background: transparent; }
-/* Liquid Glass: deeper corners all around */
-:root[data-effect="liquid"] .fl-main-v { border-radius: 20px; }
-:root[data-effect="liquid"] .fl-main-h { border-bottom-left-radius: 20px; border-bottom-right-radius: 20px; }
-:root[data-effect="liquid"] [role="dialog"] { border-radius: 20px; }
-:root[data-effect="liquid"] .fl-flyout { border-radius: 14px; }
-:root[data-effect="liquid"] .btn, :root[data-effect="liquid"] .fl-ctl, :root[data-effect="liquid"] .fl-field { border-radius: 8px; }
-:root[data-effect="liquid"] .fl-card { border-radius: 10px; }
-/* Frosted Glass: slightly softer corners */
-:root[data-effect="frosted"] [role="dialog"] { border-radius: 12px; }
+:root[data-effect="acrylic"] .gutter, :root[data-effect="smoke"] .gutter { background: transparent; }
 
 /* ---------- Editor ---------- */
 .editor-text {

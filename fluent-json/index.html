@@ -13,7 +13,8 @@
         var dark = s.theme === 'dark' || ((!s.theme || s.theme === 'system') && matchMedia('(prefers-color-scheme: dark)').matches);
         document.documentElement.dataset.theme = dark ? 'dark' : 'light';
         document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
-        document.documentElement.style.background = dark ? '#202020' : '#f3f3f3';
+        // In the desktop app the window must stay transparent (Mica / Acrylic / Smoke show through); the splash covers start-up.
+        if (!window.__TAURI_INTERNALS__) document.documentElement.style.background = dark ? '#202020' : '#f3f3f3';
       } catch (e) {}
     </script>
     <script type="module" src="/src/main.ts"></script>

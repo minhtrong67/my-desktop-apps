@@ -20,7 +20,8 @@ function accentText(seed: RGB, dark: boolean): RGB {
 }
 
 const mq = window.matchMedia('(prefers-color-scheme: dark)');
-export const isDark = () => settings.theme === 'dark' || (settings.theme === 'system' && mq.matches);
+/** Smoke is a black veil in every mode, so it always uses the dark palette. */
+export const isDark = () => settings.material === 'smoke' || settings.theme === 'dark' || (settings.theme === 'system' && mq.matches);
 
 let sysAccent: string | null = null;
 let appliedMaterial = '';
@@ -49,12 +50,15 @@ function paint() {
   root.dataset.motion = settings.motion ? 'on' : 'off';
   root.dataset.material = settings.material;
   root.dataset.native = native ? '1' : '0';
+  // An inline background on <html> would hide the window material, so it is only kept when there is none.
+  if (native) root.style.removeProperty('background');
+  else root.style.background = dark ? '#202020' : '#f3f3f3';
 }
 
 /** Apply the window backdrop material (Tauri desktop only). Safe to call often: it only talks to the shell when something changed. */
 export async function syncMaterial(force = false): Promise<boolean> {
   if (!isTauri) return false;
-  const theme = settings.theme === 'system' ? null : settings.theme;
+  const theme = settings.material === 'smoke' ? 'dark' : settings.theme === 'system' ? null : settings.theme;
   const key = `${settings.material}|${theme ?? 'system'}|${isDark()}`;
   if (!force && key === appliedMaterial) return native;
   appliedMaterial = key;

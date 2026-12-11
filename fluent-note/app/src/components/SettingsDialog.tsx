@@ -1,18 +1,16 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  Settings, Palette, PenLine, AppWindow, Sun, Moon, Monitor, Languages, Type, PanelTop, PanelLeft, WrapText,
+  Settings, Palette, PenLine, AppWindow, Sun, Moon, Monitor, Languages, PanelTop, PanelLeft, WrapText,
   PanelBottom, SpellCheck, History, Save, Check, RotateCcw, Pipette, Move, LineNumbers, Blur, Maximize2, Brush, LayoutPanelTop, CaseSensitive,
   TriangleAlert, FolderOpen, FolderCog, Search, Download, Upload, Person, Sparkles, Github, Info, type IconType,
 } from "./ui/icons";
 import { Dialog } from "./ui/Dialog";
 import { Button } from "./ui/Button";
-import { Select } from "./ui/Popover";
 import { Segmented, Switch, ScrollArea } from "./ui/Controls";
 import { useSettings, sanitize, type Settings as S } from "../store/settings";
 import { useUi, confirmDialog, toast, type SettingsTab } from "../store/ui";
 import { isTauri, openUrl, pickFiles, pickFolder, pickSavePath, readTextFile, writeTextFile } from "../lib/tauri";
 import { PRESETS, isHex } from "../lib/theme";
-import { FONTS } from "../lib/fonts";
 import { useT } from "../lib/i18n";
 import { cn } from "../lib/utils";
 import { Logo } from "./AppBar";
@@ -91,7 +89,7 @@ export function SettingsDialog() {
   });
   const show = (id: SettingsTab) => (q ? true : tab === id);
   const sysAccent = useUi((u) => u.systemAccent);
-  const useSystem = st.systemAccent && !!sysAccent;
+  const useSystem = st.systemAccent;
   const isPreset = useSystem || PRESETS.some((p) => p.hex.toLowerCase() === st.seed.toLowerCase());
 
   const reset = async () => {
@@ -119,8 +117,8 @@ export function SettingsDialog() {
       const data = Object.fromEntries(Object.entries(rest).filter(([, v]) => typeof v !== "function"));
       await writeTextFile(path, JSON.stringify(data, null, 2), "lf", "utf-8");
       toast.success(t("msg.exported"));
-    } catch (e) {
-      toast.error(String(e));
+    } catch {
+      toast.error(t("err.save"));
     }
   };
 
@@ -129,7 +127,7 @@ export function SettingsDialog() {
       const [path] = await pickFiles([{ name: "JSON", extensions: ["json"] }]);
       if (!path) return;
       const raw = JSON.parse((await readTextFile(path)).content) as Record<string, unknown>;
-      if (!raw || typeof raw !== "object" || !("theme" in raw || "seed" in raw || "font" in raw)) throw new Error("bad");
+      if (!raw || typeof raw !== "object" || !("theme" in raw || "seed" in raw)) throw new Error("bad");
       st.set({ ...sanitize(raw), winState: useSettings.getState().winState });
       toast.success(t("msg.imported"));
     } catch {
@@ -143,8 +141,8 @@ export function SettingsDialog() {
       if (dir) {
         set({ saveDir: dir });
       }
-    } catch (e) {
-      toast.error(String(e));
+    } catch {
+      toast.error(t("err.folder"));
     }
   };
 
@@ -216,9 +214,9 @@ export function SettingsDialog() {
               </Row>
 
               <Row icon={Brush} title={t("settings.color")} desc={t("settings.d.color")} stack>
-                {sysAccent && (
+                {(
                   <div className="flex items-center gap-3 rounded border border-stroke bg-recess px-3 py-2">
-                    <span className="h-5 w-5 flex-none rounded-full border border-stroke" style={{ background: sysAccent }} aria-hidden />
+                    <span className="h-5 w-5 flex-none rounded-full border border-stroke" style={{ background: sysAccent ?? st.seed }} aria-hidden />
                     <div className="min-w-0 flex-1">
                       <div className="text-sm leading-5">{t("settings.autoColor")}</div>
                       <div className="text-xs leading-4 text-fg2">{t("settings.d.autoColor")}</div>
@@ -286,15 +284,6 @@ export function SettingsDialog() {
                 />
               </Row>
 
-              <Row icon={Type} title={t("settings.font")} desc={t("settings.d.font")} stack>
-                <Select
-                  ariaLabel={t("settings.font")}
-                  value={st.font}
-                  onChange={(v) => set({ font: v })}
-                  options={FONTS.map((f) => ({ value: f.id, label: f.id === "system" ? t("font.system") : f.name, hint: t(f.kind), fontFamily: f.stack }))}
-                />
-              </Row>
-
               <Row icon={CaseSensitive} title={t("settings.textSize")} desc={t("settings.d.size")} stack>
                 <Segmented
                   ariaLabel={t("settings.textSize")}
@@ -306,6 +295,9 @@ export function SettingsDialog() {
                     { value: "large", label: t("size.large"), preview: <span className="text-xl font-semibold">A</span> },
                   ]}
                 />
+              </Row>
+              <Row icon={Blur} title={t("settings.effect")} desc={t("settings.d.effect")} stack>
+                <EffectPicker value={st.windowEffect} onChange={(v) => set({ windowEffect: v })} />
               </Row>
             </>
           )}
@@ -374,25 +366,6 @@ export function SettingsDialog() {
                 <ChoiceCard on={st.windowMode === "maximized"} icon={Maximize2} title={t("settings.winMax")} desc={t("settings.d.winMax")} onClick={() => set({ windowMode: "maximized" })} />
               </div>
               </Section>
-              {isTauri && (
-                <Row icon={PanelTop} title={t("settings.titleBar")} desc={t("settings.d.titleBar")} stack>
-                  <Segmented
-                    ariaLabel={t("settings.titleBar")}
-                    value={st.titleBar}
-                    onChange={(v) => set({ titleBar: v })}
-                    options={[
-                      { value: "integrated", label: t("titleBar.integrated") },
-                      { value: "native", label: t("titleBar.native") },
-                    ]}
-                  />
-                </Row>
-              )}
-              {isTauri && (
-                <Row icon={Blur} title={t("settings.effect")} desc={t("settings.d.effect")} stack>
-                  <EffectPicker value={st.windowEffect} onChange={(v) => set({ windowEffect: v })} />
-                  <p className="text-xs text-fg2">{t("effect.d." + st.windowEffect)}</p>
-                </Row>
-              )}
             </>
           )}
 

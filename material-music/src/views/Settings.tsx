@@ -174,7 +174,7 @@ function JumpBar({ scroller }: { scroller: React.RefObject<HTMLDivElement> }) {
     document.getElementById(`set-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
   return (
-    <nav aria-label={tr('navSettings')} className="sticky top-0 z-20 -mx-6 px-6 py-3 bg-surface-container-low/90 backdrop-blur-md">
+    <nav aria-label={tr('navSettings')} className="glass-bar sticky top-0 z-20 -mx-6 px-6 py-3 bg-surface-container-low/90 backdrop-blur-md rounded-b-3xl">
       <div className="flex gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none]">
         {JUMPS.map((j) => <Chip key={j.id} icon={j.icon} selected={active === j.id} onClick={() => go(j.id)}>{j.label()}</Chip>)}
       </div>
@@ -260,6 +260,9 @@ export function SettingsView() {
             </div>
           </BlockRow>
 
+          <Row title={tr('textSize')} desc={tr('textSizeDesc')}>
+            <Segmented value={s.textSize} onChange={(v) => update({ textSize: v })} options={[{ value: 'small', label: tr('textSmall') }, { value: 'medium', label: tr('textMedium') }, { value: 'large', label: tr('textLarge') }]} />
+          </Row>
           <ToggleRow title={tr('frostedGlass')} desc={tr('frostedGlassDesc')} checked={s.frostedGlass} onChange={(v) => update({ frostedGlass: v })} />
           <ToggleRow title={tr('systemFont')} desc={tr('systemFontDesc')} checked={s.systemFont} onChange={(v) => update({ systemFont: v })} />
           <ToggleRow title={tr('dynamicColor')} desc={tr('dynamicColorDesc')} checked={s.dynamicColor} onChange={(v) => update({ dynamicColor: v })} />

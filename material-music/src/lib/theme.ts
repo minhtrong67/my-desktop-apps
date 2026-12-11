@@ -141,3 +141,6 @@ export function useSystemAccent(): string | null {
   }, []);
   return v;
 }
+
+/** Text size setting -> multiplier for every type-scale size (see tailwind.config.js) */
+export const TEXT_SCALE = { small: 0.92, medium: 1, large: 1.12 } as const;

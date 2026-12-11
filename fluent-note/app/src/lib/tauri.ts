@@ -36,12 +36,15 @@ export async function fileMtime(path: string): Promise<number | null> {
 
 export const openUrl = (url: string) => (isTauri ? invoke("open_url", { url }) : Promise.resolve(void window.open(url, "_blank")));
 export const startupFiles = () => invoke<string[]>("startup_files");
-/** Applies a Windows 11 backdrop ("mica" | "acrylic" | "micaAlt"); true when the system supports it. */
+/** Applies a window backdrop ("mica" | "micaAlt" | "acrylic" | "smoke"); true when the system supports it. */
 export const setWindowEffect = (effect: string, dark: boolean) =>
   isTauri ? invoke<boolean>("set_window_effect", { effect, dark }).catch(() => false) : Promise.resolve(false);
 export const sessionLoad = () => (isTauri ? invoke<string | null>("session_load").catch(() => null) : Promise.resolve(null));
 export const sessionSave = (data: string) => invoke<void>("session_save", { data });
 export const sessionClear = () => (isTauri ? invoke("session_clear").catch(() => {}) : Promise.resolve());
+/** Window size and place, kept in a file next to the session so a quick close never loses them. */
+export const windowStateLoad = () => (isTauri ? invoke<string | null>("window_state_load").catch(() => null) : Promise.resolve(null));
+export const windowStateSave = (data: string) => (isTauri ? invoke<void>("window_state_save", { data }).catch(() => {}) : Promise.resolve());
 export const revealInExplorer = (path: string) => invoke<void>("reveal_in_explorer", { path });
 /** The Windows accent colour (#RRGGBB), or null when it cannot be read. */
 export const systemAccent = () => (isTauri ? invoke<string | null>("system_accent").catch(() => null) : Promise.resolve(null));

@@ -1,20 +1,18 @@
 import { useSettings, TEXT_SIZE_PX, type Settings } from "../store/settings";
 import { applyScheme, resolveDark, setMica } from "./theme";
-import { fontById } from "./fonts";
 import { isTauri, setWindowEffect, systemAccent, win } from "./tauri";
 import { useUi } from "../store/ui";
 import { resolveLang } from "./i18n";
 
 let lastScheme = "";
-let lastTitleBar = "";
 let lastEffect = "";
 let effectReady = false;
 
-/** Applies the chosen backdrop material (Mica / Acrylic / Mica Alt) to the window and tells the page whether it worked. */
+/** Applies the chosen backdrop (Mica, Mica Alt, Acrylic or Smoke) to the window and tells the page whether it worked. */
 export async function syncWindowEffect() {
   if (!isTauri) return;
   const s = useSettings.getState();
-  const dark = resolveDark(s.theme);
+  const dark = resolveDark(s.theme, s.windowEffect);
   const key = `${s.windowEffect}|${dark}`;
   if (key === lastEffect) return;
   lastEffect = key;
@@ -31,7 +29,7 @@ let fadeTimer = 0;
 /** Writes the colour scheme, font, text size and zoom to CSS variables. Runs synchronously on every change. */
 export function applyAppearance(s: Settings) {
   const root = document.documentElement;
-  const dark = resolveDark(s.theme);
+  const dark = resolveDark(s.theme, s.windowEffect);
   const seed = s.systemAccent && useUi.getState().systemAccent ? (useUi.getState().systemAccent as string) : s.seed;
   const key = `${seed}|${dark}`;
   if (key !== lastScheme) {
@@ -47,15 +45,10 @@ export function applyAppearance(s: Settings) {
     void win()?.setTheme(dark ? "dark" : "light").catch(() => {});
   }
   const base = TEXT_SIZE_PX[s.textSize];
-  root.style.setProperty("--app-font", fontById(s.font).stack);
   root.style.setProperty("--root-size", base + "px");
   root.style.setProperty("--editor-size", ((base * s.zoom) / 100).toFixed(2) + "px");
   const lang = resolveLang(s.lang);
   if (root.lang !== lang) root.lang = lang;
-  if (s.titleBar !== lastTitleBar) {
-    lastTitleBar = s.titleBar;
-    void win()?.setDecorations(s.titleBar === "native").catch(() => {});
-  }
   if (effectReady) void syncWindowEffect();
 }
 

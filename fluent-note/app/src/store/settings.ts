@@ -1,6 +1,5 @@
 import { create } from "zustand";
 import { DEFAULT_SEED, LEGACY_SEEDS, isHex } from "../lib/theme";
-import { FONTS, type FontId } from "../lib/fonts";
 import { readJson, writeJson, clamp } from "../lib/utils";
 
 export type ThemeMode = "light" | "dark" | "system";
@@ -13,9 +12,8 @@ export type TabLayout = "horizontal" | "vertical";
 export const SIDEBAR_MIN = 160;
 export const SIDEBAR_MAX = 420;
 export const SIDEBAR_DEFAULT = 224;
-export type WindowEffect = "mica" | "micaAlt" | "acrylic" | "frosted" | "liquid";
-/** "integrated": menus and window buttons live in our own title bar; "native": the standard Windows title bar */
-export type TitleBar = "integrated" | "native";
+export const WINDOW_EFFECTS = ["mica", "micaAlt", "acrylic", "smoke"] as const;
+export type WindowEffect = (typeof WINDOW_EFFECTS)[number];
 
 export interface WinState {
   /** inner size in physical pixels, and the display scale it was measured at (so it can be re-scaled on another screen) */
@@ -34,12 +32,10 @@ export interface Settings {
   theme: ThemeMode;
   seed: string;
   lang: Lang;
-  font: FontId;
   textSize: TextSize;
   wrap: boolean;
   lineNumbers: boolean;
   windowEffect: WindowEffect;
-  titleBar: TitleBar;
   /** width of the side tab list, in px */
   sidebarWidth: number;
   /** follow the Windows accent colour (the chosen colour is used when Windows does not report one) */
@@ -56,7 +52,7 @@ export interface Settings {
   saveDir: string | null;
 }
 
-export const SETTINGS_VERSION = 4;
+export const SETTINGS_VERSION = 5;
 export const SETTINGS_KEY = "fluent-note.settings";
 
 // 16 px is the Fluent body size (14 px text = 0.875rem), so Tailwind's rem scale lands exactly on Fluent's type ramp.
@@ -68,12 +64,10 @@ export const defaults = (): Settings => ({
   theme: "system",
   seed: DEFAULT_SEED,
   lang: "system",
-  font: "system",
   textSize: "medium",
   wrap: true,
   lineNumbers: false,
   windowEffect: "mica",
-  titleBar: "integrated",
   sidebarWidth: SIDEBAR_DEFAULT,
   systemAccent: true,
   statusBar: true,
@@ -103,13 +97,11 @@ export function sanitize(s: Record<string, unknown>): Settings {
     theme: pick(s.theme, ["light", "dark", "system"] as const, d.theme),
     seed,
     lang: pick(s.lang, ["system", "en", "vi"] as const, d.lang),
-    font: pick(s.font, FONTS.map((f) => f.id), d.font),
     textSize: pick(s.textSize, ["small", "medium", "large"] as const, d.textSize),
     wrap: bool(s.wrap, d.wrap),
     lineNumbers: bool(s.lineNumbers, d.lineNumbers),
-    windowEffect: pick(s.windowEffect, ["mica", "micaAlt", "acrylic", "frosted", "liquid"] as const, d.windowEffect),
+    windowEffect: pick(s.windowEffect, WINDOW_EFFECTS, d.windowEffect),
     sidebarWidth: typeof s.sidebarWidth === "number" && isFinite(s.sidebarWidth) ? Math.round(Math.min(SIDEBAR_MAX, Math.max(SIDEBAR_MIN, s.sidebarWidth))) : d.sidebarWidth,
-    titleBar: pick(s.titleBar, ["integrated", "native"] as const, d.titleBar),
     systemAccent: bool(s.systemAccent, d.systemAccent),
     statusBar: bool(s.statusBar, d.statusBar),
     spellcheck: bool(s.spellcheck, d.spellcheck),
@@ -146,14 +138,21 @@ export const useSettings = create<Store>((set, get) => ({
 }));
 
 let timer = 0;
-useSettings.subscribe((state) => {
+function write() {
+  const { set: _s, reset: _r, ...data } = useSettings.getState();
+  void _s;
+  void _r;
+  writeJson(SETTINGS_KEY, data);
+}
+useSettings.subscribe(() => {
   clearTimeout(timer);
-  timer = window.setTimeout(() => {
-    const { set: _s, reset: _r, ...data } = state;
-    void _s;
-    void _r;
-    writeJson(SETTINGS_KEY, data);
-  }, 120);
+  timer = window.setTimeout(write, 120);
 });
+
+/** Writes the settings right now (used before the window closes, so the last change is never lost). */
+export function flushSettings() {
+  clearTimeout(timer);
+  write();
+}
 
 export const getSettings = () => useSettings.getState();

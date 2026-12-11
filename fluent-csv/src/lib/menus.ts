@@ -15,7 +15,7 @@ const SEP: MenuItem = { sep: true };
 const layout = (ids: (string | { header: string })[]): MenuItem[] => ids.map(x => (typeof x === 'object' ? { header: t(x.header) } : x === '-' ? SEP : ci(x)));
 
 const LAYOUT: Record<string, (string | { header: string })[]> = {
-  export: ['file.saveAs', '-', 'export.csv', 'export.tsv', 'export.json', 'export.xlsx', 'export.md', 'export.html', '-', 'file.reveal'],
+  export: ['file.saveAs', '-', 'export.csv', 'export.tsv', 'export.json', 'export.xlsx', 'export.jsonl', 'export.xml', 'export.sql', 'export.md', 'export.html', '-', 'file.reveal'],
   rows: ['rows.insertAbove', 'rows.insertBelow', 'rows.duplicate', '-', 'rows.moveUp', 'rows.moveDown', '-', 'edit.fillDown', 'edit.fillRight', '-', 'rows.delete'],
   cols: ['cols.insertLeft', 'cols.insertRight', 'cols.duplicate', 'cols.rename', '-', 'cols.moveLeft', 'cols.moveRight', '-', 'cols.hide', 'cols.showAll', 'cols.autoFit', 'view.freeze', '-', 'cols.delete'],
   sort: ['data.sortAsc', 'data.sortDesc', 'data.sortClear', '-', { header: 'sort.apply' }, 'data.sortApplyAsc', 'data.sortApplyDesc'],
@@ -41,7 +41,7 @@ export function openContext(e: { clientX: number; clientY: number }, kind: 'cell
 export function openColMenu(anchor: HTMLElement) { showMenu(anchor, layout(ctxCol), { align: 'left' }); }
 
 export function delimMenu(anchor: HTMLElement, current: string, onPick: (v: string) => void) {
-  const items: [string, string][] = [[',', t('delim.comma')], [';', t('delim.semicolon')], ['\t', t('delim.tab')], ['|', t('delim.pipe')]];
+  const items: [string, string][] = [[',', t('delim.comma')], [';', t('delim.semicolon')], ['\t', t('delim.tab')], ['|', t('delim.pipe')], ['', t('delim.plain')]];
   showMenu(anchor, [{ header: t('status.delim') }, ...items.map(([v, l]) => ({ label: l, checked: current === v || undefined, run: () => onPick(v) }))]);
 }
 export function eolMenu(anchor: HTMLElement, current: string, onPick: (v: string) => void) {

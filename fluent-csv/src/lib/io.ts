@@ -1,15 +1,16 @@
 // File input / output: open, save, export, recent files. Works inside Tauri and (for development) in a plain browser.
 import { app, cur, newDoc, markClean, autoWidths, rebuildView, visCols, saveSettings, emit, type Doc } from './store';
-import { detectDelimiter, detectEol, parseCSV, stringifyCSV, normalize } from './csv';
+import { detectDelimiter, detectStrictDelimiter, detectEol, parseCSV, parseLines, stringifyCSV, normalize, PLAIN } from './csv';
 import { newTable } from './ops';
 import { toast } from './overlay';
 import { t } from './i18n';
 import { baseName, stripExt, extOf } from './util';
 import { inTauri, inv, pickOpen, pickSave } from './tauri';
 import { confirmDialog, pickDialog } from '../components/Dialogs';
+import { CONVERT_EXT, tablesFromText, toJsonLines, toXml, toSql } from './convert';
 
 export { inTauri };
-const TEXT_EXT = ['csv', 'tsv', 'txt', 'tab'], SHEET_EXT = ['xlsx', 'xlsm', 'xls', 'ods'];
+const TEXT_EXT = ['csv', 'tsv', 'txt', 'tab', 'psv', 'dsv', 'dat', 'log'], SHEET_EXT = ['xlsx', 'xlsm', 'xls', 'ods', 'xlsb', 'xltx', 'xltm', 'xlt'];
 export const ENCODINGS: [string, string][] = [
   ['UTF-8', 'UTF-8'], ['UTF-16LE', 'UTF-16 LE'], ['UTF-16BE', 'UTF-16 BE'], ['windows-1252', 'Western (Windows-1252)'],
   ['windows-1258', 'Vietnamese (Windows-1258)'], ['windows-1250', 'Central European (Windows-1250)'],
@@ -23,6 +24,11 @@ interface Opened { path: string; name: string; size: number; kind: 'text' | 'she
 
 /** Fills doc.head / doc.rows from delimited text using doc.delim and doc.hasHeader. */
 export function parseInto(d: Doc, text: string) {
+  if (d.delim === PLAIN) {
+    d.hasHeader = false;
+    d.head = [t('colLine')]; d.rows = parseLines(text); d.widths = autoWidths(d.head, d.rows);
+    return;
+  }
   const R = parseCSV(text, d.delim);
   const w = normalize(R);
   if (!R.length) { const n = newTable(0, 4); d.head = n.head; d.rows = []; d.widths = n.widths; return; }
@@ -39,7 +45,7 @@ export function parseInto(d: Doc, text: string) {
 export function docFromText(text: string, { name, path = null, size = 0, enc = 'UTF-8', bom = false }: { name: string; path?: string | null; size?: number; enc?: string; bom?: boolean }): Doc {
   text = text.replace(/^﻿/, '');
   const d = newDoc({ name, path, size, enc, bom });
-  d.delim = /\.tsv$|\.tab$/i.test(name) ? '\t' : detectDelimiter(text);
+  d.delim = /\.(tsv|tab)$/i.test(name) ? '\t' : /\.psv$/i.test(name) ? '|' : /\.log$/i.test(name) ? detectStrictDelimiter(text) ?? PLAIN : detectDelimiter(text);
   d.eol = detectEol(text);
   d.raw = text.length <= KEEP_RAW_LIMIT ? text : null;
   parseInto(d, text);
@@ -82,6 +88,26 @@ function loadSheetLib(): Promise<XlsxLib> {
   return sheetLib;
 }
 
+/** A document from already-parsed rows (used for Excel, JSON, Markdown, HTML and XML imports). */
+function docFromTable(head: string[], rows: string[][], name: string, size: number, sourceName: string): Doc {
+  const text = head.length || rows.length ? stringifyCSV(head, rows) : '';
+  const d = docFromText(text, { name: stripExt(name) + '.csv', size, bom: true });
+  d.imported = true; d.dirty = true; d.cleanId = -1;
+  d.sourceName = sourceName;
+  return d;
+}
+
+/** Opens JSON, JSON Lines, Markdown, HTML or XML as a table. HTML pages with several tables ask which one. */
+async function docFromConverted(text: string, name: string, size: number): Promise<Doc | null> {
+  const tables = tablesFromText(extOf(name), text);
+  let idx = 0;
+  if (tables.length > 1) {
+    idx = await pickDialog({ title: t('chooseTable'), items: tables.map((x, i) => t('tableN', { n: i + 1, r: x.rows.length })) });
+    if (idx < 0) return null;
+  }
+  return docFromTable(tables[idx].head, tables[idx].rows, name, size, name);
+}
+
 async function docFromSheet(bytes: Uint8Array, name: string, size: number): Promise<Doc | null> {
   const X = await loadSheetLib();
   const wb = X.read(bytes, { type: 'array' });
@@ -89,11 +115,7 @@ async function docFromSheet(bytes: Uint8Array, name: string, size: number): Prom
   if (wb.SheetNames.length > 1) { idx = await pickDialog({ title: t('chooseSheet'), items: wb.SheetNames }); if (idx < 0) return null; }
   const aoa: string[][] = X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[idx]], { header: 1, raw: false, defval: '' })
     .map((r: unknown[]) => r.map(v => (v == null ? '' : String(v))));
-  const text = stringifyCSV(aoa[0] || [], aoa.slice(1));
-  const d = docFromText(aoa.length ? text : '', { name: stripExt(name) + '.csv', size, bom: true });
-  d.imported = true; d.dirty = true; d.cleanId = -1;
-  d.sourceName = name;
-  return d;
+  return docFromTable(aoa[0] || [], aoa.slice(1), name, size, name);
 }
 
 /** Adds a document as a tab (reusing an untouched blank tab) and activates it. */
@@ -123,6 +145,9 @@ export async function openPaths(paths: string[], encoding?: string) {
           const bin = Uint8Array.from(atob(o.data), c => c.charCodeAt(0));
           const d = await docFromSheet(bin, o.name, o.size);
           if (d) { addDoc(d); pushRecent(p); }
+        } else if (CONVERT_EXT.includes(extOf(o.name))) {
+          const d = await docFromConverted(o.text, o.name, o.size);
+          if (d) { addDoc(d); pushRecent(p); }
         } else {
           addDoc(docFromText(o.text, { name: o.name, path: p, size: o.size, enc: o.encoding, bom: o.bom }));
           pushRecent(p);
@@ -146,7 +171,8 @@ export async function openFileObjects(files: File[]) {
           let text: string, enc = 'UTF-8';
           try { text = new TextDecoder('utf-8', { fatal: true }).decode(buf); }
           catch { text = new TextDecoder('windows-1252').decode(buf); enc = 'windows-1252'; }
-          addDoc(docFromText(text, { name: f.name, size: f.size, enc, bom: false }));
+          if (CONVERT_EXT.includes(extOf(f.name))) { const d = await docFromConverted(text, f.name, f.size); if (d) addDoc(d); }
+          else addDoc(docFromText(text, { name: f.name, size: f.size, enc, bom: false }));
         }
       } catch { toast(t('openFailed', { name: f.name }), 'error'); }
     });
@@ -154,9 +180,9 @@ export async function openFileObjects(files: File[]) {
 }
 
 const FILTERS = [
-  { name: 'CSV / TSV / Excel', extensions: [...TEXT_EXT, ...SHEET_EXT] },
-  { name: 'CSV', extensions: ['csv', 'txt'] }, { name: 'TSV', extensions: ['tsv', 'tab'] },
-  { name: 'Excel', extensions: SHEET_EXT }, { name: '*', extensions: ['*'] },
+  { name: 'All supported', extensions: [...TEXT_EXT, ...SHEET_EXT, ...CONVERT_EXT] },
+  { name: 'CSV / TSV / text', extensions: TEXT_EXT }, { name: 'Excel / ODS', extensions: SHEET_EXT },
+  { name: 'JSON / Markdown / HTML / XML', extensions: CONVERT_EXT }, { name: '*', extensions: ['*'] },
 ];
 
 export async function openDialogFiles() {
@@ -193,6 +219,7 @@ export function pushRecent(path: string) {
 /* ------------------------------- saving ------------------------------- */
 
 export function serialize(d: Doc, over: object = {}) {
+  if (d.delim === PLAIN) { const eol = (over as { eol?: string }).eol ?? d.eol; return d.rows.map(r => (r.length > 1 ? r.join('\t') : r[0] ?? '')).join(eol) + (d.rows.length ? eol : ''); }
   return stringifyCSV(d.head, d.rows, { delim: d.delim, eol: d.eol, quoteAll: app.settings.quoteAll, header: d.hasHeader, ...over });
 }
 
@@ -271,6 +298,9 @@ export const EXPORTS: Record<string, { ext: string; label: string; mime: string 
   xlsx: { ext: 'xlsx', label: 'Excel (.xlsx)', mime: 'application/octet-stream' },
   md: { ext: 'md', label: 'Markdown (.md)', mime: 'text/markdown' },
   html: { ext: 'html', label: 'HTML table (.html)', mime: 'text/html' },
+  jsonl: { ext: 'jsonl', label: 'JSON Lines (.jsonl)', mime: 'application/x-ndjson' },
+  xml: { ext: 'xml', label: 'XML (.xml)', mime: 'application/xml' },
+  sql: { ext: 'sql', label: 'SQL INSERT (.sql)', mime: 'application/sql' },
 };
 
 export async function exportAs(fmt: string) {
@@ -284,6 +314,9 @@ export async function exportAs(fmt: string) {
     if (fmt === 'csv') data = (d.bom ? '﻿' : '') + stringifyCSV(head, rows, { ...opts, delim: ',', eol: d.eol });
     else if (fmt === 'tsv') data = stringifyCSV(head, rows, { delim: '\t', eol: d.eol });
     else if (fmt === 'json') data = JSON.stringify(rows.map(r => Object.fromEntries(head.map((h, i) => [h, r[i]]))), null, 2);
+    else if (fmt === 'jsonl') data = toJsonLines(head, rows);
+    else if (fmt === 'xml') data = toXml(head, rows);
+    else if (fmt === 'sql') data = toSql(stripExt(d.name), head, rows);
     else if (fmt === 'md') {
       data = ['| ' + head.map(mdCell).join(' | ') + ' |', '| ' + head.map(() => '---').join(' | ') + ' |', ...rows.map(r => '| ' + r.map(mdCell).join(' | ') + ' |')].join('\n') + '\n';
     } else if (fmt === 'html') {

@@ -7,7 +7,7 @@ This folder holds everything the Store needs for the logo and tiles. The images 
 | --- | --- |
 | `Assets/` | Tile, taskbar, splash, badge and store logos in every scale (100–400 %) and `targetsize` (16–256 px, plain / unplated / light-unplated) |
 | `AppxManifest.xml` | Manifest template: replace the three `CHANGE-ME` values with your Partner Center identity |
-| `store-listing/` | Square app icons (71, 150, 300, 720, 1080 px) for the Partner Center "Store logos" step |
+| `store-listing/` | Exact files for Partner Center → Store listing → **Store logos**: poster art 720×1080 / 1440×2160, box art 1080×1080 / 2160×2160 (with background) and app tile icon 300 / 150 / 71 px (**transparent background**) |
 
 ## Build the package (Windows 10 SDK required)
 

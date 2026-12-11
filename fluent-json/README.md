@@ -29,8 +29,21 @@
 | 🔀 **Compare** | Structural change list and side by side diff |
 | 🛡️ **Schema** | Validate against JSON Schema draft-07, 2019-09 and 2020-12, or generate a schema |
 | 🔁 **Convert** | JSON ⇄ YAML, CSV, XML, and TypeScript types |
+| 🧾 **JSON variants** | JSON, JSONC, JSON5, JSON Lines (NDJSON), GeoJSON, `.webmanifest` and `.har` files |
 | 🎨 **Fluent look** | Mica, Mica Alt, Acrylic and Smoke window effects, system accent color, light and dark themes |
 | ⚡ **Light** | Built on Tauri and the system WebView2. No bundled browser, no network, low memory use |
+
+## 🧾 Supported formats
+
+| Format | Extensions | How the app treats it |
+|---|---|---|
+| **JSON** | `.json` | Strict parsing with exact error positions. **Repair** fixes comments, trailing commas, single quotes and unquoted keys |
+| **JSONC** | `.jsonc`, `tsconfig*.json`, `jsconfig*.json`, `.code-workspace` | Comments and trailing commas are valid. Formatting asks before removing comments |
+| **JSON5** | `.json5` | Comments, single quotes, unquoted keys, trailing commas and `+1` style numbers are valid |
+| **JSON Lines** | `.jsonl`, `.ndjson` | One value per line. Errors point to the exact line. Format and Minify keep one compact record per line. Tree, query, compare and convert see the file as an array. Pasted text that is clearly JSON Lines is detected too |
+| **GeoJSON, Web manifest, HAR** | `.geojson`, `.webmanifest`, `.har` | Regular JSON with their own extensions, so they open and associate like any JSON file |
+
+The status bar shows the format and, for JSON Lines, the number of records.
 
 ## 🪟 Window effects
 
@@ -40,8 +53,8 @@ Pick one in **Settings → Appearance → Window effect**. The default is **Mica
 |---|---|---|
 | **Mica** | Soft material tinted by your desktop wallpaper. Sampled once, so it is cheap | Main app window |
 | **Mica Alt** | A deeper, higher-contrast Mica that separates the tab strip from the content | Apps with a tabbed title bar |
-| **Acrylic** | Real-time frosted glass that blurs whatever is behind the window | Transient surfaces and a glassy look |
-| **Smoke** | Translucent black, the same in light and dark themes | A dimmed, focused look |
+| **Acrylic** | Frosted glass that blurs what is behind the window in real time | A glassy look (uses more resources) |
+| **Smoke** | A clear window under a dark translucent veil, no blur, the same in light and dark mode | A dimmed, focused look |
 
 Mica and Mica Alt need Windows 11. Acrylic and Smoke also work on Windows 10 1809+. When an effect is unavailable the app falls back to solid Fluent surfaces.
 
@@ -91,22 +104,45 @@ pnpm build          # build the installer
 |---|---|
 | `pnpm vite:dev` | Frontend only, in a browser (no native effects) |
 | `pnpm vite:build` | Type-check and build the frontend |
-| `pnpm build:store` | Build the offline installer for the Microsoft Store |
 | `python scripts/generate-icons.py` | Regenerate app, installer and Store icons (`pip install pillow`) |
 
 The installer is written to `src-tauri/target/release/bundle/nsis/` (or to the workspace `target/` folder when the project is part of a Cargo workspace).
 
-## 🏪 Publish to the Microsoft Store
+## 🏪 Publish to the Microsoft Store (MSIX)
 
-Fluent JSON is submitted as an **EXE app** in Partner Center. The checklist:
+The Store package is built from the command line with [`msix/build-msix.ps1`](msix/build-msix.ps1). No MSIX Packaging Tool is needed.
 
-1. `pnpm build:store` builds the NSIS installer with the **offline WebView2 installer** the Store requires.
-2. **Code sign** the installer with a certificate from a trusted authority.
-3. Upload the installer to a stable HTTPS address and link it in your Partner Center submission.
-4. Set the silent install parameter to `/S`.
-5. Use the listing art in [`store/`](store): `StoreLogo-300.png` (app tile icon) and `BoxArt-1080.png`.
+**Requirements:** the Windows 10/11 SDK (`makeappx`, `makepri`, `signtool`).
 
-The publisher (`minhtrong67`) differs from the product name, as the Store requires.
+**1. Build and test locally** with a test certificate (the publisher in the manifest is taken from the certificate):
+
+```powershell
+pnpm install
+pnpm build
+.\msix\new-test-cert.ps1      # once; or copy the test-cert.pfx you already use. Run elevated once to trust it
+.\msix\build-msix.ps1 -Version 2.0.0.0 -SkipBuild -Pfx .\msix\test-cert.pfx -PfxPassword test1234
+Add-AppxPackage .\msix\out\FluentJSON_2.0.0.0_x64.msix
+
+# remove it again
+Get-AppxPackage minhtrong67.FluentJSON | Remove-AppxPackage
+```
+
+**2. Build the package for the Store** (unsigned, the Store signs it):
+
+```powershell
+# once: copy Package/Identity/Publisher from Partner Center into msix\identity.json
+.\msix\build-msix.ps1 -Version 2.0.0.0 -SkipBuild
+```
+
+Upload `msix\out\FluentJSON_2.0.0.0_x64.msix` in Partner Center. The last part of the version must be `0`. Store logos for the listing page are in [`store/`](store).
+
+| Item | Where |
+|---|---|
+| Package identity and publisher | [`msix/identity.json`](msix/identity.json) |
+| Manifest (file associations, capabilities) | [`msix/AppxManifest.template.xml`](msix/AppxManifest.template.xml) |
+| App, tile and file icons (all scales, unplated) | [`msix/assets/`](msix/assets), generated by `scripts/generate-icons.py` |
+
+The app uses the WebView2 runtime that ships with Windows 11 and current Windows 10.
 
 ## 🧱 Tech stack
 
@@ -127,6 +163,7 @@ fluent-json/
 ├── index.html               # app shell
 ├── public/                  # static assets
 ├── scripts/generate-icons.py
+├── msix/                    # MSIX packaging scripts, manifest and icon assets
 ├── store/                   # Microsoft Store listing art
 ├── src/
 │   ├── main.ts              # bootstrap, tabs, toolbar, status bar, shortcuts

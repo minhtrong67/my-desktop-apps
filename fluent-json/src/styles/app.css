@@ -253,3 +253,5 @@ html[data-chrome='custom'] .tabbar { padding-right: 0; }
 .caption button:focus-visible { outline-offset: -2px; border-radius: 0; }
 .caption svg { pointer-events: none; }
 html[data-welcome='1'] .statusbar { visibility: hidden; }
+
+.st-kind { display: inline-flex; align-items: center; height: 20px; margin-left: 6px; padding: 0 8px; border-radius: 999px; font-size: .72rem; font-weight: 600; white-space: nowrap; color: var(--accent-text); background: var(--accent-sub); }

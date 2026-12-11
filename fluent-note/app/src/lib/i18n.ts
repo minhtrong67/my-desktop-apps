@@ -80,8 +80,6 @@ const en: Dict = {
   "settings.d.tabLayout": "Where tabs appear",
   "settings.tabsHorizontal": "Top",
   "settings.tabsVertical": "Side",
-  "settings.font": "Font",
-  "settings.d.font": "Interface and note text",
   "settings.textSize": "Text size",
   "settings.d.size": "Size of text and controls",
 
@@ -89,10 +87,6 @@ const en: Dict = {
   "size.medium": "Medium",
   "size.large": "Large",
 
-  "font.sans": "Sans-serif",
-  "font.serif": "Serif",
-  "font.mono": "Monospace",
-  "font.system": "System UI",
 
   "color.violet": "Violet",
   "color.purple": "Purple",
@@ -110,17 +104,13 @@ const en: Dict = {
   "settings.lineNumbers": "Line numbers",
   "settings.d.lineNumbers": "Show a number beside each line",
   "settings.effect": "Window effect",
-  "settings.d.effect": "Material behind the window. Windows 11 only.",
+  "settings.d.effect": "Material behind the window. Mica needs Windows 11.",
 
   "effect.mica": "Mica",
   "effect.acrylic": "Acrylic",
   "effect.micaAlt": "Mica Alt",
 
-  "settings.titleBar": "Title bar",
-  "settings.d.titleBar": "Menus in the title bar, or the standard Windows one.",
 
-  "titleBar.integrated": "Integrated",
-  "titleBar.native": "Standard",
 
   "settings.search": "Search settings",
   "settings.noResults": "No matching settings",
@@ -229,6 +219,9 @@ const en: Dict = {
   "msg.draftFail": "Can't keep unsaved text for next time. Save your work.",
 
   "err.open": "Can't open file",
+  "err.binary": "not a text file",
+  "err.large": "over 200 MB",
+  "err.folder": "Can't open folder",
   "err.save": "Can't save file",
   "err.paste": "Paste blocked. Press Ctrl+V.",
 
@@ -271,13 +264,18 @@ const en: Dict = {
   "settings.autoColor": "Automatic",
   "settings.d.autoColor": "Use the system accent color",
 
-  "effect.frosted": "Frosted Glass",
-  "effect.liquid": "Liquid Glass",
+  "effect.smoke": "Smoke",
+  "effect.d.smoke": "Dark translucent layer, in light or dark mode.",
+  "effect.default": "Default",
+  "color.navy": "Navy",
+  "color.mint": "Mint",
+  "color.sage": "Sage",
+  "color.rust": "Rust",
+  "color.rose": "Rose",
+  "color.plum": "Plum",
   "effect.d.mica": "Soft tint from your wallpaper.",
-  "effect.d.micaAlt": "Mica with a stronger title bar contrast.",
-  "effect.d.acrylic": "Blurred, translucent window.",
-  "effect.d.frosted": "Pale, hazy glass with a white frost.",
-  "effect.d.liquid": "Clear glass with glossy, bright edges.",
+  "effect.d.micaAlt": "Deeper tint that sets the title bar apart.",
+  "effect.d.acrylic": "Frosted glass that blurs what is behind it. Uses more resources.",
 
   "settings.about": "About",
 
@@ -364,8 +362,6 @@ const vi: Dict = {
   "settings.d.tabLayout": "Vị trí hiển thị thẻ",
   "settings.tabsHorizontal": "Phía trên",
   "settings.tabsVertical": "Bên cạnh",
-  "settings.font": "Phông chữ",
-  "settings.d.font": "Giao diện và nội dung ghi chú",
   "settings.textSize": "Cỡ chữ",
   "settings.d.size": "Cỡ chữ và các điều khiển",
 
@@ -373,10 +369,6 @@ const vi: Dict = {
   "size.medium": "Vừa",
   "size.large": "Lớn",
 
-  "font.sans": "Không chân",
-  "font.serif": "Có chân",
-  "font.mono": "Đơn cách",
-  "font.system": "Mặc định hệ thống",
 
   "color.violet": "Tím chàm",
   "color.purple": "Tím",
@@ -394,17 +386,13 @@ const vi: Dict = {
   "settings.lineNumbers": "Số dòng",
   "settings.d.lineNumbers": "Hiện số thứ tự ở mỗi dòng",
   "settings.effect": "Hiệu ứng cửa sổ",
-  "settings.d.effect": "Chất liệu nền sau cửa sổ. Chỉ Windows 11.",
+  "settings.d.effect": "Chất liệu nền sau cửa sổ. Mica cần Windows 11.",
 
   "effect.mica": "Mica",
   "effect.acrylic": "Acrylic",
   "effect.micaAlt": "Mica Alt",
 
-  "settings.titleBar": "Thanh tiêu đề",
-  "settings.d.titleBar": "Menu trên thanh tiêu đề, hoặc thanh Windows chuẩn.",
 
-  "titleBar.integrated": "Tích hợp",
-  "titleBar.native": "Chuẩn",
 
   "settings.search": "Tìm trong cài đặt",
   "settings.noResults": "Không có cài đặt phù hợp",
@@ -513,6 +501,9 @@ const vi: Dict = {
   "msg.draftFail": "Không giữ được nội dung chưa lưu cho lần sau. Hãy lưu tệp.",
 
   "err.open": "Không mở được tệp",
+  "err.binary": "không phải tệp văn bản",
+  "err.large": "quá 200 MB",
+  "err.folder": "Không mở được thư mục",
   "err.save": "Không lưu được tệp",
   "err.paste": "Không dán được. Hãy nhấn Ctrl+V.",
 
@@ -555,13 +546,18 @@ const vi: Dict = {
   "settings.autoColor": "Tự động",
   "settings.d.autoColor": "Dùng màu nhấn của hệ thống",
 
-  "effect.frosted": "Frosted Glass",
-  "effect.liquid": "Liquid Glass",
+  "effect.smoke": "Smoke",
+  "effect.d.smoke": "Lớp phủ đen trong mờ, dùng cho cả giao diện sáng và tối.",
+  "effect.default": "Mặc định",
+  "color.navy": "Xanh hải quân",
+  "color.mint": "Bạc hà",
+  "color.sage": "Xanh sage",
+  "color.rust": "Gỉ sắt",
+  "color.rose": "Hồng đậm",
+  "color.plum": "Mận",
   "effect.d.mica": "Sắc màu nhẹ từ hình nền.",
-  "effect.d.micaAlt": "Mica với thanh tiêu đề tương phản hơn.",
-  "effect.d.acrylic": "Cửa sổ mờ, trong suốt.",
-  "effect.d.frosted": "Kính mờ, nhạt như phủ sương trắng.",
-  "effect.d.liquid": "Kính trong, viền sáng bóng.",
+  "effect.d.micaAlt": "Màu đậm hơn, tách rõ thanh tiêu đề.",
+  "effect.d.acrylic": "Kính mờ, làm nhòe nội dung phía sau. Tốn tài nguyên hơn.",
 
   "settings.about": "Giới thiệu",
 

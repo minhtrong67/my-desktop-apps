@@ -2,7 +2,7 @@ import type { EditorState } from '@codemirror/state';
 import { bus, debounce } from './bus';
 import { ed, makeState } from './editor';
 import { t } from './i18n';
-import { analyze } from './json';
+import { analyze, kindFromName, setKindResolver, type DocKind } from './json';
 import { basename, dialog, toast } from './ui';
 import { readPath, saveText, type LoadedFile } from './tauri';
 import { settings } from './settings';
@@ -36,6 +36,8 @@ export const isWelcome = () => !!active()?.placeholder;
 export const realDocs = () => docs.filter((d) => !d.placeholder);
 export const showWelcome = () => { if (!isWelcome()) create('', { placeholder: true }); };
 export const textOf = (d: Doc) => (d.id === activeId ? ed.text() : d.state.doc.toString());
+/** The JSON flavour of a document, from its file name (untitled documents are plain JSON, or JSON Lines when the content says so). */
+export const kindOf = (d: Doc): DocKind => kindFromName(d.path ?? d.name);
 export const displayName = (d: Doc) => (d.path ? basename(d.path) : d.name ?? `${t('tab.untitled')}-${d.untitled}.json`);
 
 const recheckDirty = debounce(() => {
@@ -200,3 +202,6 @@ export async function restoreSession(): Promise<boolean> {
 
 window.addEventListener('beforeunload', persistSession);
 export { analyze };
+
+// The parser asks which flavour the open document is (JSONC allows comments, JSON Lines is one value per line).
+setKindResolver(() => { const d = active(); return d ? kindOf(d) : 'json'; });

@@ -8,3 +8,10 @@ src-tauri/target/
 *.msi
 .DS_Store
 Thumbs.db
+
+# MSIX packaging
+msix/out/
+msix/staging/
+msix/priconfig.xml
+msix/*.pfx
+msix/*.cer

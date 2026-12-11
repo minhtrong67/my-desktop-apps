@@ -164,6 +164,11 @@ export const en: Record<string, string> = {
   'set.effectOff': 'Windows transparency is off. Using a solid background.', 'set.effectFallback': 'Needs Windows 11 22H2. Showing Mica instead.',
   'set.effectDesc': 'The material behind the app window.',
   'mat.default': 'Default',
+  'c.export.jsonl': 'Export as JSON Lines', 'c.export.xml': 'Export as XML', 'c.export.sql': 'Export as SQL',
+  chooseTable: 'Choose a table to open',
+  tableN: 'Table {n} · {r} rows',
+  'delim.plain': 'Plain lines',
+  colLine: 'Line',
 };
 
 export const vi: Record<string, string> = {
@@ -331,4 +336,9 @@ export const vi: Record<string, string> = {
   'set.effectOff': 'Windows đang tắt hiệu ứng trong suốt. Đang dùng nền đặc.', 'set.effectFallback': 'Cần Windows 11 22H2. Đang hiển thị Mica.',
   'set.effectDesc': 'Chất liệu phía sau cửa sổ ứng dụng.',
   'mat.default': 'Mặc định',
+  'c.export.jsonl': 'Xuất JSON Lines', 'c.export.xml': 'Xuất XML', 'c.export.sql': 'Xuất SQL',
+  chooseTable: 'Chọn bảng để mở',
+  tableN: 'Bảng {n} · {r} dòng',
+  'delim.plain': 'Từng dòng',
+  colLine: 'Dòng',
 };

@@ -1,15 +1,15 @@
 <div align="center">
 
-<img src="src-tauri/icons/icon.png" width="112" alt="Logo Fluent Note">
+<img src="src-tauri/icons/icon.png" width="120" alt="Logo Fluent Note">
 
 # Fluent Note
 
 **Ứng dụng ghi chú nhanh, nhiều thẻ cho Windows, thiết kế theo Microsoft Fluent.**
 
-[![Nền tảng](https://img.shields.io/badge/n%E1%BB%81n%20t%E1%BA%A3ng-Windows%2010%20%7C%2011-0078D4?logo=windows&logoColor=white)](#cài-đặt)
-[![Tauri](https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white)](https://tauri.app)
-[![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)](https://react.dev)
-[![Giấy phép: MIT](https://img.shields.io/badge/gi%E1%BA%A5y%20ph%C3%A9p-MIT-green)](LICENSE)
+[![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?logo=windows&logoColor=white)](#cài-đặt)
+[![Mã nguồn mở](https://img.shields.io/badge/m%C3%A3%20ngu%E1%BB%93n%20m%E1%BB%9F-100%25-2EA44F?logo=opensourceinitiative&logoColor=white)](LICENSE)
+[![Giấy phép: MIT](https://img.shields.io/badge/gi%E1%BA%A5y%20ph%C3%A9p-MIT-blue)](LICENSE)
+[![Made with Tauri](https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white)](https://tauri.app)
 
 [English](README.md) · Tiếng Việt
 
@@ -19,50 +19,46 @@
 
 ## Điểm nổi bật
 
-- **Giống ứng dụng Windows 11** – điều khiển Fluent 2, Segoe UI Variable, icon Fluent, chuyển động mượt.
-- **Năm chất liệu cửa sổ** – Mica, Mica Alt, Acrylic, Frosted Glass và Liquid Glass.
-- **Dành cho việc viết** – nhiều thẻ, tìm & thay thế (regex), số dòng, xuống dòng tự động, chế độ tập trung, thu phóng.
-- **An toàn** – tự lưu, khôi phục nội dung chưa lưu sau khi khởi động lại, phát hiện tệp bị chương trình khác sửa.
-- **Ngôn ngữ và màu của bạn** – Tiếng Anh, Tiếng Việt (hoặc theo hệ thống), 11 màu nhấn, hoặc tự theo màu Windows.
-- **Nhẹ** – lõi Rust gọn; giao diện chỉ animate `opacity` và `transform`.
+|  |  |
+| --- | --- |
+| 🪟 **Giao diện chuẩn Windows** | Điều khiển Fluent 2, font hệ thống, nền Mica, Mica Alt, Acrylic và Smoke. |
+| ✍️ **Dành cho việc viết** | Nhiều thẻ, tìm & thay thế (regex), số dòng, xuống dòng tự động, chế độ tập trung, thu phóng. |
+| 📂 **Mở nhiều loại tệp** | Hơn 60 định dạng văn bản: `.txt` `.md` `.json` `.csv` `.log` `.yaml` `.xml` `.py` `.js` `.html`... |
+| 🛟 **An toàn** | Tự lưu, khôi phục nội dung chưa lưu sau khi khởi động lại, phát hiện tệp bị sửa bên ngoài. |
+| 🎨 **Tuỳ chỉnh** | Tiếng Anh và Tiếng Việt, sáng / tối / theo hệ thống, 17 màu nhấn hoặc tự theo màu Windows. |
+| ⚡ **Nhẹ và nhanh** | Lõi Rust gọn, chỉ dùng font hệ thống. |
 
 ## Ảnh chụp
 
-| Sáng | Tối |
+| Sáng (Mica) | Tối (Acrylic) |
 | :---: | :---: |
-| <img src="screenshots/editor-light.png" alt="Giao diện sáng"> | <img src="screenshots/editor-dark.png" alt="Giao diện tối với Liquid Glass"> |
-| **Cài đặt** | **Thẻ bên (kéo đổi độ rộng)** |
-| <img src="screenshots/settings.png" alt="Cài đặt"> | <img src="screenshots/side-tabs.png" alt="Bố cục thẻ bên"> |
+| <img src="screenshots/editor-light.png" alt="Giao diện sáng"> | <img src="screenshots/editor-dark.png" alt="Giao diện tối"> |
+| **Giao diện** | **Hiệu ứng nền** |
+| <img src="screenshots/settings-appearance.png" alt="Cài đặt giao diện"> | <img src="screenshots/settings-effects.png" alt="Chọn hiệu ứng nền"> |
 
-<details>
-<summary><b>Hiệu ứng cửa sổ</b></summary>
+<sub>Ảnh được dựng trong trình duyệt trên một hình nền mẫu để minh hoạ chất liệu; trên Windows, Mica, Acrylic và Smoke do hệ thống vẽ.</sub>
 
-<img src="screenshots/window-effects.png" alt="Năm hiệu ứng cửa sổ">
+## Hiệu ứng nền
 
-*Chụp trên hình nền mẫu để thấy mỗi chất liệu cho nền màn hình lộ ra thế nào.*
+| Hiệu ứng | Diện mạo | Ghi chú |
+| --- | --- | --- |
+| **Mica** (mặc định) | Màu nhẹ lấy từ hình nền. | Tiết kiệm tài nguyên. Windows 11. |
+| **Mica Alt** | Màu đậm hơn, tách rõ thanh tiêu đề. | Windows 11 22H2 trở lên. |
+| **Acrylic** | Kính mờ, làm nhòe nội dung phía sau. | Tốn tài nguyên hơn. |
+| **Smoke** | Lớp phủ đen trong mờ, cho cả giao diện sáng và tối. | Luôn dùng bảng màu tối. |
 
-| Hiệu ứng | Diện mạo |
-| --- | --- |
-| **Mica** (mặc định) | Nội dung đặc trên chất liệu nhẹ nhuốm màu hình nền. |
-| **Mica Alt** | Mica với thanh tiêu đề tối và dịu hơn. |
-| **Acrylic** | Bề mặt mờ, trong suốt. |
-| **Frosted Glass** | Kính mờ nhạt, viền phủ sương trắng. |
-| **Liquid Glass** | Kính trong, viền sáng bóng, bo góc lớn. |
-
-Mica và Mica Alt cần Windows 11. Hệ thống khác dùng nền đặc.
-
-</details>
+Nếu hệ thống không hỗ trợ, cửa sổ dùng nền đặc.
 
 ## Tính năng
 
 | | |
 | --- | --- |
-| **Thẻ** | Bố cục trên hoặc bên (thanh bên kéo đổi độ rộng), kéo để sắp xếp, ghim thẻ, menu chuột phải. |
-| **Soạn thảo** | Tìm & thay thế regex, đến dòng, nhân đôi/xoá dòng, chèn giờ & ngày, kiểm tra chính tả. |
-| **Tệp** | Nhận diện bảng mã (UTF-8, UTF-16, bảng mã Windows), CRLF/LF, kéo thả, tệp gần đây. |
-| **Phiên làm việc** | Thẻ đang mở và bản nháp chưa lưu được lưu ra tệp và khôi phục khi mở lại. |
-| **Cửa sổ** | Nhớ kích thước và vị trí, hoặc luôn mở phóng to. Thanh tiêu đề tích hợp hoặc chuẩn. |
-| **Cài đặt** | Có tìm kiếm, xuất và nhập. Nhấn `Ctrl+,`. |
+| **Thẻ** | Thẻ ở trên hoặc bên cạnh, kéo để sắp xếp, ghim thẻ, menu chuột phải. |
+| **Soạn thảo** | Tìm & thay thế với regex, đến dòng, nhân bản / xoá dòng, chèn giờ & ngày, kiểm tra chính tả. |
+| **Tệp** | Tự nhận diện mã hoá (UTF-8, UTF-16, bảng mã Windows), CRLF / LF, kéo thả, tệp gần đây. Tệp nhị phân và tệp trên 200 MB bị từ chối kèm thông báo rõ ràng. |
+| **Phiên làm việc** | Các thẻ đang mở và bản nháp chưa lưu được khôi phục khi mở lại. |
+| **Cửa sổ** | Nhớ kích thước và vị trí, hoặc luôn mở phóng to. Thanh tiêu đề tích hợp. |
+| **Cài đặt** | Ngôn ngữ, giao diện, màu nhấn (tự động theo mặc định), cỡ chữ, hiệu ứng nền. Có tìm kiếm, xuất và nhập. `Ctrl+,` |
 | **Bảng lệnh** | Mọi lệnh ở một nơi: `Ctrl+Shift+P`. |
 
 ## Phím tắt
@@ -70,66 +66,76 @@ Mica và Mica Alt cần Windows 11. Hệ thống khác dùng nền đặc.
 | Thao tác | Phím | Thao tác | Phím |
 | --- | --- | --- | --- |
 | Thẻ mới | `Ctrl+N` | Tìm / Thay thế | `Ctrl+F` / `Ctrl+H` |
-| Mở | `Ctrl+O` | Tìm tiếp / trước | `F3` / `Shift+F3` |
+| Mở | `Ctrl+O` | Tìm tiếp / lùi | `F3` / `Shift+F3` |
 | Lưu / Lưu thành | `Ctrl+S` / `Ctrl+Shift+S` | Đến dòng | `Ctrl+G` |
-| Đóng thẻ | `Ctrl+W` | Nhân đôi / xoá dòng | `Ctrl+Shift+D` / `Ctrl+Shift+K` |
-| Thẻ sau / trước | `Ctrl+Tab` / `Ctrl+Shift+Tab` | Tự động xuống dòng | `Alt+Z` |
+| Đóng thẻ | `Ctrl+W` | Nhân bản / xoá dòng | `Ctrl+Shift+D` / `Ctrl+Shift+K` |
+| Thẻ kế / trước | `Ctrl+Tab` / `Ctrl+Shift+Tab` | Xuống dòng tự động | `Alt+Z` |
 | Bảng lệnh | `Ctrl+Shift+P` | Phóng to / thu nhỏ / đặt lại | `Ctrl++` / `Ctrl+-` / `Ctrl+0` |
 | Cài đặt | `Ctrl+,` | Chế độ tập trung / Toàn màn hình | `Ctrl+Shift+Enter` / `F11` |
 
-Nhấn `Alt` để mở thanh menu, rồi dùng phím mũi tên.
-
 ## Cài đặt
 
-1. [Tạo bộ cài](#build) (hoặc dùng bộ cài từ trang releases của bạn).
+1. [Build bộ cài](#build) hoặc lấy từ trang releases.
 2. Chạy **Fluent Note_x.y.z_x64-setup.exe**.
 
-Yêu cầu Windows 10 hoặc 11 (64-bit) và WebView2 runtime (Windows 11 đã có sẵn).
+Cần Windows 10 hoặc 11 (64-bit) và WebView2 (Windows 11 đã có sẵn).
+Để đưa lên Microsoft Store, xem [docs/MSIX.md](docs/MSIX.md).
 
 ## Build
 
-Cần: [Node.js 20+](https://nodejs.org), [pnpm](https://pnpm.io), [Rust](https://rustup.rs) và
-[các yêu cầu của Tauri trên Windows](https://tauri.app/start/prerequisites/).
+Yêu cầu: [Node.js 20+](https://nodejs.org), [pnpm](https://pnpm.io), [Rust](https://rustup.rs) và [điều kiện cần của Tauri trên Windows](https://tauri.app/start/prerequisites/).
 
 ```bash
 pnpm install        # cài thư viện
-pnpm dev            # chạy ứng dụng desktop (hot reload)
-pnpm build          # tạo bộ cài trong src-tauri/target/release/bundle
+pnpm dev            # chạy app desktop với hot reload
+pnpm build          # tạo bộ cài trong target/release/bundle
 ```
 
-Thêm: `pnpm web:dev` (chỉ giao diện trên trình duyệt) và `pnpm icons` (tạo lại toàn bộ icon, cần Python + Pillow).
+Lệnh khác: `pnpm web:dev` (chỉ giao diện, trong trình duyệt) và `pnpm icons` (tạo lại icon, asset MSIX và liên kết tệp; cần Python + Pillow).
+
+## Công nghệ
+
+<p>
+  <a href="https://tauri.app"><img src="https://skillicons.dev/icons?i=tauri" height="48" alt="Tauri"></a>
+  <a href="https://www.rust-lang.org"><img src="https://skillicons.dev/icons?i=rust" height="48" alt="Rust"></a>
+  <a href="https://react.dev"><img src="https://skillicons.dev/icons?i=react" height="48" alt="React"></a>
+  <a href="https://www.typescriptlang.org"><img src="https://skillicons.dev/icons?i=ts" height="48" alt="TypeScript"></a>
+  <a href="https://vite.dev"><img src="https://skillicons.dev/icons?i=vite" height="48" alt="Vite"></a>
+  <a href="https://tailwindcss.com"><img src="https://skillicons.dev/icons?i=tailwind" height="48" alt="Tailwind CSS"></a>
+  <a href="https://pnpm.io"><img src="https://skillicons.dev/icons?i=pnpm" height="48" alt="pnpm"></a>
+  <a href="https://www.python.org"><img src="https://skillicons.dev/icons?i=python" height="48" alt="Python"></a>
+</p>
+
+Ngoài ra: [Zustand](https://zustand-demo.pmnd.rs) quản lý trạng thái và [Fluent System Icons](https://github.com/microsoft/fluentui-system-icons).
 
 ## Cấu trúc dự án
 
 ```text
 fluent-note
-├─ app/                    Giao diện React
+├─ app/                Giao diện React
 │  └─ src/
-│     ├─ components/       Soạn thảo, thẻ, cài đặt, hộp thoại, thành phần UI
-│     ├─ lib/              Giao diện, hiệu ứng cửa sổ, lệnh, i18n, phiên
-│     └─ store/            Cài đặt, tài liệu và trạng thái UI (Zustand)
-├─ src-tauri/              Lõi Rust: tệp, bảng mã, hiệu ứng cửa sổ, phiên
-│  └─ icons/               Icon ứng dụng, cài đặt và gỡ cài đặt (.ico, .icns, .png)
-├─ tools/generate_icons.py Vẽ toàn bộ bộ icon bằng code
+│     ├─ components/   Trình soạn thảo, thẻ, cài đặt, hộp thoại, thành phần UI
+│     ├─ lib/          Theme, hiệu ứng nền, lệnh, i18n, phiên làm việc
+│     └─ store/        Trạng thái cài đặt, tài liệu và giao diện
+├─ src-tauri/          Lõi Rust: tệp, mã hoá, hiệu ứng nền, phiên làm việc
+│  └─ icons/           Icon ứng dụng, loại tệp, bộ cài và MSIX
+├─ tools/              Công cụ tạo icon và liên kết tệp
+├─ docs/               Hướng dẫn MSIX / Microsoft Store
 └─ screenshots/
 ```
 
 ## Lưu ý
 
-- **Dữ liệu nằm ở đâu** – cài đặt do web view giữ; thẻ đang mở và bản nháp lưu trong `session.json` ở thư mục dữ liệu của ứng dụng.
-- **Acrylic có thể nặng** khi kéo cửa sổ trên một số bản Windows. Hãy dùng Mica nếu bạn thấy giật.
-- **Tệp rất lớn** – số dòng tự tắt khi vượt vài triệu ký tự để việc gõ luôn tức thì.
+- **Dữ liệu lưu ở đâu** – cài đặt do web view giữ; kích thước cửa sổ, thẻ đang mở và bản nháp lưu thành tệp trong thư mục dữ liệu của app.
+- **Acrylic có thể nặng** trên một số máy khi kéo cửa sổ. Hãy dùng Mica nếu bạn thấy giật.
 
-## Công nghệ
+## Mã nguồn mở
 
-[Tauri 2](https://tauri.app) (Rust) · [React 18](https://react.dev) · TypeScript · [Vite](https://vite.dev) ·
-[Tailwind CSS 4](https://tailwindcss.com) · [Zustand](https://zustand-demo.pmnd.rs) ·
-[Fluent System Icons](https://github.com/microsoft/fluentui-system-icons) ·
-phông: Google Sans Flex, Roboto Flex, Roboto, Inter, Be Vietnam Pro, Open Sans, Noto Sans, Source Sans 3, Lora, JetBrains Mono (kèm sẵn, dùng offline).
+Fluent Note miễn phí và **mã nguồn mở 100%** theo giấy phép MIT. Hoan nghênh issue và pull request.
 
-## Ghi công
+## Tác giả
 
-Tạo bởi [**minhtrong67**](https://github.com/minhtrong67) với sự hỗ trợ của AI (Claude Sonnet 5.5).
+Tạo bởi [**minhtrong67**](https://github.com/minhtrong67) với sự hỗ trợ của AI **Claude Sonnet 5.5**.
 Mã nguồn: [minhtrong67/my-tauri-apps](https://github.com/minhtrong67/my-tauri-apps).
 
 ## Giấy phép

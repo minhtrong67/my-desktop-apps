@@ -54,8 +54,11 @@ mod dwm {
         fn DwmExtendFrameIntoClientArea(hwnd: *mut c_void, margins: *const Margins) -> i32;
     }
 
-    pub fn extend_frame(hwnd: *mut c_void) {
-        let m = Margins { left: -1, right: -1, top: -1, bottom: -1 };
+    /// `full`: glass over the whole window (needed for Mica / Mica Alt / Acrylic). Otherwise back to the 1 px
+    /// frame Tauri uses for the window shadow, so a clear (Smoke) window is not painted black by DWM.
+    pub fn extend_frame(hwnd: *mut c_void, full: bool) {
+        let v = if full { -1 } else { 1 };
+        let m = Margins { left: v, right: v, top: v, bottom: v };
         // SAFETY: `hwnd` is the live window handle of this process and `m` outlives the call.
         unsafe {
             DwmExtendFrameIntoClientArea(hwnd, &m);
@@ -65,7 +68,7 @@ mod dwm {
 
 /// Apply a Windows backdrop material to the window.
 ///
-/// * `material` – `"mica"`, `"mica-alt"` (the "Tabbed" backdrop), `"acrylic"`, `"smoke"` (black-tinted acrylic) or `"none"`.
+/// * `material` – `"mica"`, `"mica-alt"` (the "Tabbed" backdrop), `"acrylic"`, `"smoke"` (clear window, black veil added by the web layer) or `"none"`.
 #[tauri::command]
 fn set_window_material(window: WebviewWindow, material: String, theme: Option<String>) -> Result<String, String> {
     let forced = match theme.as_deref() {
@@ -89,13 +92,18 @@ fn set_window_material(window: WebviewWindow, material: String, theme: Option<St
             .build(),
         "acrylic" => EffectsBuilder::new()
             .effect(Effect::Acrylic)
-            .color(if dark { Color(32, 32, 32, 140) } else { Color(243, 243, 243, 140) })
+            .color(if dark { Color(24, 28, 30, 80) } else { Color(243, 243, 243, 90) })
             .build(),
-        // Smoke: translucent black, the same in light and dark (it is the dim layer Fluent puts behind dialogs).
-        "smoke" => EffectsBuilder::new()
-            .effect(Effect::Acrylic)
-            .color(Color(0, 0, 0, 120))
-            .build(),
+        // Smoke: no blur at all. The window is simply transparent and the web layer lays a black veil over the
+        // desktop, so the wallpaper stays sharp behind it (same in light and dark).
+        "smoke" => {
+            window.set_effects(None).map_err(|e| e.to_string())?;
+            #[cfg(windows)]
+            if let Ok(h) = window.hwnd() {
+                dwm::extend_frame(h.0 as *mut std::ffi::c_void, false);
+            }
+            return Ok(material);
+        }
         "none" => {
             window.set_effects(None).map_err(|e| e.to_string())?;
             return Ok(material);
@@ -105,7 +113,7 @@ fn set_window_material(window: WebviewWindow, material: String, theme: Option<St
     window.set_effects(effects).map_err(|e| e.to_string())?;
     #[cfg(windows)]
     if let Ok(h) = window.hwnd() {
-        dwm::extend_frame(h.0 as *mut std::ffi::c_void);
+        dwm::extend_frame(h.0 as *mut std::ffi::c_void, true);
     }
     Ok(material)
 }

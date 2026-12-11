@@ -26,6 +26,7 @@ import { engine } from './lib/audio';
 import { SHAPE_COOKIE, SHAPE_SQUIRCLE } from './lib/shapes';
 import { applyTheme, useSystemAccent } from './lib/theme';
 import { runThemeTransition } from './lib/themeTransition';
+import { TEXT_SCALE } from './lib/theme';
 import { ScrollTop } from './components/ScrollTop';
 import { prefetchSeed, seedFromCover } from './lib/cover';
 import { launchArgs, setCloseToTray } from './lib/tauri';
@@ -139,8 +140,9 @@ export default function App() {
     const r = document.documentElement;
     r.toggleAttribute('data-sysfont', settings.systemFont);
     r.toggleAttribute('data-glass', settings.frostedGlass);
-    try { localStorage.setItem('app-look', JSON.stringify({ f: settings.systemFont, g: settings.frostedGlass })); } catch { /* ignore */ }
-  }, [settings.systemFont, settings.frostedGlass]);
+    r.style.setProperty('--type-scale', String(TEXT_SCALE[settings.textSize]));
+    try { localStorage.setItem('app-look', JSON.stringify({ f: settings.systemFont, g: settings.frostedGlass, t: settings.textSize })); } catch { /* ignore */ }
+  }, [settings.systemFont, settings.frostedGlass, settings.textSize]);
 
   // Cửa sổ: luôn trên cùng, thu nhỏ xuống khay
   const retrack = useRef<number | undefined>(undefined);

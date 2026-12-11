@@ -1,11 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Template. build-msix.ps1 fills the version. Replace Identity Name / Publisher with the values
-     from Partner Center (Product identity), otherwise the Store rejects the package. -->
+<!-- Identity values come from Partner Center (Product identity) for "Fluent CSV". build-msix.ps1 fills the version. -->
 <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
          xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
          xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
          IgnorableNamespaces="uap rescap">
-  <Identity Name="REPLACE.FluentCSV" Publisher="CN=REPLACE-PUBLISHER-ID" Version="__VERSION__" ProcessorArchitecture="x64" />
+  <Identity Name="minhtrong67.FluentCSV" Publisher="CN=9DAF801F-35C3-437E-878F-CECBC6840B6F" Version="__VERSION__" ProcessorArchitecture="x64" />
   <Properties>
     <DisplayName>Fluent CSV</DisplayName>
     <PublisherDisplayName>minhtrong67</PublisherDisplayName>
@@ -26,15 +25,22 @@
           <uap:ShowNameOnTiles><uap:ShowOn Tile="square150x150Logo" /><uap:ShowOn Tile="wide310x150Logo" /><uap:ShowOn Tile="square310x310Logo" /></uap:ShowNameOnTiles>
         </uap:DefaultTile>
         <uap:SplashScreen Image="Assets\SplashScreen.png" BackgroundColor="#F3F3F3" />
-        <uap:LockScreen BadgeLogo="Assets\LockScreenLogo.png" Notification="badge" />
       </uap:VisualElements>
       <Extensions>
         <uap:Extension Category="windows.fileTypeAssociation">
           <uap:FileTypeAssociation Name="fluentcsvfile">
-            <uap:DisplayName>CSV / TSV file</uap:DisplayName>
-            <uap:Logo>Assets\Square44x44Logo.targetsize-256.png</uap:Logo>
+            <uap:DisplayName>CSV file</uap:DisplayName>
+            <uap:Logo>Assets\FileIcon.png</uap:Logo>
             <uap:SupportedFileTypes>
               <uap:FileType>.csv</uap:FileType>
+            </uap:SupportedFileTypes>
+          </uap:FileTypeAssociation>
+        </uap:Extension>
+        <uap:Extension Category="windows.fileTypeAssociation">
+          <uap:FileTypeAssociation Name="fluenttsvfile">
+            <uap:DisplayName>TSV file</uap:DisplayName>
+            <uap:Logo>Assets\FileIcon.png</uap:Logo>
+            <uap:SupportedFileTypes>
               <uap:FileType>.tsv</uap:FileType>
             </uap:SupportedFileTypes>
           </uap:FileTypeAssociation>

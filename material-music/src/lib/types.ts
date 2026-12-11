@@ -65,6 +65,8 @@ export interface Settings {
   dynamicColor: boolean;
   /** use the system font instead of Roboto Flex */
   systemFont: boolean;
+  /** text size */
+  textSize: 'small' | 'medium' | 'large';
   /** frosted glass: translucent, blurred surfaces */
   frostedGlass: boolean;
   volume: number;
@@ -108,6 +110,7 @@ export const defaultSettings: Settings = {
   materialYou: false,
   dynamicColor: false,
   systemFont: false,
+  textSize: 'medium',
   frostedGlass: false,
   volume: 0.8,
   muted: false,

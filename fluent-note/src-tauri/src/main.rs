@@ -22,10 +22,20 @@ struct FileData {
     mtime: u64,
 }
 
+/// Files above this size are refused (the editor keeps the whole text in memory).
+const MAX_OPEN_BYTES: u64 = 200 * 1024 * 1024;
+
 /// Reads a text file. The encoding is detected unless one is requested ("Reopen with encoding").
 #[tauri::command]
 fn read_text_file(path: String, encoding: Option<String>) -> Result<FileData, String> {
+    let len = fs::metadata(&path).map_err(|e| e.to_string())?.len();
+    if len > MAX_OPEN_BYTES {
+        return Err("too-large".into());
+    }
     let bytes = fs::read(&path).map_err(|e| e.to_string())?;
+    if encoding.is_none() && files::looks_binary(&bytes) {
+        return Err("binary".into());
+    }
     let d = files::decode(&bytes, encoding.as_deref());
     Ok(FileData {
         eol: files::eol_of(&d.text).to_string(),
@@ -164,13 +174,39 @@ fn session_clear(app: tauri::AppHandle) {
     }
 }
 
+/* ---------- window size / position, written to a file so it survives a close that is too quick for web storage ---------- */
+fn window_state_file(app: &tauri::AppHandle) -> Result<PathBuf, String> {
+    app.path()
+        .app_data_dir()
+        .map(|d| d.join("window-state.json"))
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn window_state_load(app: tauri::AppHandle) -> Option<String> {
+    fs::read_to_string(window_state_file(&app).ok()?).ok()
+}
+
+#[tauri::command]
+fn window_state_save(app: tauri::AppHandle, data: String) -> Result<(), String> {
+    let path = window_state_file(&app)?;
+    if let Some(dir) = path.parent() {
+        fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    }
+    files::write_atomic(&path, data.as_bytes())
+}
+
 /// Shows a file selected in the system file manager.
 #[tauri::command]
 fn reveal_in_explorer(path: String) -> Result<(), String> {
     #[cfg(windows)]
-    let r = std::process::Command::new("explorer").arg(format!("/select,{}", path)).spawn();
+    let r = std::process::Command::new("explorer")
+        .arg(format!("/select,{}", path))
+        .spawn();
     #[cfg(target_os = "macos")]
-    let r = std::process::Command::new("open").args(["-R", &path]).spawn();
+    let r = std::process::Command::new("open")
+        .args(["-R", &path])
+        .spawn();
     #[cfg(all(unix, not(target_os = "macos")))]
     let r = std::process::Command::new("xdg-open")
         .arg(Path::new(&path).parent().unwrap_or_else(|| Path::new("/")))
@@ -188,9 +224,17 @@ fn system_accent() -> Option<String> {
         let abgr: u32 = hkcu
             .open_subkey("Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Accent")
             .and_then(|k| k.get_value("AccentColorMenu"))
-            .or_else(|_| hkcu.open_subkey("Software\\Microsoft\\Windows\\DWM").and_then(|k| k.get_value("AccentColor")))
+            .or_else(|_| {
+                hkcu.open_subkey("Software\\Microsoft\\Windows\\DWM")
+                    .and_then(|k| k.get_value("AccentColor"))
+            })
             .ok()?;
-        Some(format!("#{:02X}{:02X}{:02X}", abgr & 0xff, (abgr >> 8) & 0xff, (abgr >> 16) & 0xff))
+        Some(format!(
+            "#{:02X}{:02X}{:02X}",
+            abgr & 0xff,
+            (abgr >> 8) & 0xff,
+            (abgr >> 16) & 0xff
+        ))
     }
     #[cfg(not(windows))]
     {
@@ -198,33 +242,30 @@ fn system_accent() -> Option<String> {
     }
 }
 
-/// Applies a backdrop material behind the (transparent) window. Each effect uses a different Windows material:
+/// Applies a backdrop material behind the (transparent) window:
 ///   mica / micaAlt -> the Windows 11 Mica and Mica Alt (tabbed) materials
-///   acrylic        -> tinted acrylic blur
-///   frosted        -> the lighter DWM "blur behind" with a pale tint
-///   liquid         -> acrylic with a very light tint, so the desktop shows through clearly
+///   acrylic        -> acrylic blur (the system material on Windows 11 22H2+, the older blur-behind before that)
+///   smoke          -> no material: the page paints a dark translucent layer over the desktop
 /// Returns false when the system cannot do it (Windows 10 for Mica, other platforms): the page keeps a solid background.
 #[cfg(windows)]
 #[tauri::command]
 fn set_window_effect(window: tauri::WebviewWindow, effect: String, dark: bool) -> bool {
     use window_vibrancy::{
-        apply_acrylic, apply_blur, apply_mica, apply_tabbed, clear_acrylic, clear_blur, clear_mica, clear_tabbed,
+        apply_acrylic, apply_mica, apply_tabbed, clear_acrylic, clear_blur, clear_mica,
+        clear_tabbed,
     };
     let _ = clear_mica(&window);
     let _ = clear_acrylic(&window);
     let _ = clear_tabbed(&window);
     let _ = clear_blur(&window);
     match effect.as_str() {
+        "smoke" => true,
         "acrylic" => {
-            let tint = if dark { (32, 32, 32, 165) } else { (243, 243, 243, 165) };
-            apply_acrylic(&window, Some(tint)).is_ok()
-        }
-        "frosted" => {
-            let tint = if dark { (26, 28, 32, 150) } else { (248, 250, 252, 150) };
-            apply_blur(&window, Some(tint)).is_ok() || apply_acrylic(&window, Some(tint)).is_ok()
-        }
-        "liquid" => {
-            let tint = if dark { (18, 20, 28, 60) } else { (255, 255, 255, 60) };
+            let tint = if dark {
+                (32, 32, 32, 165)
+            } else {
+                (243, 243, 243, 165)
+            };
             apply_acrylic(&window, Some(tint)).is_ok()
         }
         "micaAlt" => apply_tabbed(&window, Some(dark)).is_ok(),
@@ -277,6 +318,8 @@ fn main() {
             session_load,
             session_save,
             session_clear,
+            window_state_load,
+            window_state_save,
             reveal_in_explorer,
             system_accent
         ])

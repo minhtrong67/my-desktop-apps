@@ -131,7 +131,7 @@ export function App() {
         </main>
         <StatusBar />
       </div>
-      <input id="fileInput" type="file" hidden multiple accept=".csv,.tsv,.txt,.tab,.xlsx,.xls,.xlsm,.ods" onChange={e => { if (e.target.files?.length) IO.openFileObjects([...e.target.files]); e.target.value = ''; }} />
+      <input id="fileInput" type="file" hidden multiple accept=".csv,.tsv,.txt,.tab,.psv,.dsv,.dat,.log,.xlsx,.xls,.xlsm,.xlsb,.xltx,.xltm,.xlt,.ods,.json,.jsonl,.ndjson,.md,.markdown,.html,.htm,.xml" onChange={e => { if (e.target.files?.length) IO.openFileObjects([...e.target.files]); e.target.value = ''; }} />
       <ModalHost /><MenuHost /><ToastHost /><TooltipHost />
     </div>
   );

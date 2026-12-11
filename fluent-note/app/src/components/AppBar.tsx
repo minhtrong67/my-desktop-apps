@@ -156,7 +156,7 @@ const MenuBar = memo(function MenuBar() {
 export const AppBar = memo(function AppBar() {
   const t = useT();
   const openSettings = useUi((s) => s.openSettings);
-  const integrated = useSettings((s) => s.titleBar === "integrated") && isTauri;
+  const integrated = isTauri;
 
   return (
     <header data-tauri-drag-region={integrated || undefined} className={cn("fl-header flex h-11 flex-none items-center gap-1 pl-2", integrated ? "pr-0" : "pr-2")}>

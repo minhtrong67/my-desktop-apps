@@ -1,0 +1,5 @@
+# pnpm 10/11: allow the build scripts we need (esbuild downloads its native binary)
+onlyBuiltDependencies:
+  - esbuild
+allowBuilds:
+  esbuild: true

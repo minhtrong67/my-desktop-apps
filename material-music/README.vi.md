@@ -26,7 +26,7 @@
 
 | | |
 |---|---|
-| 🎨 **Material 3 Expressive** | Roboto Flex, nút đổi hình, chuyển động lò xo thật, bề mặt tonal và biểu tượng hình cookie. |
+| 🎨 **Material 3 Expressive** | Roboto Flex, 3 cỡ chữ, nút đổi hình, chuyển động lò xo thật, bề mặt tonal và biểu tượng hình cookie. |
 | 💿 **Ảnh bìa đổi hình** | Hình bo vuông khi dừng; thành chiếc đĩa hình cookie xoay khi đang phát. |
 | 🌈 **Material You** | Theo màu hệ thống, 15 màu có sẵn, màu tuỳ chọn hoặc màu từ ảnh bìa. |
 | 🪟 **Kính mờ** | Bề mặt trong suốt, làm mờ nền (tuỳ chọn), lấy cảm hứng từ Android mới. |

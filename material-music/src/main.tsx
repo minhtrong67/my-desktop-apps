@@ -4,9 +4,10 @@ import './fonts.css';
 import './index.css';
 import App from './App';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { applyTheme, DEFAULT_SEED } from './lib/theme';
+import { applyTheme, DEFAULT_SEED, TEXT_SCALE } from './lib/theme';
 import { appReady } from './lib/tauri';
 import { installRipple } from './components/ui';
+import { installTooltips } from './lib/tooltip';
 
 // Apply the last used theme before the first paint (no light/dark or font flash)
 try {
@@ -17,12 +18,14 @@ try {
 }
 
 try {
-  const look = JSON.parse(localStorage.getItem('app-look') ?? '{}') as { f?: boolean; g?: boolean };
+  const look = JSON.parse(localStorage.getItem('app-look') ?? '{}') as { f?: boolean; g?: boolean; t?: keyof typeof TEXT_SCALE };
   document.documentElement.toggleAttribute('data-sysfont', !!look.f);
   document.documentElement.toggleAttribute('data-glass', !!look.g);
+  document.documentElement.style.setProperty('--type-scale', String(TEXT_SCALE[look.t ?? 'medium'] ?? 1));
 } catch { /* ignore */ }
 
 installRipple();
+installTooltips();
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Check, ChevronDown, type IconType } from "./icons";
+import { Check, type IconType } from "./icons";
 import { cn } from "../../lib/utils";
 
 /** Keeps a component mounted while its exit animation plays. */
@@ -179,111 +179,5 @@ export function MenuList({ entries, onDone }: { entries: MenuEntry[]; onDone: ()
         );
       })}
     </div>
-  );
-}
-
-/* ---------------------------------------------------------------- Select */
-export interface SelectOption<T extends string> {
-  value: T;
-  label: string;
-  hint?: string;
-  fontFamily?: string;
-}
-
-interface SelectProps<T extends string> {
-  value: T;
-  options: SelectOption<T>[];
-  onChange: (v: T) => void;
-  ariaLabel: string;
-  className?: string;
-  maxHeight?: number;
-  icon?: IconType;
-}
-
-/** Fully themed dropdown (the native <select> popup cannot follow the app theme). */
-export function Select<T extends string>({ value, options, onChange, ariaLabel, className, maxHeight = 248, icon: Icon }: SelectProps<T>) {
-  const [open, setOpen] = useState(false);
-  const [active, setActive] = useState(0);
-  const btn = useRef<HTMLButtonElement>(null);
-  const list = useRef<HTMLDivElement>(null);
-  const current = options.find((o) => o.value === value) ?? options[0];
-  const close = useCallback(() => setOpen(false), []);
-
-  const openList = () => {
-    setActive(Math.max(0, options.findIndex((o) => o.value === value)));
-    setOpen(true);
-  };
-
-  useEffect(() => {
-    if (open) list.current?.querySelector<HTMLElement>(`[data-i="${active}"]`)?.scrollIntoView({ block: "nearest" });
-  }, [open, active]);
-
-  const onKey = (e: React.KeyboardEvent) => {
-    if (!open) {
-      if (["ArrowDown", "ArrowUp", "Enter", " "].includes(e.key)) {
-        e.preventDefault();
-        openList();
-      }
-      return;
-    }
-    if (e.key === "ArrowDown") setActive((a) => Math.min(options.length - 1, a + 1));
-    else if (e.key === "ArrowUp") setActive((a) => Math.max(0, a - 1));
-    else if (e.key === "Home") setActive(0);
-    else if (e.key === "End") setActive(options.length - 1);
-    else if (e.key === "Enter" || e.key === " ") {
-      onChange(options[active].value);
-      close();
-    } else return;
-    e.preventDefault();
-  };
-
-  return (
-    <>
-      <button
-        ref={btn}
-        type="button"
-        role="combobox"
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        aria-label={ariaLabel}
-        className={cn("fl-ctl flex h-8 w-full items-center gap-2.5 rounded px-3 text-left text-sm", className)}
-        onClick={() => (open ? close() : openList())}
-        onKeyDown={onKey}
-      >
-        {Icon && <Icon size={16} strokeWidth={1.6} className="flex-none text-fg2" />}
-        <span className="min-w-0 flex-1 truncate" style={{ fontFamily: current?.fontFamily }}>{current?.label}</span>
-        <ChevronDown size={14} strokeWidth={1.8} className={cn("flex-none text-fg2 transition-transform duration-150 ease-decel", open && "rotate-180")} />
-      </button>
-      <Popover anchor={btn.current} open={open} onClose={close} matchWidth maxHeight={maxHeight} role="presentation">
-        <div ref={list} role="listbox" aria-label={ariaLabel} onKeyDown={onKey} className="flex flex-col gap-0.5">
-          {options.map((o, i) => {
-            const selected = o.value === value;
-            return (
-              <div
-                key={o.value}
-                data-i={i}
-                role="option"
-                aria-selected={selected}
-                className={cn(
-                  "flex min-h-9 cursor-default items-center gap-3 rounded px-3 py-1.5 text-sm transition-colors duration-75",
-                  selected ? "fl-selected" : i === active ? "bg-sub-hover" : "",
-                )}
-                onPointerEnter={() => setActive(i)}
-                onClick={() => {
-                  onChange(o.value);
-                  close();
-                  btn.current?.focus();
-                }}
-              >
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate" style={{ fontFamily: o.fontFamily }}>{o.label}</span>
-                  {o.hint && <span className="block truncate text-xs text-fg2">{o.hint}</span>}
-                </span>
-              </div>
-            );
-          })}
-        </div>
-      </Popover>
-    </>
   );
 }

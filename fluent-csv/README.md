@@ -35,12 +35,29 @@ Designed with Microsoft Fluent Design · Mica · Light and dark · English and V
 
 | | |
 |---|---|
-| 📝 **Edit like a spreadsheet** | Virtual grid, multi-cell selection, formula bar, fill, Excel copy and paste, unlimited-feeling undo and redo |
-| 📂 **Open anything** | CSV, TSV, TXT, XLSX, XLS, XLSM, ODS. Encoding and delimiter are detected for you |
-| 💾 **Export anywhere** | CSV, TSV, JSON, Excel, Markdown, HTML |
+| 🚀 **Big files, no freeze** | Opening a large CSV or log in Excel is slow and heavy. Fluent CSV uses a **virtual grid** that only draws what you see, so a million rows scroll smoothly |
+| 📝 **Edit like Excel** | Multi-cell selection, formula bar, fill, undo and redo. **Copy and paste match Excel** (tabs, quotes, line breaks inside cells) |
+| 📂 **Open many formats** | CSV, TSV, PSV, TXT, **LOG**, **XLSX**, XLSB, XLS, XLSM, ODS, JSON, JSON Lines, Markdown, HTML tables, XML |
+| 💾 **Export many formats** | CSV, TSV, Excel, JSON, JSON Lines, XML, SQL `INSERT`, Markdown, HTML |
 | 🔎 **Data tools** | Sort, filters, find and replace (regex), column statistics, remove duplicates and empty rows |
 | 🗂 **Made for work** | Tabs, drag and drop, row details pane, table, card and list views, command palette, crash recovery |
-| ⚡ **Light and fast** | Opens in a blink, renders only visible rows, system fonts only, capped undo memory |
+| 🔤 **Right encoding** | UTF-8, UTF-16, Windows-125x (including Vietnamese), GBK, Shift_JIS, EUC-KR. Delimiter and line endings are detected for you |
+| ⚡ **Light and fast** | Opens in a blink, system fonts only, capped undo memory |
+
+### Supported files
+
+| | Open | Save / export |
+|---|:---:|:---:|
+| CSV, TSV, PSV, TXT, DAT | ✅ | ✅ |
+| LOG (columns if the lines are delimited, otherwise one line per row) | ✅ | ✅ |
+| Excel: XLSX, XLSM, XLSB, XLS, XLTX | ✅ | XLSX |
+| OpenDocument: ODS | ✅ | |
+| JSON (array of objects, array of arrays, or wrapped in `data`) | ✅ | ✅ |
+| JSON Lines / NDJSON | ✅ | ✅ |
+| Markdown tables | ✅ | ✅ |
+| HTML tables (pick one if the page has several) | ✅ | ✅ |
+| XML (repeated records) | ✅ | ✅ |
+| SQL `INSERT` | | ✅ |
 
 ## 🎨 Fluent Design
 

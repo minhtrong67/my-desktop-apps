@@ -474,6 +474,70 @@ fn launch_one(id: &str, kind: Kind, exe: &Path, dir: &str, urls: &[String]) {
     }
 }
 
+// ---- Màu nhấn của Windows (đọc từ Registry) ----
+#[cfg(windows)]
+fn reg_dword(sub: &str, name: &str) -> Option<u32> {
+    use std::{
+        ffi::{c_void, OsStr},
+        os::windows::ffi::OsStrExt,
+    };
+
+    #[link(name = "advapi32")]
+    extern "system" {
+        fn RegGetValueW(
+            hkey: isize,
+            sub: *const u16,
+            name: *const u16,
+            flags: u32,
+            ty: *mut u32,
+            data: *mut c_void,
+            len: *mut u32,
+        ) -> i32;
+    }
+    const HKEY_CURRENT_USER: isize = 0x8000_0001u32 as i32 as isize;
+    const RRF_RT_REG_DWORD: u32 = 0x10;
+
+    let wide = |s: &str| OsStr::new(s).encode_wide().chain(Some(0)).collect::<Vec<u16>>();
+    let (sub, name) = (wide(sub), wide(name));
+    let (mut val, mut len) = (0u32, 4u32);
+    let rc = unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            sub.as_ptr(),
+            name.as_ptr(),
+            RRF_RT_REG_DWORD,
+            std::ptr::null_mut(),
+            &mut val as *mut u32 as *mut c_void,
+            &mut len,
+        )
+    };
+    (rc == 0).then_some(val)
+}
+
+#[cfg(windows)]
+fn accent_hex() -> Option<String> {
+    const DWM: &str = r"Software\Microsoft\Windows\DWM";
+    let (r, g, b) = if let Some(v) = reg_dword(DWM, "AccentColor") {
+        // AccentColor lưu theo thứ tự 0xAABBGGRR
+        (v & 0xFF, (v >> 8) & 0xFF, (v >> 16) & 0xFF)
+    } else {
+        // ColorizationColor lưu theo thứ tự 0xAARRGGBB
+        let v = reg_dword(DWM, "ColorizationColor")?;
+        ((v >> 16) & 0xFF, (v >> 8) & 0xFF, v & 0xFF)
+    };
+    Some(format!("#{r:02X}{g:02X}{b:02X}"))
+}
+#[cfg(not(windows))]
+fn accent_hex() -> Option<String> {
+    None
+}
+
+// Màu nhấn hiện tại của Windows, hoặc None nếu không đọc được
+#[tauri::command]
+async fn system_accent() -> Option<String> {
+    accent_hex()
+}
+
 // Các trình duyệt hỗ trợ đang được cài trên máy
 #[tauri::command]
 async fn list_browsers() -> Vec<Browser> {
@@ -572,7 +636,8 @@ fn main() {
             profile_avatar,
             launch_profiles,
             running_profiles,
-            close_profiles
+            close_profiles,
+            system_accent
         ])
         .run(tauri::generate_context!())
         .expect("failed to start the app");

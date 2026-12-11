@@ -1,0 +1,8 @@
+{
+  "Text document": ["txt", "text", "log", "nfo", "diz"],
+  "Markdown document": ["md", "markdown", "mdx"],
+  "Data file": ["json", "jsonc", "csv", "tsv", "xml"],
+  "Config file": ["ini", "cfg", "conf", "config", "yml", "yaml", "toml", "env", "properties", "inf", "reg"],
+  "Source code": ["html", "htm", "css", "js", "mjs", "cjs", "jsx", "tsx", "py", "rs", "go", "java", "c", "h", "cpp", "hpp", "cs", "sh", "bat", "cmd", "ps1", "sql"],
+  "Subtitle and patch": ["srt", "vtt", "lrc", "diff", "patch", "tex"]
+}

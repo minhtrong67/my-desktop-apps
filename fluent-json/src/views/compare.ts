@@ -1,7 +1,7 @@
 import { analyze, indentString, stringifyNode, toValue } from '../json';
 import { diffValues, lineDiff, formatPath } from '../diff';
 import { bus } from '../bus';
-import { active, docs, displayName, textOf, openLoaded, switchTo } from '../docs';
+import { active, docs, displayName, kindOf, textOf, openLoaded, switchTo } from '../docs';
 import { icon } from '../icons';
 import { t } from '../i18n';
 import { currentView } from '../nav';
@@ -50,7 +50,7 @@ export function mountCompare(host: HTMLElement) {
 
 function norm(id: string): { ok: true; text: string; value: unknown } | { ok: false } {
   const d = docs.find((x) => x.id === id)!;
-  const r = analyze(textOf(d));
+  const r = analyze(textOf(d), kindOf(d));
   if (!r.ok || !r.node) return { ok: false };
   const text = stringifyNode(r.node, { indent: indentString(2), sort: ignore.checked ? 'asc' : false });
   return { ok: true, text, value: toValue(r.node) };

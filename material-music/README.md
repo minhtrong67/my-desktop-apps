@@ -26,7 +26,7 @@ English · [Tiếng Việt](README.vi.md)
 
 | | |
 |---|---|
-| 🎨 **Material 3 Expressive** | Roboto Flex, shape-morphing controls, real spring motion, tonal surfaces and a cookie-shaped icon. |
+| 🎨 **Material 3 Expressive** | Roboto Flex, three text sizes, shape-morphing controls, real spring motion, tonal surfaces and a cookie-shaped icon. |
 | 💿 **Shape-shifting cover** | A squircle when paused; a spinning, scalloped record while music plays. |
 | 🌈 **Material You** | Follows your device accent color, 15 presets, a custom color, or the colors of the album art. |
 | 🪟 **Frosted glass** | Optional translucent, blurred surfaces inspired by recent Android releases. |

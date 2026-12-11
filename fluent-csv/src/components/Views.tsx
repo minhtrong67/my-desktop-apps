@@ -96,7 +96,7 @@ export function StatusBar() {
         <button className={sb} {...tip(t('status.delim'))} onClick={e => delimMenu(e.currentTarget, d.delim, v => {
           if (!d.dirty && d.raw != null) { d.delim = v; IO.parseInto(d, d.raw); d.undo = []; d.redo = []; d.cleanId = 0; d.sc = -1; d.flt = []; d.cf = {}; d.hidden = new Set(); d.version++; rebuildView(d); emit(); }
           else { d.delim = v; emit(); }
-        })}>{t({ ',': 'delim.comma', ';': 'delim.semicolon', '\t': 'delim.tab', '|': 'delim.pipe' }[d.delim] || 'delim.comma')}</button>
+        })}>{t({ ',': 'delim.comma', ';': 'delim.semicolon', '\t': 'delim.tab', '|': 'delim.pipe', '': 'delim.plain' }[d.delim] || 'delim.comma')}</button>
         <button className={sb} {...tip(t('status.enc'))} onClick={e => encMenu(e.currentTarget, d,
           v => { d.enc = v; d.bom = v.startsWith('UTF-16'); emit(); },
           async v => { await IO.reopenWithEncoding(v); },

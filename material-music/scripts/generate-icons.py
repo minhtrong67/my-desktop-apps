@@ -18,7 +18,7 @@ import math
 import os
 import sys
 
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 ICONS = os.path.join(ROOT, 'src-tauri', 'icons')
@@ -334,8 +334,76 @@ for sc, k in SCALES.items():
     bg.alpha_composite(resized(app, side_px), ((w - side_px) // 2, (h - side_px) // 2))
     bg.save(os.path.join(MSIX, f'SplashScreen.scale-{sc}.png'))
 
-# Partner Center -> Store listing -> "Store logos"
-for px in (1080, 720, 300, 150, 71):
-    resized(app, px).save(os.path.join(STORE, f'app-icon-{px}x{px}.png'))
+# Partner Center -> Store listing -> "Store logos" (exact sizes the Store asks for)
+#   9:16 poster art 720x1080 / 1440x2160 and 1:1 box art 1080x1080 / 2160x2160 : artwork with a background
+#   1:1 app tile icon 300x300 / 150x150 / 71x71 : the icon alone on a TRANSPARENT background
+for f in os.listdir(STORE):
+    os.remove(os.path.join(STORE, f))
+for px in (300, 150, 71):
+    resized(app, px).save(os.path.join(STORE, f'app-tile-icon-{px}x{px}.png'))
+
+ROBOTO = '/usr/share/fonts/truetype/google-fonts/ofl/roboto/Roboto[wdth,wght].ttf'
+
+
+def font(px, weight):
+    """Roboto (variable) when installed, otherwise a common system font"""
+    for path, variable in ((ROBOTO, True), ('C:/Windows/Fonts/segoeuib.ttf' if weight >= 600 else 'C:/Windows/Fonts/segoeui.ttf', False),
+                           ('/System/Library/Fonts/Helvetica.ttc', False), ('DejaVuSans-Bold.ttf' if weight >= 600 else 'DejaVuSans.ttf', False)):
+        try:
+            f = ImageFont.truetype(path, px)
+            if variable:
+                f.set_variation_by_axes([weight, 100])  # axes: weight, width
+            return f
+        except Exception:
+            continue
+    return ImageFont.load_default()
+
+
+def store_art(w, h):
+    """Dark plum background with soft Expressive shapes, the icon and the name"""
+    img = Image.new('RGBA', (w, h))
+    px = img.load()
+    top, bot = (66, 12, 36), (20, 5, 13)
+    col = Image.new('RGBA', (1, h))
+    for y in range(h):
+        t = y / (h - 1)
+        col.putpixel((0, y), tuple(round(top[i] + (bot[i] - top[i]) * t) for i in range(3)) + (255,))
+    img = col.resize((w, h))
+    # soft pink glow behind the icon
+    glow = Image.new('L', (w, h), 0)
+    gs = int(min(w, h) * 0.95)
+    cy = int(h * (0.36 if h > w else 0.40))
+    ImageDraw.Draw(glow).ellipse((w // 2 - gs // 2, cy - gs // 2, w // 2 + gs // 2, cy + gs // 2), fill=90)
+    glow = glow.filter(ImageFilter.GaussianBlur(gs * 0.18))
+    pink = Image.new('RGBA', (w, h), BRAND + (0,))
+    pink.putalpha(glow)
+    img = Image.alpha_composite(img, pink)
+    # faint shapes
+    for (cx, cyy, sz, lobes, a) in ((0.0, 0.06, 0.8, 8, 26), (1.0, 0.98, 0.7, 6, 22)):
+        side = int(min(w, h) * sz)
+        m = cookie_mask(side, radius_ratio=0.48, lobes=lobes, depth=0.05).point(lambda v, a=a: int(v * a / 255))
+        sh = Image.new('RGBA', (side, side), SOFT + (0,))
+        sh.putalpha(m)
+        img.alpha_composite(sh, (int(w * cx - side / 2), int(h * cyy - side / 2)))
+    # icon
+    isz = int(min(w * 0.64, h * 0.40) if h > w else min(w, h) * 0.52)
+    ic = resized(app, isz)
+    iy = int(h * 0.36 - isz / 2) if h > w else int(h * 0.40 - isz / 2)
+    img.alpha_composite(ic, ((w - isz) // 2, iy))
+    # name + tagline
+    d = ImageDraw.Draw(img)
+    big = font(int(w * 0.105), 700)
+    small = font(int(w * 0.042), 400)
+    ty = iy + isz + int(h * 0.05)
+    d.text((w / 2, ty), 'Material Music', font=big, fill=(255, 255, 255, 255), anchor='mt')
+    d.text((w / 2, ty + int(w * 0.14)), 'Offline music player', font=small, fill=SOFT + (255,), anchor='mt')
+    return img
+
+
+for (w, h, name) in ((1440, 2160, 'poster-art-1440x2160'), (2160, 2160, 'box-art-2160x2160')):
+    art = store_art(w, h)
+    art.convert('RGB').save(os.path.join(STORE, name + '.png'), optimize=True)
+    half = art.resize((w // 2, h // 2), Image.LANCZOS).convert('RGB')
+    half.save(os.path.join(STORE, name.replace(str(w), str(w // 2)).replace(str(h), str(h // 2)) + '.png'), optimize=True)
 
 print('msix assets written to', MSIX)

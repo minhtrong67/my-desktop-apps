@@ -1,90 +1,76 @@
 <div align="center">
 
-<img src="src-tauri/icons/icon.png" width="96" alt="Biểu tượng Site Launcher" />
+<img src="src-tauri/icons/icon.png" width="120" alt="Biểu tượng Site Launcher" />
 
 # Site Launcher
 
 **Mở profile trình duyệt chỉ với một cú click, kèm các trang web bạn chọn.**
 
-![Author](https://img.shields.io/badge/author-minhtrong67-0078d4?style=for-the-badge)
-![AI](https://img.shields.io/badge/built%20with%20AI-Claude-8764b8?style=for-the-badge)
-
-![Tauri](https://img.shields.io/badge/Tauri-2-24c8db?logo=tauri&logoColor=white)
-![React](https://img.shields.io/badge/React-18-61dafb?logo=react&logoColor=black)
-![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011-0078d4?logo=windows&logoColor=white)
-![License](https://img.shields.io/badge/license-MIT-green)
-
 [English](README.md) · Tiếng Việt
 
-</div>
+<br />
 
-Tạo bởi **minhtrong67** với sự hỗ trợ của trợ lý AI **Claude**.
+![Open Source](https://img.shields.io/badge/Open%20Source-100%25-3fb950?style=for-the-badge&logo=opensourceinitiative&logoColor=white)
+![License](https://img.shields.io/badge/License-MIT-0078d4?style=for-the-badge)
+![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011-0078d4?style=for-the-badge&logo=windows&logoColor=white)
+
+![Tauri](https://img.shields.io/badge/Tauri-2-24C8DB?style=flat-square&logo=tauri&logoColor=white)
+![Rust](https://img.shields.io/badge/Rust-stable-000000?style=flat-square&logo=rust&logoColor=white)
+![React](https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react&logoColor=black)
+![Vite](https://img.shields.io/badge/Vite-6-646CFF?style=flat-square&logo=vite&logoColor=white)
+![pnpm](https://img.shields.io/badge/pnpm-package%20manager-F69220?style=flat-square&logo=pnpm&logoColor=white)
+
+</div>
 
 ## Giới thiệu
 
 Nếu bạn dùng nhiều profile trình duyệt (công việc, cá nhân, giải trí...), việc mở từng profile rồi tải lại cùng các trang web rất lặp đi lặp lại. **Site Launcher** đọc danh sách profile của các trình duyệt đã cài, rồi mở một hoặc nhiều profile cùng lúc, với các trang web bạn chọn đã nằm sẵn trong tab. App cũng đóng được profile và cho biết profile nào đang chạy.
 
-Hỗ trợ **Google Chrome, Microsoft Edge, Brave, Vivaldi, Cốc Cốc và Mozilla Firefox**. Đây là app native nhỏ gọn: backend Rust, giao diện React.
+Hỗ trợ **Google Chrome · Microsoft Edge · Brave · Vivaldi · Cốc Cốc · Mozilla Firefox**.
 
 ## Ảnh chụp màn hình
 
-<!-- Đặt ảnh vào thư mục screenshots (image01.png, image02.png, ...) rồi hiển thị ở đây:
+<!-- Thêm ảnh vào thư mục screenshots (image01.png, image02.png, ...) rồi hiển thị ở đây:
 <img src="screenshots/image01.png" alt="Cửa sổ chính" />
 -->
 
 ## Tính năng
 
-- **Microsoft Fluent Design.** Giao diện kiểu Windows 11: nền Mica, Mica Alt hoặc Acrylic (trong Cài đặt), thẻ nhiều lớp, góc bo 4 px và 8 px, màu nhấn xanh Windows, giao diện sáng, tối hoặc theo hệ thống.
-- **Nhiều trình duyệt.** Chọn trình duyệt ở thanh tab; chỉ hiện các trình duyệt đã cài. Mỗi trình duyệt có danh sách profile riêng.
-- **Trang web sẽ mở, tối đa 5.** Nhập địa chỉ (chỉ cần `github.com`, `https://` được tự thêm) hoặc tick chọn trong dropdown. Mỗi trang mở thành một tab. Để trống nếu chỉ muốn mở profile.
-- **Dropdown trang đã lưu.** Mọi địa chỉ bạn nhập hoặc đã mở đều được ghi nhớ. Lần sau chọn một hoặc nhiều trang trong danh sách (tối đa 5), dùng được bàn phím, xóa từng trang hoặc xóa hết trong Cài đặt.
-- **Trang riêng cho từng profile.** Mỗi profile dùng danh sách chung hoặc danh sách riêng. Nút trên mỗi hàng cho biết profile sẽ mở bao nhiêu trang.
-- **Mở nhanh.** Bấm vào profile để mở. Chọn nhiều profile rồi mở cùng lúc, hoặc mở tất cả.
-- **Đóng profile.** Đóng một profile, các profile đã chọn, hoặc mọi profile đang chạy. Trình duyệt nhận yêu cầu đóng cửa sổ bình thường nên có thể khôi phục tab lần sau.
-- **Trạng thái trực tiếp.** Chấm xanh và nhãn "Đang mở" cho biết profile nào đang chạy.
-- **Tìm kiếm và phím tắt.** Lọc theo tên hoặc email. `Ctrl+F` vào ô tìm kiếm, `Ctrl+A` chọn tất cả, `Esc` xóa tìm kiếm, bỏ chọn hoặc đóng bảng.
-- **Tiếng Việt và English**, đổi được bất cứ lúc nào.
-- **Cửa sổ khi mở app.** *Ghi nhớ kích thước* lần kéo gần nhất, hoặc *luôn phóng to tối đa*.
-- **Bộ cài đặt có thương hiệu.** Icon app, setup, uninstall và ảnh cho trình cài đặt, trình cài có tiếng Việt và tiếng Anh.
+| | |
+| --- | --- |
+| **Fluent Design** | Giao diện Windows 11 với thanh tiêu đề tích hợp, sáng, tối hoặc theo hệ thống |
+| **Hiệu ứng nền** | Mica (mặc định), Mica Alt, Acrylic và Smoke, chọn trực quan |
+| **Màu chủ đề** | Đủ màu nhấn của Windows, hoặc *Tự động* theo màu Windows (mặc định) |
+| **Cỡ chữ** | Nhỏ, Vừa hoặc Lớn, dùng font hệ thống |
+| **Ngôn ngữ** | Tiếng Việt, English hoặc theo hệ thống |
+| **Nhiều trình duyệt** | Chỉ hiện trình duyệt đã cài, mỗi trình duyệt có danh sách profile riêng |
+| **Trang web sẽ mở** | Tối đa 5 trang mỗi lần, mỗi trang một tab, chọn từ danh sách đã lưu hoặc nhập mới |
+| **Trang riêng cho profile** | Dùng danh sách chung hoặc danh sách riêng cho từng profile |
+| **Mở và đóng** | Một profile, nhiều profile đã chọn hoặc tất cả. Khi đóng, trình duyệt nhận yêu cầu đóng bình thường nên vẫn khôi phục được tab |
+| **Trạng thái trực tiếp** | Chấm xanh và nhãn *Đang mở* cho biết profile nào đang chạy |
+| **Cửa sổ** | Ghi nhớ kích thước lần trước, hoặc luôn mở phóng to |
+| **Phím tắt** | `Ctrl+F` tìm kiếm · `Ctrl+A` chọn tất cả · `Esc` bỏ chọn hoặc đóng |
 
 ## Cài đặt
 
-### Yêu cầu
-
-- Windows 10 hoặc 11 (đóng profile và hiệu ứng nền cần Windows; Mica và Mica Alt cần Windows 11, Acrylic chạy được trên Windows 10)
-- Ít nhất một trình duyệt được hỗ trợ
-- Microsoft Edge WebView2 Runtime (đã có sẵn trong Windows 11)
-
-### Cài từ file setup
+**Yêu cầu:** Windows 10 hoặc 11, ít nhất một trình duyệt được hỗ trợ và Microsoft Edge WebView2 Runtime (đã có sẵn trong Windows 11). Mica cần Windows 11; Mica Alt cần Windows 11 22H2 trở lên. Acrylic và Smoke chạy được trên Windows 10.
 
 1. Build bộ cài (xem [Build](#build)) hoặc tải từ trang releases.
-2. Chạy `Site Launcher_0.1.0_x64-setup.exe`. Cài cho người dùng hiện tại, không cần quyền quản trị.
+2. Chạy `Site Launcher_<phiên bản>_x64-setup.exe`. Bộ cài cài cho người dùng hiện tại, không cần quyền quản trị.
 3. Mở **Site Launcher** từ menu Start.
 
 > Trang cần đăng nhập sẽ mở ở trạng thái chưa đăng nhập, trừ khi profile đó đã đăng nhập sẵn.
 
-## Công nghệ
-
-| Lớp | Công nghệ |
-| --- | --- |
-| Khung app | [Tauri 2](https://tauri.app) (Rust) |
-| Giao diện | React 18, Vite 6 |
-| Thiết kế | Microsoft Fluent Design, hiệu ứng nền của Windows |
-| Styling | CSS thuần, giao diện sáng và tối |
-| Backend | Rust, `serde_json`, gọi trực tiếp Win32 (`user32`, `kernel32`) |
-| Bộ cài | NSIS, cài theo người dùng |
-| Trình quản lý gói | pnpm |
-
 ## Phát triển
 
-Yêu cầu: [Node.js](https://nodejs.org) 18+, [pnpm](https://pnpm.io), [Rust](https://rustup.rs) (stable) và [điều kiện cần của Tauri trên Windows](https://tauri.app/start/prerequisites/) (Microsoft C++ Build Tools).
+Yêu cầu: [Node.js](https://nodejs.org) 18+, [pnpm](https://pnpm.io), [Rust](https://rustup.rs) (stable) và [các yêu cầu của Tauri trên Windows](https://tauri.app/start/prerequisites/).
 
 ```bash
-pnpm install    # cài thư viện
-pnpm dev        # chạy app ở chế độ phát triển
+pnpm install   # cài thư viện
+pnpm dev       # chạy app ở chế độ phát triển
 ```
 
-Dự án nằm trong một Cargo workspace (`members = ["*/src-tauri"]`) nên Rust dùng chung thư mục `target` của workspace.
+Dự án nằm trong một Cargo workspace (`members = ["*/src-tauri"]`), nên mọi bản build Rust dùng chung một thư mục `target`.
 
 ## Build
 
@@ -94,22 +80,69 @@ pnpm build
 
 Kết quả, tính từ thư mục gốc của workspace:
 
-- `target/release/site-launcher.exe` — bản chạy trực tiếp
-- `target/release/bundle/nsis/` — bộ cài
+- `target/release/site-launcher.exe`: file chạy trực tiếp
+- `target/release/bundle/nsis/`: bộ cài
 
-### Cách hoạt động
+Phiên bản lấy từ `package.json`. Hãy tăng số ở đó trước mỗi lần phát hành (và trong `src-tauri/Cargo.toml`).
 
-- **Chrome, Edge, Brave, Vivaldi, Cốc Cốc:** profile lấy từ file `Local State` của trình duyệt. Mở bằng `<trình duyệt> --profile-directory=<dir> --new-window <các trang...>`.
-- **Firefox:** profile lấy từ `profiles.ini`. Mở bằng `firefox -no-remote -P <tên> -new-window <trang đầu> -new-tab <các trang còn lại...>`. Firefox không hiện tên profile trên cửa sổ nên "Đang mở" chỉ nhận diện cửa sổ do Site Launcher mở. Profile đang mở sẵn trong Firefox không thể mở lần thứ hai.
-- **Đóng** theo dõi các cửa sổ app đã mở và, với trình duyệt Chromium, cả cửa sổ có tiêu đề chứa tên profile. Chỉ cửa sổ thuộc đúng file chạy của trình duyệt đó bị tác động.
-- Cài đặt và các trang đã lưu được lưu cục bộ trong app.
+## Cách hoạt động
 
-Nếu trình duyệt cài ở vị trí khác thường, chỉnh hàm `exe_path()` trong `src-tauri/src/main.rs`.
+- **Trình duyệt Chromium:** danh sách profile lấy từ file `Local State`. Lệnh mở là `<browser> --profile-directory=<dir> --new-window <urls...>`.
+- **Firefox:** danh sách profile lấy từ `profiles.ini`. Lệnh mở là `firefox -no-remote -P <name> -new-window <url> -new-tab <urls...>`. Firefox không hiện tên profile trên cửa sổ, nên *Đang mở* chỉ nhận diện cửa sổ do Site Launcher mở.
+- **Đóng profile** dựa trên các cửa sổ app đã mở và, với Chromium, các cửa sổ có tiêu đề chứa tên profile. Chỉ đụng tới cửa sổ của đúng trình duyệt.
+- **Màu nhấn** đọc từ Registry của Windows. **Cài đặt** và các trang đã lưu được lưu cục bộ trong app.
+
+Nếu trình duyệt cài ở vị trí khác thường, hãy chỉnh `exe_path()` trong `src-tauri/src/main.rs`.
 
 ## Cấu trúc dự án
 
-Xem sơ đồ trong [README.md](README.md#project-structure).
+```
+site-launcher/
+├── src/
+│   ├── components/
+│   │   ├── AccentPicker.jsx    # bảng màu nhấn và công tắc Tự động
+│   │   ├── Avatar.jsx          # ảnh profile, dự phòng là chữ cái
+│   │   ├── Controls.jsx        # pivot, nút phân đoạn, radio, checkbox, switch
+│   │   ├── EffectPicker.jsx    # thẻ Mica, Mica Alt, Acrylic, Smoke
+│   │   ├── Fav.jsx             # ô chữ cái màu cho trang web
+│   │   ├── Icons.jsx           # logo app và biểu tượng
+│   │   ├── Row.jsx             # một dòng profile
+│   │   ├── SettingsPanel.jsx   # cài đặt và giới thiệu
+│   │   ├── SitePicker.jsx      # ô chọn nhiều trang (tối đa 5)
+│   │   ├── SitesCard.jsx       # thẻ trang web mặc định
+│   │   ├── SitesModal.jsx      # trang riêng cho một profile
+│   │   ├── TitleBar.jsx        # thanh tiêu đề tích hợp
+│   │   ├── Toast.jsx           # thông báo
+│   │   └── Tooltip.jsx         # tooltip luôn nằm trong cửa sổ
+│   ├── App.jsx                 # màn hình chính và logic
+│   ├── i18n.js                 # chuỗi tiếng Anh và tiếng Việt
+│   ├── main.jsx                # điểm khởi động
+│   ├── settings.js             # cài đặt được lưu
+│   ├── sites.js                # xử lý địa chỉ web
+│   ├── styles.js               # CSS Fluent Design
+│   ├── tauri.js                # gọi Tauri và hiệu ứng nền
+│   └── theme.js                # bảng màu nhấn và tính màu
+├── src-tauri/
+│   ├── capabilities/           # quyền cửa sổ
+│   ├── icons/                  # icon app, bộ cài và Microsoft Store
+│   ├── src/main.rs             # trình duyệt, profile, mở, đóng, màu nhấn
+│   ├── Cargo.toml
+│   └── tauri.conf.json
+├── screenshots/
+├── index.html
+├── package.json
+└── vite.config.js
+```
+
+## Đóng góp
+
+Site Launcher là dự án mã nguồn mở hoàn toàn. Rất hoan nghênh issue và pull request.
+
+## Ghi nhận
+
+- **Tác giả:** [minhtrong67](https://github.com/minhtrong67)
+- **Hỗ trợ AI:** Claude Sonnet 5.5
 
 ## Giấy phép
 
-MIT, xem [LICENSE](LICENSE).
+[MIT](LICENSE) © 2026 minhtrong67

@@ -79,7 +79,6 @@ function HighlightLayer({ activeId, wrap }: { activeId: number | null; wrap: boo
   const regex = useFind((f) => f.regex);
   const rev = useUi((u) => u.editRev);
   const zoom = useSettings((s) => s.zoom);
-  const font = useSettings((s) => s.font);
   const size = useSettings((s) => s.textSize);
 
   useEffect(() => {
@@ -108,7 +107,7 @@ function HighlightLayer({ activeId, wrap }: { activeId: number | null; wrap: boo
     frag.appendChild(document.createTextNode(text.slice(pos) + "\n "));
     inner.appendChild(frag);
     inner.style.transform = `translate(${-ta.scrollLeft}px, ${-ta.scrollTop}px)`;
-  }, [open, query, matchCase, wholeWord, regex, rev, activeId, wrap, zoom, font, size]);
+  }, [open, query, matchCase, wholeWord, regex, rev, activeId, wrap, zoom, size]);
 
   useEffect(() => {
     const ta = activeId === null ? undefined : editors.get(activeId);
@@ -143,7 +142,6 @@ function Gutter({ activeId, wrap }: { activeId: number | null; wrap: boolean }) 
   const innerRef = useRef<HTMLDivElement>(null);
   const rev = useUi((u) => u.editRev);
   const zoom = useSettings((s) => s.zoom);
-  const font = useSettings((s) => s.font);
   const size = useSettings((s) => s.textSize);
   const cur = useCursor((c) => c.ln);
   // tops === null -> every line has the same height (no wrapping)
@@ -253,7 +251,7 @@ function Gutter({ activeId, wrap }: { activeId: number | null; wrap: boolean }) 
   // text, font or size changed: remeasure (debounced)
   useEffect(() => {
     remeasure.current();
-  }, [rev, zoom, font, size]);
+  }, [rev, zoom, size]);
 
   const { n, lh, tops, hidden } = lay.current;
   const items: ReactNode[] = [];

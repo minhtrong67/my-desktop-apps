@@ -222,15 +222,81 @@ export function parseJson(text: string, opts: { lenient?: boolean } = {}): JNode
   }
 }
 
+/** JSON flavours the app understands. `jsonc` and `json5` allow comments, trailing commas and relaxed quoting; `jsonl` is one value per line. */
+export type DocKind = 'json' | 'jsonc' | 'json5' | 'jsonl';
+
 export interface ParseResult {
   ok: boolean;
   empty: boolean;
   node?: JNode;
   error?: { code: string; pos: number; arg?: string; line: number; col: number };
   repairable?: boolean;
+  /** The flavour that was actually used (a plain document that turns out to be JSON Lines reports `jsonl`). */
+  kind?: DocKind;
+  /** Parsed with the relaxed rules (JSONC / JSON5). */
+  lenient?: boolean;
+  /** JSON Lines: number of records. */
+  lines?: number;
 }
 
-const CACHE = new Map<string, ParseResult>();
+/** Work out the flavour from a file name or path. */
+export function kindFromName(name: string | null | undefined): DocKind {
+  const n = (name ?? '').toLowerCase();
+  if (/\.(jsonl|ndjson)$/.test(n)) return 'jsonl';
+  if (/\.json5$/.test(n)) return 'json5';
+  if (/\.(jsonc|code-workspace)$/.test(n) || /(^|[\\/])(tsconfig|jsconfig)[^\\/]*\.json$/.test(n)) return 'jsonc';
+  return 'json';
+}
+
+let resolveKind: () => DocKind = () => 'json';
+/** The editor asks this for the flavour of the document that is currently open. */
+export function setKindResolver(fn: () => DocKind) { resolveKind = fn; }
+
+const CACHES: Record<DocKind, Map<string, ParseResult>> = { json: new Map(), jsonc: new Map(), json5: new Map(), jsonl: new Map() };
+
+/** True when the text holds a // or /* comment outside of any string. */
+export function hasComments(text: string): boolean {
+  let q = '';
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '\\') i++; else if (c === q) q = ''; continue; }
+    if (c === '"' || c === "'") { q = c; continue; }
+    if (c === '/' && (text[i + 1] === '/' || text[i + 1] === '*')) return true;
+  }
+  return false;
+}
+
+function shift(n: JNode, off: number): void {
+  n.start += off; n.end += off;
+  if (n.type === 'object') for (const p of n.props) { p.keyStart += off; p.keyEnd += off; shift(p.value, off); }
+  else if (n.type === 'array') for (const it of n.items) shift(it, off);
+}
+
+/** JSON Lines: every non-empty line is its own value. The result is a virtual array so tree, query, compare and convert just work. */
+function analyzeLines(text: string, sniff: boolean): ParseResult | null {
+  const items: JNode[] = [];
+  let off = 0;
+  for (const raw of text.split('\n')) {
+    const line = raw.endsWith('\r') ? raw.slice(0, -1) : raw;
+    if (line.trim()) {
+      try {
+        const node = parseJson(line);
+        if (sniff && node.type !== 'object' && node.type !== 'array') return null;
+        shift(node, off);
+        items.push(node);
+      } catch (e) {
+        if (!(e instanceof JsonError)) throw e;
+        if (sniff) return null;
+        const pos = off + e.pos;
+        const { line: l, col } = lineCol(text, pos);
+        return { ok: false, empty: false, kind: 'jsonl', error: { code: e.code, pos, arg: e.arg, line: l, col } };
+      }
+    }
+    off += raw.length + 1;
+  }
+  if (sniff && items.length < 2) return null;
+  return { ok: true, empty: false, kind: 'jsonl', lines: items.length, node: { type: 'array', items, start: 0, end: text.length } };
+}
 
 export function lineCol(text: string, pos: number) {
   let line = 1, last = -1;
@@ -238,25 +304,30 @@ export function lineCol(text: string, pos: number) {
   return { line, col: pos - last };
 }
 
-/** Parse with memoisation of the last text (editor, tree and status bar share it). */
-export function analyze(text: string): ParseResult {
-  const hit = CACHE.get(text);
-  if (hit) { CACHE.delete(text); CACHE.set(text, hit); return hit; }
+/** Parse with memoisation of the last texts (editor, tree and status bar share it). `kind` defaults to the open document's flavour. */
+export function analyze(text: string, kind: DocKind = resolveKind()): ParseResult {
+  const cache = CACHES[kind];
+  const hit = cache.get(text);
+  if (hit) { cache.delete(text); cache.set(text, hit); return hit; }
   let r: ParseResult;
-  if (!text.trim()) r = { ok: false, empty: true };
+  if (!text.trim()) r = { ok: false, empty: true, kind };
+  else if (kind === 'jsonl') r = analyzeLines(text, false)!;
   else {
-    try { r = { ok: true, empty: false, node: parseJson(text) }; }
+    const lenient = kind !== 'json';
+    try { r = { ok: true, empty: false, kind, lenient, node: parseJson(text, { lenient }) }; }
     catch (e) {
       if (!(e instanceof JsonError)) throw e;
       const { line, col } = lineCol(text, e.pos);
       let repairable = false;
-      try { parseJson(text, { lenient: true }); repairable = true; } catch { /* not repairable */ }
-      r = { ok: false, empty: false, error: { code: e.code, pos: e.pos, arg: e.arg, line, col }, repairable };
+      if (!lenient) { try { parseJson(text, { lenient: true }); repairable = true; } catch { /* not repairable */ } }
+      r = { ok: false, empty: false, kind, error: { code: e.code, pos: e.pos, arg: e.arg, line, col }, repairable };
+      // A plain .json (or untitled) document that is really one JSON value per line is treated as JSON Lines.
+      if (kind === 'json' && text.includes('\n')) { const l = analyzeLines(text, true); if (l) r = l; }
     }
   }
   if (text.length < 4_000_000) {
-    CACHE.set(text, r);
-    if (CACHE.size > 6) CACHE.delete(CACHE.keys().next().value as string);
+    cache.set(text, r);
+    if (cache.size > 6) cache.delete(cache.keys().next().value as string);
   }
   return r;
 }

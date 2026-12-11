@@ -9,13 +9,13 @@ import { CommandPalette, ConfirmDialog, GotoDialog } from "./components/Dialogs"
 import { ToastHost } from "./components/ui/Controls";
 import { TooltipHost } from "./components/ui/Tooltip";
 import { useDocs, docName } from "./store/docs";
-import { useSettings, getSettings } from "./store/settings";
+import { useSettings, getSettings, flushSettings, type WinState } from "./store/settings";
 import { useFind, useUi, toast } from "./store/ui";
 import { handleShortcut } from "./lib/commands";
 import { checkExternalChanges, confirmAllClosed, newTab, openPaths } from "./lib/actions";
 import { markSessionReady, persistSession, restoreSession } from "./lib/session";
 import { scheduleStatus } from "./lib/editorOps";
-import { PhysicalPosition, PhysicalSize, availableMonitors, getCurrentWebview, isTauri, listen, startupFiles, win } from "./lib/tauri";
+import { PhysicalPosition, PhysicalSize, availableMonitors, getCurrentWebview, isTauri, listen, startupFiles, win, windowStateLoad, windowStateSave } from "./lib/tauri";
 import { enableWindowEffect } from "./lib/appearance";
 import { ZenTitleBar } from "./components/WindowControls";
 import { ContextMenuHost } from "./components/ContextMenu";
@@ -36,7 +36,17 @@ async function isReachable(x: number, y: number, width: number) {
 async function setupWindow() {
   const w = win();
   if (!w) return;
-  const { windowMode, winState } = getSettings();
+  const { windowMode } = getSettings();
+  let winState: WinState | null = getSettings().winState;
+  if (windowMode === "remember") {
+    // the file written on close is the most reliable copy; web storage is the fallback
+    try {
+      const raw = await windowStateLoad();
+      if (raw) winState = JSON.parse(raw) as WinState;
+    } catch {
+      /* damaged file: use the stored settings */
+    }
+  }
   try {
     if (windowMode === "maximized") await w.maximize();
     else if (winState) {
@@ -77,12 +87,14 @@ function useWindowEvents() {
       const [max, full, min] = await Promise.all([w.isMaximized(), w.isFullscreen(), w.isMinimized()]);
       if (full || min) return;
       const prev = getSettings().winState;
-      if (max) {
-        useSettings.getState().set({ winState: prev ? { ...prev, maximized: true } : { w: 1100, h: 720, maximized: true } });
-      } else {
+      let next: WinState;
+      if (max) next = prev ? { ...prev, maximized: true } : { w: 1100, h: 720, maximized: true };
+      else {
         const [size, pos, scale] = await Promise.all([w.innerSize(), w.outerPosition(), w.scaleFactor()]);
-        useSettings.getState().set({ winState: { w: size.width, h: size.height, x: pos.x, y: pos.y, scale, maximized: false } });
+        next = { w: size.width, h: size.height, x: pos.x, y: pos.y, scale, maximized: false };
       }
+      useSettings.getState().set({ winState: next });
+      await windowStateSave(JSON.stringify(next));
     };
     const saveSoon = debounce(() => void capture().catch(() => {}), 400);
     offs.push(w.onResized(saveSoon));
@@ -93,6 +105,7 @@ function useWindowEvents() {
         e.preventDefault();
         saveSoon.cancel();
         await capture().catch(() => {}); // the last resize may still be waiting for the timer
+        flushSettings(); // write now: the window is destroyed right after this
         if (await confirmAllClosed()) await w.destroy();
       }),
     );
@@ -132,7 +145,7 @@ export default function App() {
   const statusBar = useSettings((s) => s.statusBar);
   const vertical = useSettings((s) => s.tabLayout === "vertical");
   const zen = useUi((s) => s.zen);
-  const integrated = useSettings((s) => s.titleBar === "integrated") && isTauri;
+  const integrated = isTauri;
   const activeName = useDocs((s) => {
     const d = s.docs.find((x) => x.id === s.activeId);
     return d ? (d.dirty ? "● " : "") + docName(d) : "";

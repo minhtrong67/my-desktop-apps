@@ -1,14 +1,18 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { invoke, appWindow, applyEffect, logicalSize } from "./tauri.js";
-import { loadSettings, saveSettings } from "./settings.js";
+import { loadSettings, resolveLang, saveSettings } from "./settings.js";
+import { ACCENT_KEYS, DEFAULT_ACCENT, accentVars, isHex } from "./theme.js";
 import { MAX_SITES, cleanUrls, normalizeUrl } from "./sites.js";
 import { makeT, errText } from "./i18n.js";
 import Row from "./components/Row.jsx";
 import SettingsPanel from "./components/SettingsPanel.jsx";
 import SitesCard from "./components/SitesCard.jsx";
 import SitesModal from "./components/SitesModal.jsx";
+import TitleBar from "./components/TitleBar.jsx";
+import Toast from "./components/Toast.jsx";
+import Tooltip from "./components/Tooltip.jsx";
 import { Pivot } from "./components/Controls.jsx";
-import { Info, Logo, Refresh, Search, Sliders } from "./components/Icons.jsx";
+import { Info, Refresh, Search } from "./components/Icons.jsx";
 
 const darkQuery = () => matchMedia("(prefers-color-scheme: dark)");
 
@@ -17,7 +21,8 @@ export default function App() {
   const first = useRef(s); // cài đặt lúc khởi động, dùng cho cửa sổ
   const patch = useCallback((p) => setS((v) => ({ ...v, ...p })), []);
   useEffect(() => saveSettings(s), [s]);
-  const t = useMemo(() => makeT(s.lang), [s.lang]);
+  const lang = resolveLang(s.lang);
+  const t = useMemo(() => makeT(lang), [lang]);
 
   const [browsers, setBrowsers] = useState(null); // null: đang dò các trình duyệt đã cài
   const [profiles, setProfiles] = useState([]);
@@ -33,7 +38,6 @@ export default function App() {
   const [sysDark, setSysDark] = useState(() => darkQuery().matches);
 
   const searchRef = useRef(null);
-  const toastTimer = useRef();
   const cfg = useRef(s); // luôn là cài đặt mới nhất, để callback không phải đổi
   cfg.current = s;
 
@@ -52,7 +56,8 @@ export default function App() {
     return () => mq.removeEventListener("change", on);
   }, []);
 
-  const resolved = s.theme === "system" ? (sysDark ? "dark" : "light") : s.theme;
+  // Smoke là lớp phủ đen nên luôn dùng giao diện tối
+  const resolved = s.effect === "smoke" ? "dark" : s.theme === "system" ? (sysDark ? "dark" : "light") : s.theme;
   const themed = useRef(false);
   useLayoutEffect(() => {
     const root = document.documentElement;
@@ -64,24 +69,50 @@ export default function App() {
     root.dataset.theme = resolved;
   }, [resolved]);
   useLayoutEffect(() => {
-    document.documentElement.lang = s.lang;
-  }, [s.lang]);
+    document.documentElement.lang = lang;
+  }, [lang]);
+  useLayoutEffect(() => {
+    document.documentElement.dataset.fs = s.fontSize;
+  }, [s.fontSize]);
   useEffect(() => {
-    appWindow()?.setTheme(s.theme === "system" ? null : s.theme).catch(() => {});
-  }, [s.theme]);
+    const mode = s.effect === "smoke" ? "dark" : s.theme === "system" ? null : s.theme;
+    appWindow()?.setTheme(mode).catch(() => {});
+  }, [s.theme, s.effect]);
+
+  // ---- Màu chủ đề: theo Windows (mặc định) hoặc màu đã chọn ----
+  const [sysAccent, setSysAccent] = useState(DEFAULT_ACCENT);
+  useEffect(() => {
+    const read = () =>
+      invoke("system_accent")
+        .then((c) => isHex(c) && setSysAccent(c))
+        .catch(() => {});
+    read();
+    addEventListener("focus", read);
+    return () => removeEventListener("focus", read);
+  }, []);
+  const accent = s.accentAuto ? sysAccent : s.accent;
+  useLayoutEffect(() => {
+    const st = document.documentElement.style;
+    const vars = accentVars(accent, resolved === "dark");
+    ACCENT_KEYS.forEach((k) => st.setProperty(k, vars[k]));
+  }, [accent, resolved]);
 
   // ---- Cửa sổ: áp dụng hiệu ứng nền và kích thước, rồi mới hiện ----
   const shown = useRef(false);
+  const [ready, setReady] = useState(false); // cửa sổ đã khôi phục xong và đã hiện
+  const [fx, setFx] = useState("none"); // hiệu ứng đang thực sự áp dụng
+  const fxDark = s.effect === "acrylic" && resolved === "dark"; // Acrylic cần đổi màu phủ theo giao diện
   useEffect(() => {
     let dead = false;
     (async () => {
-      const applied = await applyEffect(s.effect);
+      const applied = await applyEffect(s.effect, fxDark);
       if (dead) return;
       document.documentElement.dataset.fx = applied;
+      setFx(applied);
       if (shown.current) return;
       shown.current = true;
       const w = appWindow();
-      if (!w) return;
+      if (!w) return setReady(true);
       const init = first.current;
       try {
         if (init.windowMode === "maximized") {
@@ -96,16 +127,17 @@ export default function App() {
       try {
         await w.show();
       } catch {}
+      setReady(true);
     })();
     return () => {
       dead = true;
     };
-  }, [s.effect]);
+  }, [s.effect, fxDark]);
 
   // Ghi nhớ kích thước khi người dùng kéo cửa sổ
   useEffect(() => {
     const w = appWindow();
-    if (!w || s.windowMode !== "remember") return;
+    if (!w || !ready || s.windowMode !== "remember") return;
     let timer;
     let off;
     let dead = false;
@@ -128,7 +160,7 @@ export default function App() {
       clearTimeout(timer);
       off?.();
     };
-  }, [s.windowMode, patch]);
+  }, [ready, s.windowMode, patch]);
 
   // ---- Trình duyệt và profile ----
   useEffect(() => {
@@ -225,11 +257,8 @@ export default function App() {
   );
 
   // ---- Hành động ----
-  const notify = useCallback((text, kind = "ok") => {
-    clearTimeout(toastTimer.current);
-    setToast({ text, kind, id: Date.now() });
-    toastTimer.current = setTimeout(() => setToast(null), 2800);
-  }, []);
+  const notify = useCallback((text, kind = "ok") => setToast({ text, kind, id: Date.now() }), []);
+  const clearToast = useCallback(() => setToast(null), []);
 
   const open = useCallback(
     async (dirs) => {
@@ -371,32 +400,11 @@ export default function App() {
     );
 
   return (
-    <>
-      <main>
-        <header className="top">
-          <div className="brand">
-            <Logo />
-            <div>
-              <h1>Site Launcher</h1>
-              <p className="sub">{t("tagline")}</p>
-              <p className="credit">
-                {t("by")} <span className="tag author">minhtrong67</span> {t("withAi")} <span className="tag ai">Claude</span>
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            className="ib gear"
-            aria-label={t("settings")}
-            title={t("settings")}
-            aria-expanded={showSettings}
-            onClick={() => setShowSettings((v) => !v)}
-          >
-            <Sliders />
-          </button>
-          {showSettings && <SettingsPanel t={t} s={s} patch={patch} onClose={closeSettings} />}
-        </header>
+    <div className="app">
+      <TitleBar t={t} settingsOpen={showSettings} onSettings={() => setShowSettings((v) => !v)} />
+      {showSettings && <SettingsPanel t={t} s={s} patch={patch} fx={fx} systemAccent={sysAccent} onClose={closeSettings} />}
 
+      <main>
         <SitesCard t={t} tabs={s.tabs} onChange={setTabs} {...picker} />
 
         {browsers?.length > 0 && (
@@ -430,7 +438,7 @@ export default function App() {
           <button type="button" className="btn" onClick={toggleAll} disabled={!shownList.length}>
             {allPicked ? t("clearSel") : t("selectAll")}
           </button>
-          <button type="button" className="ib" aria-label={t("reload")} title={t("reload")} onClick={load} disabled={!active}>
+          <button type="button" className="ib" aria-label={t("reload")} data-tip={t("reload")} onClick={load} disabled={!active}>
             <Refresh />
           </button>
         </div>
@@ -450,12 +458,6 @@ export default function App() {
         />
       )}
 
-      {toast && (
-        <div key={toast.id} className={`toast ${toast.kind === "err" ? "err" : ""}`} role="status">
-          {toast.text}
-        </div>
-      )}
-
       <footer>
         <div>
           <span className="count">
@@ -469,6 +471,8 @@ export default function App() {
           </button>
         </div>
       </footer>
-    </>
+      <Toast toast={toast} onDone={clearToast} />
+      <Tooltip />
+    </div>
   );
 }

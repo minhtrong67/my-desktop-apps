@@ -345,7 +345,7 @@ export function NowPlaying({ open = true, onClosed }: { open?: boolean; onClosed
       </div>
       <div className="relative flex-1 min-h-0 grid grid-cols-1 md:grid-cols-[minmax(340px,5fr)_6fr] gap-8 px-10 pb-8">
         <div className="flex flex-col items-center justify-center min-h-0 gap-5">
-          <div ref={coverRef} className="relative w-[min(46vh,100%)] aspect-square max-w-[440px]" style={{ filter: 'drop-shadow(0 22px 30px rgb(var(--md-primary) / 0.28))' }}><div key={t.id} className="cover-in w-full h-full"><Cover track={t} eager className={`morph-shape vinyl vinyl-slow ${playing ? 'on' : ''} w-full h-full`} style={{ clipPath: playing ? SHAPE_COOKIE : SHAPE_SQUIRCLE }} iconSize={96} /><span className="vinyl-hole w-[12%] h-[12%]" /></div></div>
+          <div ref={coverRef} className="relative w-[min(46vh,100%)] aspect-square max-w-[440px]" style={{ filter: 'drop-shadow(0 22px 30px rgb(var(--md-primary) / 0.28))' }}><div key={t.id} className="cover-in w-full h-full"><Cover track={t} eager className={`morph-shape vinyl vinyl-slow ${playing ? 'on' : ''} w-full h-full`} style={{ clipPath: playing ? SHAPE_COOKIE : SHAPE_SQUIRCLE }} iconSize={96} /></div></div>
           <div data-np className="w-full max-w-[440px]">
             <div className="flex items-center gap-2">
               <div className="min-w-0 flex-1">

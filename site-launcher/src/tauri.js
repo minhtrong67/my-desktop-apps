@@ -13,32 +13,48 @@ export const appWindow = () => {
 };
 export const logicalSize = (w, h) => new LogicalSize(w, h);
 
-// Hiệu ứng nền trong suốt của Windows (Mica, Mica Alt, Acrylic)
 const isWin = /Windows/i.test(navigator.userAgent);
-let win11;
-const isWin11 = async () => {
-  if (win11 !== undefined) return win11;
+
+// Phiên bản nền tảng Windows: < 13 là Windows 10, 13 là Windows 11 21H2, từ 14 là 22H2 trở lên
+let platform;
+const winVersion = async () => {
+  if (platform !== undefined) return platform;
   try {
     const v = await navigator.userAgentData.getHighEntropyValues(["platformVersion"]);
-    win11 = parseInt(v.platformVersion, 10) >= 13;
+    platform = parseInt(v.platformVersion, 10) || 0;
   } catch {
-    win11 = true;
+    platform = 14;
   }
-  return win11;
+  return platform;
 };
 
-// Trả về hiệu ứng thực sự được áp dụng ("none" nếu hệ thống không hỗ trợ)
-export async function applyEffect(want) {
+// Hiệu ứng nền mà máy này hỗ trợ
+export async function effectSupport() {
+  if (!isWin || !appWindow()) return { mica: false, tabbed: false, acrylic: false, smoke: false };
+  const v = await winVersion();
+  return { mica: v >= 13, tabbed: v >= 14, acrylic: true, smoke: true };
+}
+
+const EFFECTS = { mica: Effect.Mica, tabbed: Effect.Tabbed, acrylic: Effect.Acrylic };
+
+// Áp dụng hiệu ứng nền. Trả về hiệu ứng thực sự đang dùng:
+// mica | tabbed | acrylic | smoke, hoặc "none" (nền đặc) khi Windows không hỗ trợ
+export async function applyEffect(want, dark) {
   const w = appWindow();
   if (!w || !isWin) return "none";
+  const sup = await effectSupport();
+  let eff = want;
+  if (eff === "tabbed" && !sup.tabbed) eff = "mica";
+  if (eff === "mica" && !sup.mica) eff = "none";
   try {
-    if (want === "none" || ((want === "mica" || want === "tabbed") && !(await isWin11()))) {
+    if (eff === "none" || eff === "smoke") {
+      // Smoke: cửa sổ trong suốt, lớp phủ đen do CSS vẽ
       await w.clearEffects();
-      return "none";
+    } else {
+      const tint = dark ? [32, 32, 32, 150] : [243, 243, 243, 150];
+      await w.setEffects({ effects: [EFFECTS[eff]], ...(eff === "acrylic" && { color: tint }) });
     }
-    const e = { mica: Effect.Mica, tabbed: Effect.Tabbed, acrylic: Effect.Acrylic }[want];
-    await w.setEffects({ effects: [e] });
-    return want;
+    return eff;
   } catch {
     return "none";
   }

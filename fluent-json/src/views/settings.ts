@@ -69,10 +69,14 @@ function render() {
           `<button class="swatch" role="radio" aria-checked="${!autoOn() && c.toLowerCase() === settings.color.toLowerCase()}" style="--c:${c}" data-color="${c}" title="${c}" aria-label="${c}">${icon('check')}</button>`).join('')}
           <label class="swatch custom" role="radio" aria-checked="${custom}" title="${esc(t('set.custom'))}" style="--c:${custom ? settings.color : 'transparent'}">${custom ? icon('check') : icon('plus')}<input type="color" id="set-color" value="${custom ? settings.color : '#0078d4'}"></label>
         </div></div>`)}
-      ${stack('blend', t('set.effect'), desktop ? t('set.effectDesc') : t('set.effectOnly'), '',
-        `<div class="radio-cards" role="radiogroup">${MATERIALS.map((m) => `
-          <button class="radio-card" role="radio" data-material="${m}" aria-checked="${settings.material === m}" ${desktop ? '' : 'disabled'}>
-            <span class="mat-prev" data-m="${m}"><i></i></span><strong>${esc(t(MAT[m][0]))}</strong><span>${esc(t(MAT[m][1]))}</span></button>`).join('')}</div>`, desktop ? '' : 'dim')}
+      <div class="set-fx${desktop ? '' : ' dim'}">
+        <div class="set-fx-head"><strong>${esc(t('set.effect'))}</strong><span>${esc(desktop ? t('set.effectDesc') : t('set.effectOnly'))}</span></div>
+        <div class="fx-grid" role="radiogroup">${MATERIALS.map((m) => `
+          <button class="fx-card" role="radio" data-material="${m}" aria-checked="${settings.material === m}" ${desktop ? '' : 'disabled'}>
+            <span class="fx-prev" data-m="${m}"><i class="fx-win"><b></b><s></s><u></u><u></u><u></u></i><em class="a"></em><em class="b"></em><span class="fx-check">${icon('check')}</span></span>
+            <span class="fx-name"><strong>${esc(t(MAT[m][0]))}</strong>${m === 'mica' ? `<span class="pill">${esc(t('set.default'))}</span>` : ''}</span>
+            <span class="fx-desc">${esc(t(MAT[m][1]))}</span></button>`).join('')}</div>
+      </div>
       ${row('language', t('set.language'), '', seg('lang', settings.lang, [['system', t('set.system')], ['en', 'English'], ['vi', 'Tiếng Việt']]))}
       ${row('text', t('set.fontSize'), '', seg('fontSize', settings.fontSize, [['small', t('set.small')], ['medium', t('set.medium')], ['large', t('set.large')]]))}
       ${row('sparkles', t('set.motion'), t('set.motionDesc'), sw('set-motion', settings.motion))}
@@ -130,7 +134,7 @@ function onClick(e: Event) {
   }
   const sw = tg.closest<HTMLElement>('.swatch[data-color]');
   if (sw) { update({ color: sw.dataset.color!, systemAccent: false }); applyTheme(origin(e)); return; }
-  const mat = tg.closest<HTMLElement>('.radio-card[data-material]');
+  const mat = tg.closest<HTMLElement>('.fx-card[data-material]');
   if (mat && !mat.hasAttribute('disabled')) { void chooseMaterial(mat.dataset.material as Material); return; }
   if (tg.closest('#set-reset')) { resetSettings(); applyTheme(); setLang(settings.lang); toast(t('set.resetDone'), 'success'); }
 }
@@ -161,7 +165,7 @@ function sync() {
   });
   el.querySelectorAll<HTMLElement>('.swatch[data-color]').forEach((b) => on(b, !autoOn() && b.dataset.color!.toLowerCase() === settings.color.toLowerCase()));
   const dot = el.querySelector<HTMLElement>('.dot'); if (dot && systemAccentHex()) dot.style.setProperty('--c', systemAccentHex()!);
-  el.querySelectorAll<HTMLElement>('.radio-card[data-material]').forEach((b) => on(b, b.dataset.material === settings.material));
+  el.querySelectorAll<HTMLElement>('.fx-card[data-material]').forEach((b) => on(b, b.dataset.material === settings.material));
   codeSel?.set(CODE_FONTS.map(([id, name]) => ({ value: id, label: id === 'default' ? t('set.codeDefault') : name })), settings.codeFont);
   const sws: [string, boolean][] = [['set-auto', autoOn()], ['set-motion', settings.motion], ['set-wrap', settings.wrap], ['set-restore', settings.restore]];
   for (const [id, v] of sws) { const i = el.querySelector<HTMLInputElement>('#' + id); if (i && i.checked !== v) i.checked = v; }

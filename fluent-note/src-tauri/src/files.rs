@@ -16,6 +16,14 @@ pub const UTF8_BOM: &str = "utf-8-bom";
 pub const UTF16LE: &str = "utf-16le";
 pub const UTF16BE: &str = "utf-16be";
 
+/// True for data that is clearly not text (a NUL byte in the first 8 KB without a UTF-16 byte order mark).
+pub fn looks_binary(bytes: &[u8]) -> bool {
+    if bytes.starts_with(&[0xFF, 0xFE]) || bytes.starts_with(&[0xFE, 0xFF]) {
+        return false;
+    }
+    bytes.iter().take(8192).any(|&b| b == 0)
+}
+
 pub struct Decoded {
     pub text: String,
     pub encoding: String,
@@ -161,6 +169,14 @@ pub fn write_atomic(path: &Path, data: &[u8]) -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
+    use super::looks_binary;
+
+    #[test]
+    fn binary_detection() {
+        assert!(looks_binary(&[0x4D, 0x5A, 0x00, 0x01]));
+        assert!(!looks_binary("xin chào".as_bytes()));
+        assert!(!looks_binary(&[0xFF, 0xFE, 0x41, 0x00]));
+    }
     use super::*;
 
     #[test]

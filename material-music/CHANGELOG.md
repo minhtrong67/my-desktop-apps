@@ -2,6 +2,22 @@
 
 All notable changes to Material Music. The format follows [Keep a Changelog](https://keepachangelog.com/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.9.2] - 2026-12-10
+
+### Fixed
+- `pnpm i` stopped with `ERR_PNPM_IGNORED_BUILDS` (esbuild): the build script is now allowed in `package.json` and `pnpm-workspace.yaml`.
+- Frosted glass in Settings: the sticky tab bar and the setting tiles are translucent now instead of solid dark blocks.
+
+### Changed
+- Removed the dark circle in the middle of the spinning cover.
+- Store listing images now match Partner Center exactly: poster art 720x1080 / 1440x2160, box art 1080x1080 / 2160x2160, and app tile icons 300 / 150 / 71 px on a transparent background.
+
+## [1.9.1] - 2026-12-10
+
+### Added
+- **Text size** setting (Small / Medium / Large) that scales every Material 3 type style.
+- Material 3 tooltips: styled, delayed, flipped above or below and kept inside the window, so they never get cut off at the screen corners.
+
 ## [1.9.0] - 2026-12-09
 
 ### Fixed

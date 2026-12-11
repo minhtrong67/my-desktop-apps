@@ -35,17 +35,19 @@ export default memo(function Row({ browser, p, i, on, running, opening, siteCoun
         type="button"
         className={`sitesbtn ${custom ? "custom" : ""}`}
         aria-label={t("sitesOf", { name: p.name, n: siteCount })}
-        title={t("sitesOf", { name: p.name, n: siteCount })}
+        data-tip={t("sitesOf", { name: p.name, n: siteCount })}
         onClick={() => onSites(p.dir)}
       >
         <WindowIcon />
         <span>{siteCount}</span>
       </button>
-      {running && (
-        <button type="button" className="btn sm danger" onClick={() => onClose([p.dir])}>
-          {t("close")}
-        </button>
-      )}
+      <span className="cslot">
+        {running && (
+          <button type="button" className="btn sm danger" onClick={() => onClose([p.dir])}>
+            {t("close")}
+          </button>
+        )}
+      </span>
     </li>
   );
 });

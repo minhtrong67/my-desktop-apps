@@ -27,11 +27,20 @@ export function Opt({ checked, title, hint, onClick }) {
 }
 
 // CheckBox của Fluent
-export function Cb({ checked }) {
+export function Cb() {
   return (
     <span className="cb" aria-hidden="true">
       <Check />
     </span>
+  );
+}
+
+// ToggleSwitch của Fluent
+export function Switch({ checked, onChange, label }) {
+  return (
+    <button type="button" role="switch" aria-checked={checked} aria-label={label} className="switch" onClick={() => onChange(!checked)}>
+      <i />
+    </button>
   );
 }
 

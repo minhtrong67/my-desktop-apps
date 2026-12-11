@@ -6,3 +6,6 @@ target/
 *.log
 *.exe
 .DS_Store
+msix/test-cert.*
+msix/out/
+msix/stage/

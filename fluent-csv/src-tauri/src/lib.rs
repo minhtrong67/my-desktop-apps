@@ -7,8 +7,10 @@ use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_window_state::AppHandleExt;
 use tauri_plugin_window_state::StateFlags;
 
-const TEXT_EXT: [&str; 4] = ["csv", "tsv", "txt", "tab"];
-const SHEET_EXT: [&str; 4] = ["xlsx", "xlsm", "xls", "ods"];
+const TEXT_EXT: [&str; 16] = [
+    "csv", "tsv", "txt", "tab", "psv", "dsv", "dat", "json", "jsonl", "ndjson", "md", "markdown", "html", "htm", "xml", "log",
+];
+const SHEET_EXT: [&str; 8] = ["xlsx", "xlsm", "xls", "ods", "xlsb", "xltx", "xltm", "xlt"];
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]

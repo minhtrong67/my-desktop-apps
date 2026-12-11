@@ -72,14 +72,14 @@ export function pushToast(kind: ToastKind, message: string, opts: { duration?: n
   const item: ToastItem = {
     id: ++toastSeq,
     kind,
-    message,
+    message: message.length > 90 ? message.slice(0, 89) + "…" : message,
     // short and calm: confirmations disappear quickly, problems stay a little longer
     duration: opts.duration ?? (kind === "error" ? 5000 : kind === "warning" ? 4200 : 2400),
     action: opts.action,
   };
   useUi.setState((s) => {
     // identical consecutive message: don't stack duplicates
-    if (s.toasts.some((x) => x.kind === kind && x.message === message)) return s;
+    if (s.toasts.some((x) => x.kind === kind && x.message === item.message)) return s;
     return { toasts: [...s.toasts, item].slice(-MAX_TOASTS) };
   });
   return item.id;

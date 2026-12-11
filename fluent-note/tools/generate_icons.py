@@ -14,7 +14,11 @@ Outputs
   app/public/logo.svg          vector mark used as the web favicon
   src-tauri/icons/             app icon set (png, ico, icns, Windows Store logos)
   src-tauri/icons/installer/   installer.ico, uninstall.ico, NSIS + WiX imagery
+  src-tauri/icons/filetype.ico document icon shown for associated files (txt, md, json ...)
+  src-tauri/icons/msix/        MSIX assets (all scales, targetsize + unplated variants, file-type logo)
+  and it keeps bundle.fileAssociations in tauri.conf.json in sync with tools/filetypes.json
 """
+import json
 from pathlib import Path
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps
 
@@ -161,7 +165,7 @@ def save_png_set(master, folder):
 
 
 # Windows picks the closest frame for each display scale (100% / 125% / 150% / 200% ...), so ship them all.
-ICO_SIZES = [16, 20, 24, 32, 40, 48, 64, 96, 128, 256]
+ICO_SIZES = [16, 20, 24, 30, 32, 36, 40, 48, 60, 64, 72, 80, 96, 128, 256]
 COMPACT_UP_TO = 32
 
 
@@ -259,5 +263,91 @@ banner.save(INSTALLER / "wix-banner.bmp")
 dialog = Image.new("RGB", (493, 312), SURFACE)
 dialog.paste(sidebar((164, 312), app), (0, 0))
 dialog.save(INSTALLER / "wix-dialog.bmp")
+
+
+# --- file-type icon: a note page carrying the app badge ---------------------------------------
+def filetype_logo(compact=False):
+    big = 1024
+    sc = 2
+    n = big * sc
+    img = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+    page = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+    d = ImageDraw.Draw(page)
+    x0, y0, x1, y1, fold = 190 * sc, 70 * sc, 834 * sc, 954 * sc, 230 * sc
+    d.rounded_rectangle((x0, y0, x1, y1), radius=56 * sc, fill=(255, 255, 255, 255))
+    d.polygon([(x1 - fold, y0 - 4 * sc), (x1 + 4 * sc, y0 - 4 * sc), (x1 + 4 * sc, y0 + fold)], fill=(0, 0, 0, 0))
+    d.polygon([(x1 - fold, y0), (x1, y0 + fold), (x1 - fold + 40 * sc, y0 + fold), (x1 - fold, y0 + fold - 40 * sc)], fill=(196, 222, 247, 255))
+    shadow = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+    shadow.paste((0, 40, 100, 90), (0, 14 * sc), page.getchannel("A"))
+    shadow = shadow.filter(ImageFilter.GaussianBlur(14 * sc))
+    img = Image.alpha_composite(img, shadow)
+    img = Image.alpha_composite(img, page)
+    d = ImageDraw.Draw(img)
+    lines = [(0.36, 0.62), (0.50, 0.5)] if compact else [(0.3, 0.62), (0.40, 0.55), (0.50, 0.62)]
+    for i, (top, w) in enumerate(lines):
+        ly = int(n * top)
+        d.rounded_rectangle((x0 + 90 * sc, ly, x0 + 90 * sc + int((x1 - x0 - 180 * sc) * w), ly + (62 if compact else 46) * sc), radius=30 * sc, fill=(24, 120, 206, 255))
+    badge = (app_small if compact else app).resize((int(n * (0.5 if compact else 0.44)),) * 2, Image.LANCZOS)
+    bx, by = int(n * 0.5), int(n * 0.54)
+    img.alpha_composite(badge, (bx, by + (0 if compact else 20 * sc)))
+    return img.resize((big, big), Image.LANCZOS)
+
+
+FILE_BIG, FILE_SMALL = filetype_logo(), filetype_logo(compact=True)
+write_ico(ICONS / "filetype.ico", [(px, (FILE_SMALL if px <= COMPACT_UP_TO else FILE_BIG).resize((px, px), Image.LANCZOS)) for px in ICO_SIZES])
+
+# --- MSIX assets (AppxManifest.xml points at the base names; Windows picks the best scale / target size) ----
+MSIX = ICONS / "msix" / "Assets"
+MSIX.mkdir(parents=True, exist_ok=True)
+SCALES = {100: 1.0, 125: 1.25, 150: 1.5, 200: 2.0, 400: 4.0}
+
+
+def mark_on(w, h, ratio=0.78):
+    """The app mark centred on a transparent canvas (for wide / large tiles and the splash screen)."""
+    side = int(min(w, h) * ratio)
+    c = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    c.alpha_composite(app.resize((side, side), Image.LANCZOS), ((w - side) // 2, (h - side) // 2))
+    return c
+
+
+for sc, f in SCALES.items():
+    for base, (bw, bh) in {"Square44x44Logo": (44, 44), "Square71x71Logo": (71, 71), "Square150x150Logo": (150, 150),
+                           "Square310x310Logo": (310, 310), "StoreLogo": (50, 50)}.items():
+        w, h = round(bw * f), round(bh * f)
+        src = app_small if w <= COMPACT_UP_TO else app
+        (src.resize((w, h), Image.LANCZOS) if bw == bh and base != "Square310x310Logo" and base != "Square150x150Logo" else mark_on(w, h, 0.84)).save(MSIX / f"{base}.scale-{sc}.png")
+    mark_on(round(310 * f), round(150 * f), 0.84).save(MSIX / f"Wide310x150Logo.scale-{sc}.png")
+    mark_on(round(620 * f), round(300 * f), 0.5).save(MSIX / f"SplashScreen.scale-{sc}.png")
+
+for px in (16, 24, 32, 48, 256):  # taskbar, Start, Explorer, title bar: full-bleed icon, no tile plate behind it
+    src = (app_small if px <= COMPACT_UP_TO else app).resize((px, px), Image.LANCZOS)
+    for suffix in ("", "_altform-unplated", "_altform-lightunplated"):
+        src.save(MSIX / f"Square44x44Logo.targetsize-{px}{suffix}.png")
+    (FILE_SMALL if px <= COMPACT_UP_TO else FILE_BIG).resize((px, px), Image.LANCZOS).save(MSIX / f"FileLogo.targetsize-{px}.png")
+for sc, f in SCALES.items():
+    (FILE_BIG.resize((round(44 * f),) * 2, Image.LANCZOS)).save(MSIX / f"FileLogo.scale-{sc}.png")
+
+# --- file associations: one list (tools/filetypes.json) feeds Tauri/NSIS and the MSIX manifest snippet ------
+TYPES = json.loads((ROOT / "tools" / "filetypes.json").read_text(encoding="utf-8"))
+conf_path = ROOT / "src-tauri" / "tauri.conf.json"
+conf = json.loads(conf_path.read_text(encoding="utf-8"))
+conf["bundle"]["fileAssociations"] = [
+    {"ext": exts, "name": name, "description": name, "role": "Editor"} for name, exts in TYPES.items()
+]
+conf_path.write_text(json.dumps(conf, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+hook = ["; Generated by tools/generate_icons.py: gives every associated file the document icon (not the app icon)", "!macro NSIS_HOOK_POSTINSTALL"]
+for name in TYPES:
+    hook.append(f'  WriteRegStr SHCTX "Software\\Classes\\{name}\\DefaultIcon" "" "$INSTDIR\\filetype.ico,0"')
+hook += ["  System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'", "!macroend", ""]
+(ROOT / "src-tauri" / "installer-hooks.nsh").write_text("\n".join(hook), encoding="utf-8")
+
+xml = ['<!-- Paste inside <Extensions> of Package.appxmanifest (needs xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10") -->']
+for i, (name, exts) in enumerate(TYPES.items(), 1):
+    xml.append(f'<uap:Extension Category="windows.fileTypeAssociation">\n  <uap:FileTypeAssociation Name="fluentnote{i}">')
+    xml.append(f"    <uap:DisplayName>{name}</uap:DisplayName>\n    <uap:Logo>Assets\\FileLogo.png</uap:Logo>")
+    xml.append("    <uap:SupportedFileTypes>" + "".join(f"<uap:FileType>.{e}</uap:FileType>" for e in exts) + "</uap:SupportedFileTypes>")
+    xml.append("  </uap:FileTypeAssociation>\n</uap:Extension>")
+(ICONS / "msix" / "FileTypeAssociations.xml").write_text("\n".join(xml) + "\n", encoding="utf-8")
 
 print("Icons generated in", ICONS)

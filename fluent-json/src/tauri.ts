@@ -20,7 +20,7 @@ export function guard<T>(p: Promise<T> | T, ms = 1500, fallback?: T): Promise<T 
 export interface LoadedFile { path: string | null; name: string; text: string }
 
 const FILTERS = [
-  { name: 'JSON', extensions: ['json', 'jsonc', 'json5', 'geojson', 'webmanifest', 'har'] },
+  { name: 'JSON', extensions: ['json', 'jsonc', 'json5', 'jsonl', 'ndjson', 'geojson', 'webmanifest', 'har'] },
   { name: 'All files', extensions: ['*'] },
 ];
 
@@ -38,7 +38,7 @@ export async function pickFiles(): Promise<LoadedFile[]> {
   }
   return new Promise((resolve) => {
     const inp = document.createElement('input');
-    inp.type = 'file'; inp.multiple = true; inp.accept = '.json,.jsonc,.json5,.geojson,application/json,text/*';
+    inp.type = 'file'; inp.multiple = true; inp.accept = '.json,.jsonc,.json5,.jsonl,.ndjson,.geojson,.webmanifest,.har,application/json,text/*';
     inp.onchange = async () => resolve(await Promise.all(Array.from(inp.files ?? []).map(fromFile)));
     inp.oncancel = () => resolve([]);
     inp.click();
@@ -54,7 +54,7 @@ export async function saveText(opts: { text: string; path?: string | null; name:
   if (isTauri) {
     let path = opts.path ?? null;
     if (!path) {
-      path = await saveDialog({ defaultPath: opts.name, filters: opts.filters ?? [{ name: 'JSON', extensions: ['json'] }, { name: 'All files', extensions: ['*'] }] });
+      path = await saveDialog({ defaultPath: opts.name, filters: opts.filters ?? FILTERS });
       if (!path) return null;
     }
     await invoke('write_text_file', { path, content: opts.text });
