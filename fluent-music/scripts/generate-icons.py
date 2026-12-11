@@ -9,6 +9,8 @@ Masters   public/icon.svg        full artwork with depth + drop shadow (>= 128 p
 Outputs   src-tauri/icons/  icon.ico (16-256, 10 sizes) icon.icns icon.png 32x32 128x128 128x128@2x,
                             setup.ico, uninstall.ico, installer-header.bmp, installer-sidebar.bmp
           public/icon.png (256)
+          msix/Assets/        Start tile, taskbar and Store-package logos (every scale / target size)
+          msix/store-assets/  Microsoft Store listing images (poster 9:16, box art 1:1, tile icons)
 """
 import io
 import os
@@ -19,7 +21,11 @@ from playwright.sync_api import sync_playwright
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 ICONS = os.path.join(ROOT, 'src-tauri', 'icons')
 PUBLIC = os.path.join(ROOT, 'public')
-os.makedirs(ICONS, exist_ok=True)
+MSIX = os.path.join(ROOT, 'msix')
+ASSETS = os.path.join(MSIX, 'Assets')
+STORE = os.path.join(MSIX, 'store-assets')
+for d in (ICONS, ASSETS, STORE):
+    os.makedirs(d, exist_ok=True)
 SMALL_LIMIT = 100  # below this the flat variant is used
 
 
@@ -92,6 +98,69 @@ def paste(dst, src, xy):
     dst.paste(src, xy, src)
 
 
+SCALES = {100: 1.0, 125: 1.25, 150: 1.5, 200: 2.0, 400: 4.0}
+
+
+def tile(w, h, fill=0.8):
+    """Logo centred on a transparent w x h canvas (Windows draws the tile colour behind it)."""
+    out = Image.new('RGBA', (w, h), (0, 0, 0, 0))
+    art = raster(max(16, round(min(w, h) * fill)))
+    out.paste(art, ((w - art.width) // 2, (h - art.height) // 2), art)
+    return out
+
+
+def msix_assets():
+    """Package logos. Square44x44 is the taskbar / Start list icon (the artwork fills the square); tiles keep some air around it."""
+    def out(name, img):
+        img.save(os.path.join(ASSETS, name))
+
+    for base, (w, h), fill in [('Square44x44Logo', (44, 44), 1.0), ('Square71x71Logo', (71, 71), 0.82), ('Square150x150Logo', (150, 150), 0.82),
+                               ('Wide310x150Logo', (310, 150), 0.82), ('Square310x310Logo', (310, 310), 0.82), ('StoreLogo', (50, 50), 1.0),
+                               ('SplashScreen', (620, 300), 0.5)]:
+        out(f'{base}.png', tile(w, h, fill))  # unqualified file: always found, whatever the scale
+        for sc, f in SCALES.items():
+            out(f'{base}.scale-{sc}.png', tile(round(w * f), round(h * f), fill))
+    # taskbar, title bar, Alt-Tab, file Explorer: exact pixel sizes; "unplated" = no tile plate behind the icon
+    for t in (16, 20, 24, 30, 32, 36, 40, 44, 48, 60, 64, 72, 80, 96, 256):
+        img = raster(t) if t < 100 else tile(t, t, 1.0)
+        out(f'Square44x44Logo.targetsize-{t}.png', img)
+        out(f'Square44x44Logo.targetsize-{t}_altform-unplated.png', img)
+        out(f'Square44x44Logo.targetsize-{t}_altform-lightunplated.png', img)
+
+
+STORE_HTML = """<style>
+html,body{{margin:0;width:{w}px;height:{h}px;overflow:hidden}}
+body{{font-family:'Inter','Segoe UI',system-ui,sans-serif;color:#fff;position:relative;
+ background:radial-gradient(120% 70% at 18% 0%,#2e8cff 0%,rgba(46,140,255,0) 60%),radial-gradient(90% 60% at 100% 100%,#7b4fe0 0%,rgba(123,79,224,0) 65%),linear-gradient(160deg,#0c1d4a,#101033 70%)}}
+.ring{{position:absolute;border-radius:50%;border:2px solid rgba(255,255,255,.07)}}
+.wrap{{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:{just};padding:{pad}px}}
+svg{{width:{icon}px;height:{icon}px;filter:drop-shadow(0 18px 36px rgba(0,0,0,.35))}}
+h1{{margin:{gap}px 0 0;font-size:{t1}px;font-weight:700;letter-spacing:-.02em}}
+p{{margin:10px 0 0;font-size:{t2}px;font-weight:500;color:rgba(255,255,255,.78)}}
+.chips{{display:flex;gap:12px;margin-top:{gap}px;flex-wrap:wrap;justify-content:center}}
+.chips span{{padding:9px 18px;border-radius:99px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);font-size:{t3}px;font-weight:500}}
+</style>
+<div class="ring" style="width:{r1}px;height:{r1}px;left:{rx}px;top:{ry}px"></div>
+<div class="ring" style="width:{r2}px;height:{r2}px;left:{rx2}px;top:{ry2}px"></div>
+<div class="wrap">{svg}<h1>Fluent Music</h1><p>Offline Player</p><div class="chips"><span>Local library</span><span>Equalizer</span><span>Lyrics</span><span>Statistics</span></div></div>"""
+
+
+def store_assets():
+    """Store listing art: 9:16 poster and 1:1 box art (each at 1x and 2x), plus the 1:1 app tile icons."""
+    for name, (w, h), cfg in [
+        ('poster', (720, 1080), dict(just='center', pad=60, icon=300, gap=40, t1=64, t2=30, t3=22, r1=900, rx=-90, ry=520, r2=620, rx2=250, ry2=-200)),
+        ('boxart', (1080, 1080), dict(just='center', pad=60, icon=380, gap=40, t1=84, t2=36, t3=26, r1=1100, rx=-200, ry=480, r2=700, rx2=520, ry2=-260)),
+    ]:
+        for scale in (1, 2):
+            ctx = _page.context.browser.new_context(viewport={'width': w, 'height': h}, device_scale_factor=scale)
+            pg = ctx.new_page()
+            pg.set_content(STORE_HTML.format(w=w, h=h, svg=FULL, **cfg))
+            pg.screenshot(path=os.path.join(STORE, f'{name}-{w * scale}x{h * scale}.png'))
+            ctx.close()
+    for s in (300, 150, 71):
+        save(raster(s), STORE, f'tile-{s}x{s}.png')
+
+
 def main():
     global _page
     with sync_playwright() as p:
@@ -125,6 +194,9 @@ def main():
 
         # in-app logo
         save(raster(256), PUBLIC, 'icon.png')
+
+        msix_assets()
+        store_assets()
         browser.close()
     print('Icons written to', ICONS)
 

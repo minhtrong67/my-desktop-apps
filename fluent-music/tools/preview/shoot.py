@@ -1,5 +1,5 @@
 """Renders the built UI (npm run vite:build, then `npx vite preview --port 4173`) with the fake backend and saves screenshots.
-Usage: python tools/preview/shoot.py OUT_DIR [light|dark] [mica|mica-alt|acrylic|frosted|liquid]"""
+Usage: python tools/preview/shoot.py OUT_DIR [light|dark] [mica|mica-alt|acrylic|smoke]"""
 import sys, pathlib, json
 from playwright.sync_api import sync_playwright
 out = pathlib.Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True)

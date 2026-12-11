@@ -12,6 +12,7 @@ import { PlayerBar } from './components/PlayerBar';
 import { QueuePanel } from './components/QueuePanel';
 import { MiniPlayer } from './components/MiniPlayer';
 import { ContextMenu, Icon, Logo, Snackbar } from './components/ui';
+import { GlobalTooltip } from './components/Tooltip';
 import { AlbumView, AlbumsView, ArtistView, ArtistsView, HomeView, LikedView, PlaylistView, PlaylistsView, RecentView, SearchView, SmartView, SongsView } from './views/Library';
 
 // heavy screens are loaded on demand so the app opens faster
@@ -23,7 +24,7 @@ const NowPlaying = lazy(() => import('./components/NowPlaying').then((m) => ({ d
 const Dialogs = lazy(() => import('./components/Dialogs').then((m) => ({ default: m.Dialogs })));
 import { useCurrent, useStore } from './lib/store';
 import { engine } from './lib/audio';
-import { applyBackdropAttr, applyTheme, isDarkMode, setNativeAccent, systemAccentHex, tweenTheme } from './lib/theme';
+import { applyBackdropAttr, applyTextSize, applyTheme, isDarkMode, setForceDark, setNativeAccent, systemAccentHex, tweenTheme } from './lib/theme';
 import { runThemeTransition } from './lib/themeTransition';
 import { seedFromCover } from './lib/cover';
 import { launchArgs, setBackdrop, setCloseToTray, systemAccent } from './lib/tauri';
@@ -117,14 +118,15 @@ export default function App() {
   // Fluent theme (system / custom accent, or the accent taken from the cover art)
   useEffect(() => {
     let alive = true;
+    setForceDark(settings.backdrop === 'smoke');
     const apply = (seed: string, animate = false) => {
       runThemeTransition(() => applyTheme(seed, settings.themeMode), animate && themeApplied.current);
       themeApplied.current = true;
     };
     // the colour of the song: a short blend (no full-window transition, which stutters when it runs on every song)
     const blend = (seed: string) => { tweenTheme(seed, settings.themeMode); themeApplied.current = true; };
-    try { localStorage.setItem('app-theme', JSON.stringify({ seed: settings.seedColor, mode: settings.themeMode, backdrop: settings.backdrop, accent: systemAccentHex() })); } catch { /* ignore */ }
-    const key = `${settings.seedColor}|${settings.themeMode}`;
+    try { localStorage.setItem('app-theme', JSON.stringify({ seed: settings.seedColor, mode: settings.themeMode, backdrop: settings.backdrop, text: settings.textSize, accent: systemAccentHex() })); } catch { /* ignore */ }
+    const key = `${settings.seedColor}|${settings.themeMode}|${settings.backdrop === 'smoke'}`;
     const dynamic = settings.dynamicColor && !!current;
     // with dynamic colour the previous song's colour stays until the new artwork has been read
     if (!dynamic || key !== lastKey.current || !themeApplied.current) apply(settings.seedColor, key !== lastKey.current);
@@ -134,7 +136,9 @@ export default function App() {
     const onChange = () => settings.themeMode === 'system' && apply(settings.seedColor);
     mq.addEventListener('change', onChange);
     return () => { alive = false; mq.removeEventListener('change', onChange); };
-  }, [settings.themeMode, settings.seedColor, settings.dynamicColor, current?.id, accentTick]);
+  }, [settings.themeMode, settings.seedColor, settings.dynamicColor, settings.backdrop === 'smoke', current?.id, accentTick]);
+
+  useEffect(() => { applyTextSize(settings.textSize); }, [settings.textSize]);
 
   // the colour of the song also washes the window background (see .ambient in index.css)
   useEffect(() => { document.documentElement.dataset.ambient = settings.dynamicColor && current ? 'on' : 'off'; }, [settings.dynamicColor, !!current]);
@@ -321,7 +325,7 @@ export default function App() {
     return <div className="h-full flex flex-col items-center justify-center gap-4"><div className="relative"><span className="splash-ring" /><Logo size={72} /></div><LoadingIndicator size={40} /><div className="text-body-md text-on-surface-variant">{tr('loading')}</div></div>;
   }
 
-  if (mini) return (<div key={lang} className="h-full"><MiniPlayer /><ContextMenu /><Snackbar /></div>);
+  if (mini) return (<div key={lang} className="h-full"><MiniPlayer /><ContextMenu /><Snackbar /><GlobalTooltip /></div>);
 
   return (
     <div key={lang} className="h-full flex flex-col text-on-surface relative isolate">
@@ -340,6 +344,7 @@ export default function App() {
       {hasDialog && <Suspense fallback={null}><Dialogs /></Suspense>}
       <ContextMenu />
       <Snackbar />
+      <GlobalTooltip />
       {scanning && (
         <div className="fixed left-1/2 -translate-x-1/2 top-16 z-[80] animate-slide-up fl-flyout text-on-surface px-4 py-2.5 flex items-center gap-3">
           <LoadingIndicator size={28} />

@@ -1,8 +1,8 @@
 import { ScrollArea } from '../ui/ScrollTop';
 import { useEffect, useState } from 'react';
-import { FolderOpen, Shuffle, Clock, ArrowLeftRight, AppWindow, Pin, HardDrive, Plus, Check, Columns2, Eye, EyeOff, FileText, FolderTree, Globe, ImageIcon, Info, Languages, LayoutGrid, Maximize2, Monitor, Moon, Palette, Pipette, RotateCcw, Ruler, Save, Settings as Gear, Sparkles, Sun, Trash2, Type, History, Keyboard, TextCursorInput, Rows3, Rows4, ListChecks, Check as CheckIcon, PanelRight, AppWindowMac } from '../../lib/icons';
+import { FolderOpen, Shuffle, Clock, ArrowLeftRight, AppWindow, Pin, HardDrive, Plus, Check, Columns2, Eye, EyeOff, FileText, FolderTree, Globe, ImageIcon, Info, Languages, LayoutGrid, Maximize2, Monitor, Moon, Palette, Pipette, RotateCcw, Ruler, Save, Settings as Gear, Sparkles, Sun, Trash2, Type, History, Keyboard, TextCursorInput, Rows3, Rows4, ListChecks, Check as CheckIcon, PanelRight, AppWindowMac, Command } from '../../lib/icons';
 import { useSettings, resolveLang } from '../../store/settings';
-import { useUI, toast } from '../../store/ui';
+import { useUI, toast, openModal } from '../../store/ui';
 import { useT } from '../../lib/i18n';
 import { FONTS, PALETTE, validHex, LIGHT_SWATCH, AUTO_SEED, DEFAULT_SEED, type SwatchDef } from '../../lib/theme';
 import { Slider } from '../ui/Slider';
@@ -108,6 +108,9 @@ function General() {
         <SettingRow icon={Pin} title={t('settings.quick')} desc={t('settings.d.quick')}>
           <Button tone="tonal" small icon={RotateCcw} label={t('settings.quickRestore')} disabled={S.unpinned.length === 0 && S.quickOrder.length === 0} onClick={() => S.set({ unpinned: [], quickOrder: [] })} />
         </SettingRow>
+      </SectionCard>
+      <SectionCard title={t('kb.title')}>
+        <SettingRow icon={Command} title={t('kb.title')} desc={t('kb.desc')}><Button tone="tonal" small icon={Command} label={t('kb.view')} onClick={() => openModal('shortcuts')} /></SettingRow>
       </SectionCard>
       <SectionCard title={t('fm.title')}>
         <DefaultFmRow />

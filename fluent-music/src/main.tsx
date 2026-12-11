@@ -3,15 +3,17 @@ import ReactDOM from 'react-dom/client';
 import './index.css';
 import App from './App';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { applyBackdropAttr, applyTheme, DEFAULT_SEED, setNativeAccent } from './lib/theme';
+import { applyBackdropAttr, applyTextSize, applyTheme, DEFAULT_SEED, setForceDark, setNativeAccent } from './lib/theme';
 import { BACKDROPS } from './lib/types';
 import { appReady } from './lib/tauri';
 
 // Apply the last used theme before the first paint (no light/dark flash)
 try {
-  const saved = JSON.parse(localStorage.getItem('app-theme') ?? 'null') as { seed?: string; mode?: 'system' | 'light' | 'dark'; backdrop?: string; accent?: string } | null;
+  const saved = JSON.parse(localStorage.getItem('app-theme') ?? 'null') as { seed?: string; mode?: 'system' | 'light' | 'dark'; backdrop?: string; text?: string; accent?: string } | null;
   setNativeAccent(saved?.accent ?? null); // the last Windows accent, so the first frame already has the right colour
+  setForceDark(saved?.backdrop === 'smoke');
   applyTheme(saved?.seed ?? DEFAULT_SEED, saved?.mode ?? 'system');
+  applyTextSize(saved?.text === 'small' || saved?.text === 'large' ? saved.text : 'medium');
   // assume the saved material is applied (the backend does it before the window is shown); App corrects this if the OS refuses
   applyBackdropAttr(BACKDROPS.find((b) => b === saved?.backdrop) ?? 'mica', 'os');
 } catch {

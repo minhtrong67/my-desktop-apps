@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { FileSearch, Filter, FolderPlus, Palette, Pin, Plus, RefreshCw, Search, Settings as Gear, Columns2, Folder, FilePlus, Home, Monitor, Terminal, Undo2, SquareArrowOutUpRight, Maximize } from '../../lib/icons';
+import { FileSearch, Filter, FolderPlus, Palette, Pin, Plus, RefreshCw, Search, Settings as Gear, Columns2, Folder, FilePlus, Home, Monitor, Terminal, Undo2, SquareArrowOutUpRight } from '../../lib/icons';
 import { closeModal, openModal, useUI } from '../../store/ui';
 import { useT } from '../../lib/i18n';
 import { Modal } from '../ui/Modal';
@@ -9,7 +9,7 @@ import { baseName, HOME, isVirtual, parentOf, pk } from '../../lib/paths';
 import { fold, matchScore } from '../../lib/fold';
 import { api } from '../../lib/api';
 import type { Entry } from '../../lib/types';
-import { systemToolsMenu, toggleDual, toggleFullscreen } from '../../lib/menus';
+import { systemToolsMenu, toggleDual } from '../../lib/menus';
 import { FileIcon } from '../FileIcon';
 import type { LucideIcon } from '../../lib/icons';
 
@@ -33,7 +33,6 @@ export function CommandPalette() {
       { key: 'c-ref', label: t('nav.refresh'), icon: RefreshCw, hint: 'F5', run: () => refresh(id) }, { key: 'c-undo', label: t('cmd.undo'), icon: Undo2, hint: 'Ctrl+Z', run: () => undoLast() },
       { key: 'c-dual', label: t('view.dual'), icon: Columns2, hint: 'F9', run: () => toggleDual() }, { key: 'c-det', label: t('view.detailsPane'), icon: FileSearch, hint: 'Alt+P', run: () => S.set({ showDetails: !S.showDetails }) },
       { key: 'c-adv', label: t('cmd.advSearch'), icon: Filter, hint: 'Ctrl+Shift+F', run: () => openModal('search') },
-      { key: 'c-fs', label: t('view.fullscreen'), icon: Maximize, hint: 'F11', run: toggleFullscreen },
       ...systemToolsMenu().filter((i) => !i.sep && i.run).map((i, n) => ({ key: 'c-sys' + n, label: `${t('sys.title')}: ${i.label}`, icon: i.icon!, hint: i.kbd, run: i.run! }))
     ];
     if (real) cmds.push({ key: 'c-nf', label: t('new.folder'), icon: FolderPlus, hint: 'Ctrl+Shift+N', run: () => newItem(id, 'folder') }, { key: 'c-nt2', label: t('new.text'), icon: FilePlus, run: () => newItem(id, 'text') }, { key: 'c-term', label: t('cmd.openTerminal'), icon: Terminal, run: () => openWith('terminal', path as string) });

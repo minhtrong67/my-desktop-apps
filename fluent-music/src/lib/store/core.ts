@@ -47,7 +47,9 @@ export function createCore(set: SetFn, get: GetFn, subscribe: SubscribeFn) {
     eqPreset: LEGACY_PRESETS[s.eqPreset] ?? s.eqPreset.toLowerCase(),
     // the old Material default blue becomes "follow the Windows accent colour"
     seedColor: !s.seedColor || s.seedColor.toUpperCase() === '#2196F3' ? 'system' : s.seedColor,
-    backdrop: BACKDROPS.includes(s.backdrop) ? s.backdrop : 'mica',
+    // Frosted / Liquid Glass were removed: they become Acrylic, the closest material
+    backdrop: BACKDROPS.includes(s.backdrop) ? s.backdrop : (s.backdrop as string) === 'frosted' || (s.backdrop as string) === 'liquid' ? 'acrylic' : 'mica',
+    textSize: s.textSize === 'small' || s.textSize === 'large' ? s.textSize : 'medium',
   });
 
   const retrack = () => {

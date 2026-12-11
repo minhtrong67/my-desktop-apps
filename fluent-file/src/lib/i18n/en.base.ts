@@ -150,7 +150,6 @@ export const enBase: Record<string, string> = {
   "view.nav": "Navigation pane",
   "view.detailsPane": "Details pane",
   "view.ext": "File name extensions",
-  "view.fullscreen": "Full screen",
   "col.location": "Location",
   "place.recycle": "Recycle Bin",
   "place.pinned": "Pinned",

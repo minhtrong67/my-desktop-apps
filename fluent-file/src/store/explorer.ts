@@ -187,7 +187,7 @@ interface NavOpts { push?: boolean; silent?: boolean; select?: string[] | null }
 /** Recycle Bin items as list entries (path = BIN_PREFIX + id, `origin` = folder it was deleted from, `modified` = when) */
 async function loadRecycle(): Promise<Entry[]> {
   const items = await api.recycleList();
-  return items.map((i) => ({ name: i.name, path: BIN_PREFIX + i.id, isDir: i.isDir, size: i.size ?? 0, modified: i.deleted * 1000, created: null, hidden: false, readonly: false, origin: i.parent, binReal: i.real ?? undefined }));
+  return items.map((i) => ({ name: i.name, path: BIN_PREFIX + i.id, isDir: i.isDir, size: i.size ?? 0, modified: i.deleted * 1000, created: null, accessed: null, attrs: 0, hidden: false, readonly: false, origin: i.parent, binReal: i.real ?? undefined }));
 }
 const isBinEntry = (e: Entry) => e.path.startsWith(BIN_PREFIX);
 const binIds = (list: Entry[]) => list.filter(isBinEntry).map((e) => e.path.slice(BIN_PREFIX.length));
@@ -658,6 +658,30 @@ export const previewEntry = (e: Entry | undefined) => { if (e && !e.isDir && !e.
 /* ------------------------------------------------------- sidebar + helpers */
 export const setActivePane = (id: PaneId) => { if (st().activePane !== id) S.setState({ activePane: id }); };
 
+/* -------------------------------------------------------------------- keep Quick access / Home honest */
+/** Forgets pinned folders, frequent folders and recent files that were deleted, renamed or moved away, and asks the system for the default
+    places (Desktop, Documents ...) again. Runs at start, when the window gets focus, when Home opens and from the Refresh button. */
+export async function pruneMissing() {
+  const cur = getSettings();
+  const paths = [...new Set([...cur.pinned, ...cur.recent.map((r) => r.path), ...Object.keys(cur.frequent)])];
+  const [ex, places] = await Promise.all([paths.length ? api.pathsExist(paths).catch(() => null) : Promise.resolve([] as boolean[]), api.getPlaces().catch(() => null)]);
+  if (places && places.length) S.setState({ places });
+  if (!ex) return;
+  const gone = new Set(paths.filter((_, i) => !ex[i]));
+  if (!gone.size) return;
+  const s = getSettings(); // read again: the lists may have changed while the check ran
+  const frequent = { ...s.frequent }; for (const p of gone) delete frequent[p];
+  const pinned = s.pinned.filter((p) => !gone.has(p));
+  s.set({ pinned, recent: s.recent.filter((r) => !gone.has(r.path)), frequent, quickOrder: s.quickOrder.filter((k) => !k.startsWith('d:') || pinned.some((p) => 'd:' + pk(p) === k)) });
+}
+
+/** the toolbar's Refresh button: reload both panes, drop what no longer exists and re-read drives and default folders */
+export async function refreshEverything() {
+  S.setState({ drives: await api.getDrives().catch(() => st().drives) });
+  await pruneMissing();
+  refreshAll();
+}
+
 /* -------------------------------------------------------------------- init */
 export async function initExplorer() {
   const [places, drives, start, tools] = await Promise.all([
@@ -665,6 +689,7 @@ export async function initExplorer() {
     api.toolsAvailable().catch(() => st().tools)
   ]);
   S.setState({ places, drives, tools });
+  void pruneMissing();
   const s = getSettings();
   const sess = s.session.a;
   // the folder a fresh start opens (Settings > General > Open on start)

@@ -36,7 +36,9 @@ export const createUiSlice = (set: SetFn, get: GetFn): UiSlice => {
       const id = Date.now();
       // short for confirmations, a little longer for problems, longest when there is a button to press
       const dur = actionLabel ? 5000 : kind === 'error' || kind === 'warning' ? 4000 : 2500;
-      set({ toast: { id, text, kind, dur, actionLabel, action } });
+      // a toast is one short line or two: long error details are cut
+      const short = text.length > 120 ? `${text.slice(0, 117).trimEnd()}…` : text;
+      set({ toast: { id, text: short, kind, dur, actionLabel, action } });
       window.setTimeout(() => {
         if (get().toast?.id === id) set({ toast: null });
       }, dur);

@@ -1,20 +1,20 @@
 import {
   AppWindow, ArrowDownUp, CheckSquare, ClipboardCopy, ClipboardPaste, Columns2, Copy, Eye, FileArchive, FilePlus, Filter, FolderInput, FolderOpen,
-  FolderPlus, FolderSearch, Image as ImageIcon, Info, LayoutGrid, List, Maximize, Pencil, Pin, PinOff, Plus, RefreshCw, Scissors, SquareArrowOutUpRight,
+  FolderPlus, FolderSearch, Image as ImageIcon, Info, LayoutGrid, List, Pencil, Pin, PinOff, Plus, RefreshCw, Scissors, SquareArrowOutUpRight,
   Tag, Terminal, Trash2, Undo2, Code2, ListChecks, FolderOutput, Home, Monitor, History, XCircle
 } from './icons';
 import { dialog, toast, type MenuItem } from '../store/ui';
 import { fmtSize } from './format';
 import { Palette as PaletteIcon, Settings, HardDrive, Wrench, Shuffle, ChevronUp, ChevronDown } from './icons';
 import type { Drive, Entry, Kind, PaneId, TagId } from './types';
-import { getSettings, type ColId } from '../store/settings';
+import { ALL_COLS, getSettings } from '../store/settings';
 import { t } from './i18n';
-import { api, appWindow } from './api';
+import { api } from './api';
 import { baseName, extOf, HOME, isVirtual, parentOf, RECYCLE, samePath, stripExt } from './paths';
 import { layoutOf } from './view';
-import { isArchive, isPreviewable } from './fileTypes';
+import { isArchive, isPreviewable, openKind } from './fileTypes';
 import { openModal } from '../store/ui';
-import { appExists, appIcon, EXPLORER, knownApp, NOTEPAD, POWERSHELL, TERMINAL_ICON, useApps } from './apps';
+import { appExists, appIcon, EXPLORER, knownApp, loadHandlers, NOTEPAD, POWERSHELL, TERMINAL_ICON, useApps } from './apps';
 import { useExplorer, randomRename, activeTab, selectedEntries, selectAll, invertSelection, clearSelection, setLayout, setKind, copyToClipboard, copyPaths, copyText, pasteClipboard, deleteSelection, renameSelection, undoLast, newItem, newTab, navigate, jumpHistory, refresh, openNewWindow, openSelection, openWith, revealItem, showProperties, showDriveProperties, isPinned, togglePin, toggleTag, clearTags, setWallpaper, extractArchive, compressSelection, copyToOtherPane, extractArchives, restoreSelection, purgeSelection, emptyRecycle, previewEntry, ensureSecondPane } from '../store/explorer';
 import { pk } from './paths';
 import { menuOn, runCustomEntry } from './menuCatalog';
@@ -30,7 +30,6 @@ export const TAGS: { id: TagId; color: string; key: string }[] = [
 const flag = (k: 'showNav' | 'showDetails' | 'showChecks' | 'showExt' | 'showHidden', v: boolean) => getSettings().set({ [k]: v });
 const layout = (id: PaneId) => layoutOf(getSettings(), ex().panes[id].path);
 const tabTitle = (p: string | null) => (p === HOME ? t('place.home') : p === RECYCLE ? t('place.recycle') : p === null || p === '' ? t('place.thispc') : baseName(p));
-export const toggleFullscreen = async () => { if (!appWindow) return; try { await appWindow.setFullscreen(!(await appWindow.isFullscreen())); } catch { /* ignore */ } };
 
 export function newMenuItems(id: PaneId): MenuItem[] {
   return [
@@ -58,10 +57,9 @@ export function sortMenuItems(id: PaneId): MenuItem[] {
     { label: t('cmd.groupBy'), icon: List, items: groupMenuItems(id) }
   ];
 }
-const COL_ORDER: ColId[] = ['modified', 'created', 'type', 'size'];
 export function columnMenuItems(): MenuItem[] {
   const s = getSettings();
-  return COL_ORDER.map((c) => ({ label: t('col.' + c), check: s.cols.includes(c), run: () => s.set({ cols: s.cols.includes(c) ? s.cols.filter((x) => x !== c) : [...s.cols, c] }) }));
+  return ALL_COLS.map((c) => ({ label: t('col.' + c), check: s.cols.includes(c), run: () => s.set({ cols: s.cols.includes(c) ? s.cols.filter((x) => x !== c) : [...s.cols, c] }) }));
 }
 export function filterMenuItems(id: PaneId): MenuItem[] {
   const cur = ex().panes[id].kind;
@@ -131,8 +129,7 @@ export function moreMenuItems(id: PaneId): MenuItem[] {
     { label: t('cmd.selectAll'), icon: CheckSquare, kbd: 'Ctrl+A', run: () => selectAll(id) },
     { label: t('cmd.selectNone'), icon: CheckSquare, run: () => clearSelection(id) },
     { label: t('cmd.invert'), icon: CheckSquare, run: () => invertSelection(id) },
-    { sep: true },
-    { label: t('view.fullscreen'), icon: Maximize, kbd: 'F11', run: toggleFullscreen }
+    { sep: true }
   ];
 }
 function tagMenu(paths: string[]): MenuItem[] {
@@ -175,21 +172,26 @@ function launchApp(exe: string, paths: string[]) {
 
 /** "Open with" entries with real program icons: Notepad, installed editors (VS Code, Zed, Cursor, Android Studio ...) and the user's own programs.
     A program that is no longer installed is left out. */
-function openWithItems(paths: string[], foldersOnly: boolean, single: Entry | null): MenuItem[] {
-  const S = getSettings(); const apps = useApps.getState().known;
-  const out: MenuItem[] = [];
-  if (!foldersOnly) out.push({ label: t('cmd.openNotepad'), icon: AppWindow, img: appIcon(NOTEPAD), run: () => paths.forEach((p) => void api.runCustom('notepad.exe', [p]).catch((e) => toast(String(e), 'error'))) });
-  for (const a of apps) {
-    if (a.role !== 'editor' && !(a.role === 'file-editor' && !foldersOnly)) continue;
-    if (S.appsHidden.includes(a.id)) continue;
-    out.push({ label: a.name, icon: AppWindow, img: appIcon(a.exe), run: () => launchApp(a.exe, paths) });
+function openWithItems(paths: string[], foldersOnly: boolean, entries: Entry[]): MenuItem[] {
+  const S = getSettings(); const st = useApps.getState();
+  const out: MenuItem[] = []; const seen = new Set<string>();
+  const add = (name: string, exe: string, id?: string) => {
+    if (seen.has(exe.toLowerCase()) || (id && S.appsHidden.includes(id))) return;
+    seen.add(exe.toLowerCase()); out.push({ label: name, icon: AppWindow, img: appIcon(exe), run: () => launchApp(exe, paths) });
+  };
+  if (foldersOnly) {
+    for (const a of st.known) if (a.role === 'editor') add(a.name, a.exe, a.id); // programs that open a folder as a project
+  } else {
+    // like Explorer: the programs that fit this kind of file, then the ones Windows has registered for the type
+    const kinds = new Set(entries.map((e) => openKind(e))); const kind = kinds.size === 1 ? [...kinds][0] : 'other';
+    const wants = kind === 'html' ? ['html', 'text'] : [kind];
+    if (kind === 'text' || kind === 'html' || kind === 'other') out.push({ label: t('cmd.openNotepad'), icon: AppWindow, img: appIcon(NOTEPAD), run: () => paths.forEach((p) => void api.runCustom('notepad.exe', [p]).catch((e) => toast(String(e), 'error'))) }), seen.add(NOTEPAD.toLowerCase());
+    for (const a of st.known) if (a.kinds.some((k) => wants.includes(k)) || (kind === 'other' && a.role === 'editor')) add(a.name, a.exe, a.id);
+    const exts = new Set(entries.map((e) => extOf(e.name)));
+    if (exts.size === 1) { const ext = [...exts][0]; for (const h of st.handlers[ext] ?? []) add(h.name, h.exe); void loadHandlers(ext); }
   }
-  for (const a of S.openApps) {
-    if (!appExists(a.exe)) continue; // uninstalled
-    out.push({ label: a.name, icon: AppWindow, img: appIcon(a.exe), run: () => launchApp(a.exe, paths) });
-  }
-  const rar = knownApp('winrar');
-  if (single && !single.isDir && isArchive(single) && rar) out.push({ label: 'WinRAR', icon: FileArchive, img: appIcon(rar.exe), run: () => openWith('winrar', single.path) });
+  for (const a of S.openApps) if (appExists(a.exe)) add(a.name, a.exe); // the user's own programs (uninstalled ones are skipped)
+  if (!foldersOnly && entries.length === 1) out.push({ sep: true }, { label: t('cmd.chooseApp'), icon: AppWindow, run: () => void api.chooseApp(paths[0]) });
   return out;
 }
 
@@ -238,7 +240,7 @@ export function itemMenuItems(id: PaneId): MenuItem[] {
     if (on('code') && T.code) items.push({ label: t('cmd.openCode'), icon: Code2, img: appIcon(knownApp('code')?.exe), run: () => openWith('code', one.path) });
   }
   if ((dirs || sel.every((e) => !e.isDir)) && on('openWith')) {
-    const w = openWithItems(paths, dirs, one);
+    const w = openWithItems(paths, dirs, sel);
     if (w.length) items.push({ label: t('cmd.openWith'), icon: AppWindow, items: w });
   }
   if (one && !one.isDir && on('preview') && isPreviewable(one)) items.push({ label: t('cmd.preview'), icon: Eye, kbd: 'Space', run: () => previewEntry(one) });
@@ -293,7 +295,7 @@ export function backgroundMenuItems(id: PaneId): MenuItem[] {
   if (on('terminal')) items.push({ label: t('cmd.openTerminal'), icon: Terminal, img: TERMINAL_ICON, kbd: 'Ctrl+Alt+T', run: () => openWith('terminal', path) });
   if (on('powershell')) items.push({ label: t('cmd.openPowerShell'), icon: Terminal, img: appIcon(POWERSHELL), run: () => openWith('powershell', path) });
   if (on('code') && T.code) items.push({ label: t('cmd.openCode'), icon: Code2, img: appIcon(knownApp('code')?.exe), run: () => openWith('code', path) });
-  if (on('openWith')) { const w = openWithItems([path], true, null); if (w.length) items.push({ label: t('cmd.openWith'), icon: AppWindow, items: w }); }
+  if (on('openWith')) { const w = openWithItems([path], true, []); if (w.length) items.push({ label: t('cmd.openWith'), icon: AppWindow, items: w }); }
   if (on('newTab')) items.push({ label: t('cmd.openNewTab'), icon: Plus, run: () => newTab(id, path) });
   if (on('newWindow')) items.push({ label: t('cmd.openNewWindow'), icon: SquareArrowOutUpRight, run: () => openNewWindow(path) });
   if (on('pin')) items.push({ label: isPinned(path) ? t('cmd.unpin') : t('cmd.pin'), icon: isPinned(path) ? PinOff : Pin, run: () => togglePin(path) });

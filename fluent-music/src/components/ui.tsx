@@ -236,10 +236,10 @@ export function Snackbar() {
   if (!toast) return null;
   const close = () => useStore.getState().set({ toast: null });
   return (
-    <div key={toast.id} className="fixed left-1/2 -translate-x-1/2 bottom-28 z-[70] animate-slide-up" role={toast.kind === 'error' ? 'alert' : 'status'}>
-      <div className={`toast toast-${toast.kind} relative overflow-hidden flex items-center gap-3 min-h-[48px] pl-5 pr-2 py-1 max-w-[560px]`}>
+    <div key={toast.id} className="fixed left-1/2 -translate-x-1/2 bottom-28 z-[70] animate-slide-up w-max max-w-[calc(100vw-32px)]" role={toast.kind === 'error' ? 'alert' : 'status'}>
+      <div className={`toast toast-${toast.kind} relative overflow-hidden flex items-center gap-3 min-h-[48px] pl-5 pr-2 py-1 max-w-[560px] mx-auto`}>
         <span className="toast-icon inline-flex items-center justify-center shrink-0"><Icon name={TOAST_ICON[toast.kind]} size={20} fill /></span>
-        <span className="text-body-lg py-2">{toast.text}</span>
+        <span className="text-body-lg py-2 line-clamp-2 break-words min-w-0">{toast.text}</span>
         {toast.actionLabel && (
           <button className="toast-btn px-3 h-8 rounded-lg text-body-lg font-semibold" onClick={() => { toast.action?.(); close(); }}>
             {toast.actionLabel}

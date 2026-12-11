@@ -4,8 +4,8 @@ import { DEFAULT_ACCENT } from './theme';
 
 export type ThemeMode = 'system' | 'light' | 'dark';
 export type LangPref = 'system' | 'en' | 'vi';
-/** Window backdrop. Mica, Mica Alt and Acrylic are Windows materials; Frosted and Liquid Glass are glass styles built on the acrylic backdrop. */
-export type Material = 'mica' | 'alt' | 'acrylic' | 'frosted' | 'liquid';
+/** Window backdrop. Mica, Mica Alt and Acrylic are Windows materials; Smoke is a dark translucent layer. */
+export type Material = 'mica' | 'alt' | 'acrylic' | 'smoke';
 export type SizeKey = 'sm' | 'md' | 'lg';
 /** Root font size per option: the whole interface is built in rem, so it scales together. */
 export const SIZES: Record<SizeKey, number> = { sm: 14, md: 16, lg: 18 };
@@ -39,11 +39,12 @@ interface Store extends Settings { set: (p: Partial<Settings>) => void; reset: (
 export const useSettings = create<Store>()(persist(
   (set) => ({ ...DEFAULT_SETTINGS, set: (p) => set(p), reset: () => set({ ...DEFAULT_SETTINGS }) }),
   {
-    name: 'fmd.settings', version: 2,
+    name: 'fmd.settings', version: 3,
     partialize: (s) => { const { set: _a, reset: _b, ...rest } = s; return rest; },
     migrate: (old, from) => {
       const s = { ...DEFAULT_SETTINGS, ...(old as Partial<Settings>) } as Settings & { font?: unknown };
       if (from < 2) { if ((old as { lang?: string }).lang === 'auto') s.lang = 'system'; s.accentAuto = true; }
+      if (!['mica', 'alt', 'acrylic', 'smoke'].includes(s.material)) s.material = 'mica';
       delete s.font;
       return s as unknown as Store;
     },

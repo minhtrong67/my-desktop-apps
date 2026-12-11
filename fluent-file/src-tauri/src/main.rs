@@ -35,6 +35,9 @@ struct Entry {
     size: u64,
     modified: Option<i64>,
     created: Option<i64>,
+    accessed: Option<i64>,
+    /** Windows file attribute flags (read-only, hidden, system, archive ...) */
+    attrs: u32,
     hidden: bool,
     readonly: bool,
 }
@@ -216,6 +219,16 @@ fn is_hidden(name: &str, _md: &fs::Metadata) -> bool {
     name.starts_with('.')
 }
 
+#[cfg(windows)]
+fn attrs_of(md: &fs::Metadata) -> u32 {
+    use std::os::windows::fs::MetadataExt;
+    md.file_attributes()
+}
+#[cfg(not(windows))]
+fn attrs_of(_md: &fs::Metadata) -> u32 {
+    0
+}
+
 fn make_entry(path: &Path, md: &fs::Metadata) -> Entry {
     let name = path
         .file_name()
@@ -230,6 +243,8 @@ fn make_entry(path: &Path, md: &fs::Metadata) -> Entry {
         size: if is_dir { 0 } else { md.len() },
         modified: ms(md.modified()),
         created: ms(md.created()),
+        accessed: ms(md.accessed()),
+        attrs: attrs_of(md),
         path: path.to_string_lossy().into_owned(),
         name,
     }
@@ -1134,6 +1149,9 @@ fn main() {
             extras::default_fm_status,
             extras::default_fm_set,
             extras::detect_apps,
+            extras::open_with_handlers,
+            extras::choose_app,
+            extras::image_dims,
             extras::set_backdrop,
             extras::paths_exist,
             extras::pick_exe,

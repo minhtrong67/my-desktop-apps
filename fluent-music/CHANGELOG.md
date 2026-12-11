@@ -2,6 +2,25 @@
 
 All notable changes to Fluent Music. The format follows [Keep a Changelog](https://keepachangelog.com/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.3.0] - 2026-12-11
+
+### Added
+- **Background effect** setting with visual previews: **Mica** (default), **Mica Alt**, **Acrylic** and **Smoke**.
+- **Text size**: Small, Medium or Large.
+- Fluent tooltips that stay inside the window, also near corners and edges.
+- **Microsoft Store packaging**: MSIX manifest, `msix/build-msix.ps1`, test certificate script, logo/tile assets and Store listing images.
+- New README with tech-stack logos and fresh screenshots.
+
+### Improved
+- Automatic accent color (follows Windows) is the default.
+- Shorter toasts that wrap safely and disappear sooner; shorter UI texts.
+- Chart colors are more distinct; cleaner icon set for Windows 10/11 and File Explorer.
+- `pnpm build` now forwards options (for example `--no-bundle`); use `pnpm dist` for the NSIS installer.
+
+### Removed
+- Frosted Glass and Liquid Glass effects (saved choices become Acrylic).
+- Unused strings and code.
+
 ## [2.2.0] - 2026-11-30
 
 ### Added

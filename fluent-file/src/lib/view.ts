@@ -87,6 +87,10 @@ export function computeView(entries: Entry[], o: ViewOpts): ViewResult {
     switch (sortKey) {
       case 'modified': r = (a.modified || 0) - (b.modified || 0); break;
       case 'created': r = (a.created || 0) - (b.created || 0); break;
+      case 'accessed': r = (a.accessed || 0) - (b.accessed || 0); break;
+      case 'ext': r = coll.compare(extOf(a.name), extOf(b.name)); break;
+      case 'attrs': r = a.attrs - b.attrs; break;
+      case 'path': r = coll.compare(a.path, b.path); break;
       case 'type': r = coll.compare(typeLabel(a, o.lang), typeLabel(b, o.lang)); break;
       case 'size': r = a.size - b.size; break;
     }

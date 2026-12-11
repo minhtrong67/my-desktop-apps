@@ -81,7 +81,7 @@ function NativeIcon({ entry, size, className }: { entry: Pick<Entry, 'name' | 'i
     void r.promise.then((v) => { if (live) setSrc(v); });
     return () => { live = false; r.cancel(); };
   }, [entry.path, key, px]);
-  if (src) return <img src={src} alt="" draggable={false} decoding="async" className={`flex-none object-contain ${className}`} style={{ width: size, height: size }} />;
+  if (src) return <img src={src} alt="" draggable={false} decoding="async" onError={() => { cache.set(key, null); setSrc(null); }} className={`flex-none object-contain ${className}`} style={{ width: size, height: size }} />;
   return <AppWindow size={size} className={className} style={{ color: 'var(--k-exe)' }} />;
 }
 

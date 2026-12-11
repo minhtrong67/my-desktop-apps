@@ -15,6 +15,7 @@ import { FileIcon, Thumb } from './FileIcon';
 import { beginDrag, isDragging } from '../lib/dnd';
 import { backgroundMenuItems, columnMenuItems, itemMenuItems, TAGS } from '../lib/menus';
 import { parentOf, pk, isVirtual, RECYCLE } from '../lib/paths';
+import { cellText, ensureDims, useDims } from '../lib/columns';
 import { EmptyState } from './EmptyState';
 
 export const gridInfo: Record<PaneId, { cols: number }> = { a: { cols: 1 }, b: { cols: 1 } };
@@ -72,11 +73,19 @@ const Row = memo(function Row({ isz = 20, dsize, e, i, pos, sel, focus, cut, ren
         {tags && <TagDots tags={tags} />}
       </div>
       {cols.map((c) => c === 'size' ? <div key={c} className="pr-4 text-right whitespace-nowrap text-on-surface-variant tabular-nums">{e.isDir ? (dsize === undefined ? '' : fmtSize(dsize)) : fmtSize(e.size)}</div>
+        : c === 'tags' ? <div key={c} className="flex min-w-0 items-center pr-3">{tags ? <TagDots tags={tags} /> : null}</div>
         : c === 'type' && e.origin !== undefined ? <div key={c} className="truncate pr-3 text-on-surface-variant" title={e.origin}>{e.origin}</div>
         : c === 'type' && search ? <div key={c} className="truncate pr-3 text-on-surface-variant" title={parentOf(e.path) || ''}>{parentOf(e.path) || ''}</div>
-        : <div key={c} className="truncate pr-3 text-on-surface-variant">{c === 'modified' ? fmtDate(e.modified, lang) : c === 'created' ? fmtDate(e.created, lang) : typeLabel(e, lang)}</div>)}
+        : c === 'dims' ? <DimsCell key={c} e={e} />
+        : <div key={c} className="truncate pr-3 text-on-surface-variant" title={c === 'path' ? cellText(e, c, lang) : undefined}>{cellText(e, c, lang)}</div>)}
     </div>
   );
+});
+
+/** width × height of a picture, filled in by the background lookup */
+const DimsCell = memo(function DimsCell({ e }: { e: Entry }) {
+  const d = useDims((s) => s.map[e.path]);
+  return <div className="truncate pr-3 text-on-surface-variant tabular-nums">{d ?? ''}</div>;
 });
 
 const Tile = memo(function Tile({ e, i, pos, sel, focus, cut, renaming, checks, showExt, tags, delay, tipSig, id, mode, thumbs }: ItemProps & { mode: keyof typeof TILE; thumbs: boolean }) {
@@ -141,6 +150,13 @@ export function FileList({ id }: { id: PaneId }) {
   const headH = Math.round(40 * scale);
 
   /* geometry of every item, so rendering can be virtualised and the marquee can hit-test */
+  // the Dimensions column asks for the size of the pictures that are on screen
+  useEffect(() => {
+    if (isGrid || !cols.includes('dims')) return;
+    const rowH = Math.round((S.density === 'compact' ? 32 : 40) * scale) + ROW_GAP; const first = Math.max(0, Math.floor((vp.top - 8) / rowH) - 3);
+    ensureDims(view.list.slice(first, first + Math.ceil(vp.h / rowH) + 8));
+  }, [view.list, vp.top, vp.h, cols, isGrid, S.density, scale]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const geo = useMemo(() => {
     const items: Pos[] = new Array(view.list.length);
     const groups: GroupPos[] = [];
@@ -314,6 +330,7 @@ export function FileList({ id }: { id: PaneId }) {
   };
 
   const sortBy = (k: string) => {
+    if (k === 'tags' || k === 'dims') return; // nothing to sort by
     const same = L.sortKey === k;
     setLayout(path, { sortKey: k as never, sortDir: same && L.sortDir === 'asc' ? 'desc' : 'asc' });
   };
@@ -365,7 +382,7 @@ export function FileList({ id }: { id: PaneId }) {
       let m = g.measureText(colLabel(col)).width + 44;
       for (const e of list) {
         const ds = e.isDir ? dirSizeCache.get(dsKey(e)) : undefined;
-        const txt = col === 'size' ? (e.isDir ? (ds === undefined ? '' : fmtSize(ds)) : fmtSize(e.size)) : col === 'modified' ? fmtDate(e.modified, S.lang) : col === 'created' ? fmtDate(e.created, S.lang) : col === 'type' && search ? (parentOf(e.path) || '') : typeLabel(e, S.lang);
+        const txt = col === 'size' ? (e.isDir ? (ds === undefined ? '' : fmtSize(ds)) : fmtSize(e.size)) : col === 'tags' ? '' : col === 'type' && search ? (parentOf(e.path) || '') : cellText(e, col, S.lang);
         if (txt) m = Math.max(m, g.measureText(txt).width + (col === 'size' ? 30 : 22));
       }
       out[col] = Math.max(70, Math.min(600, Math.ceil(m / scale)));

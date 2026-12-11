@@ -115,64 +115,68 @@ function OutputDevice() {
 }
 
 
-/** A tiny drawing of each window effect so the choice is visible before it is applied */
+/** A small picture of each window effect (a mini app window over a wallpaper), so the choice is visible before it is applied */
 function MaterialPreview({ kind }: { kind: BackdropKind }) {
-  const sheet = 'absolute border';
-  const bg: Record<BackdropKind, string> = {
-    mica: 'linear-gradient(135deg, rgb(var(--fl-primary) / 0.22), rgb(var(--fl-primary) / 0.08))',
-    'mica-alt': 'linear-gradient(135deg, rgb(var(--fl-primary) / 0.3), rgb(0 0 0 / 0.2))',
-    acrylic: 'linear-gradient(160deg, rgb(255 255 255 / 0.35), rgb(var(--fl-primary) / 0.22))',
-    frosted: 'radial-gradient(circle at 20% 20%, rgb(var(--fl-primary) / 0.35), transparent 60%), radial-gradient(circle at 85% 90%, rgb(var(--fl-primary) / 0.25), transparent 60%), rgb(255 255 255 / 0.2)',
-    liquid: 'radial-gradient(circle at 15% 15%, rgb(var(--fl-primary) / 0.7), transparent 55%), radial-gradient(circle at 90% 25%, rgb(var(--fl-primary) / 0.5), transparent 55%), radial-gradient(circle at 60% 110%, rgb(var(--fl-primary) / 0.6), transparent 55%)',
-  };
-  const pane: Record<BackdropKind, string> = {
-    mica: `${sheet} left-[30%] top-2 right-0 bottom-0 rounded-tl-lg bg-layer border-r-0 border-b-0 border-card-stroke`,
-    'mica-alt': `${sheet} left-[28%] top-2 right-2 bottom-2 rounded-lg bg-white/80 dark:bg-white/15 border-card-stroke shadow-md`,
-    acrylic: `${sheet} left-[30%] top-2 right-0 bottom-0 rounded-tl-lg bg-white/25 border-white/40 border-r-0 border-b-0`,
-    frosted: `${sheet} left-[30%] top-2 right-2 bottom-2 rounded-xl bg-white/55 dark:bg-white/20 border-white/60`,
-    liquid: `${sheet} left-[30%] top-2 right-2 bottom-2 rounded-2xl bg-gradient-to-br from-white/50 to-white/10 border-white/70 shadow-[inset_0_1.5px_0_rgba(255,255,255,.8)]`,
-  };
-  const nav = kind === 'frosted' || kind === 'liquid'
-    ? `${sheet} left-2 top-2 bottom-2 w-[22%] ${kind === 'liquid' ? 'rounded-2xl' : 'rounded-xl'} bg-white/40 dark:bg-white/15 border-white/50`
-    : 'absolute left-2 top-3 w-[20%] h-1.5 rounded-full bg-on-surface/25';
+  const wall = 'linear-gradient(120deg, #2f6fdc 0%, #7a4fc4 52%, #ef7f5c 100%)';
+  const dim = 'linear-gradient(120deg, #17284d 0%, #2a1a40 52%, #4a2a22 100%)';
+  const line = 'absolute h-1.5 rounded-full bg-white/35';
+  const text = (
+    <>
+      <span className="absolute left-[7%] top-[26%] w-[3px] h-2.5 rounded-full bg-primary" />
+      <span className={line} style={{ left: '17%', top: '26%', width: '46%' }} />
+      <span className={line} style={{ left: '17%', top: '42%', width: '30%' }} />
+      <span className={line} style={{ left: '17%', top: '58%', width: '38%' }} />
+    </>
+  );
+  const blobs = (
+    <>
+      <span className="absolute w-7 h-7 rounded-full bg-[#f5b72e] blur-[7px]" style={{ left: '22%', top: '34%' }} />
+      <span className="absolute w-6 h-6 rounded-full bg-[#10b981] blur-[7px]" style={{ right: '16%', top: '48%' }} />
+    </>
+  );
   return (
-    <span className="block h-12 rounded-lg border border-card-stroke overflow-hidden relative bg-surface-container" aria-hidden>
-      <span className="absolute inset-0" style={{ background: bg[kind] }} />
-      <span className={nav} />
-      <span className={pane[kind]} />
+    <span className="block h-[92px] rounded-lg overflow-hidden relative border border-card-stroke" style={{ background: kind === 'smoke' ? dim : wall }} aria-hidden>
+      {kind === 'mica' && <span className="absolute left-[7%] right-0 top-[11%] bottom-0 rounded-tl-lg bg-[#2b2b2b]/75 dark:bg-[#202020]/80 border border-white/10 overflow-hidden"><span className="absolute inset-x-0 top-0 h-3 bg-black/20" />{text}</span>}
+      {kind === 'mica-alt' && <span className="absolute left-[7%] right-[7%] top-[11%] bottom-0 rounded-t-lg bg-[#2b2b2b]/85 border border-white/10 shadow-md overflow-hidden"><span className="absolute inset-x-0 top-0 h-3 bg-black/35" />{text}<span className="absolute inset-0 -z-10 bg-black/30" /></span>}
+      {kind === 'acrylic' && <>{blobs}<span className="absolute left-[7%] right-0 top-[11%] bottom-0 rounded-tl-lg bg-white/15 backdrop-blur-[3px] border border-white/30 overflow-hidden"><span className="absolute inset-x-0 top-0 h-3 bg-white/10" />{text}</span></>}
+      {kind === 'smoke' && <span className="absolute left-[14%] right-[14%] top-[18%] bottom-[16%] rounded-lg bg-[#2a2a2a]/95 border border-white/10 shadow-[0_8px_18px_rgba(0,0,0,.5)] overflow-hidden">{text}</span>}
     </span>
   );
 }
 
-/** Window effect picker: five materials, each with its own look */
+/** Window effect picker: four cards, each with a preview, a short description and a check on the chosen one */
 function BackdropRow() {
   const kind = useStore((st) => st.settings.backdrop);
   const applied = useStore((st) => st.backdropApplied);
   const update = useStore((st) => st.updateSettings);
   const [support, setSupport] = useState<BackdropSupport | null>(null);
   useEffect(() => { void backdropSupport().then(setSupport); }, []);
-  const names: Record<BackdropKind, string> = { mica: tr('backdropMica'), 'mica-alt': tr('backdropMicaAlt'), acrylic: tr('backdropAcrylic'), frosted: tr('backdropFrosted'), liquid: tr('backdropLiquid') };
-  const hints: Record<BackdropKind, string> = { mica: tr('backdropHintMica'), 'mica-alt': tr('backdropHintMicaAlt'), acrylic: tr('backdropHintAcrylic'), frosted: tr('backdropHintFrosted'), liquid: tr('backdropHintLiquid') };
-  const ok = (k: BackdropKind) => !support || (k === 'mica' ? support.mica : k === 'mica-alt' ? support.micaAlt : support.acrylic || support.blur);
+  const names: Record<BackdropKind, string> = { mica: tr('backdropMica'), 'mica-alt': tr('backdropMicaAlt'), acrylic: tr('backdropAcrylic'), smoke: tr('backdropSmoke') };
+  const hints: Record<BackdropKind, string> = { mica: tr('backdropHintMica'), 'mica-alt': tr('backdropHintMicaAlt'), acrylic: tr('backdropHintAcrylic'), smoke: tr('backdropHintSmoke') };
+  const ok = (k: BackdropKind) => !support || (k === 'mica' ? support.mica : k === 'mica-alt' ? support.micaAlt : k === 'acrylic' ? support.acrylic || support.blur : true);
   const note = applied === 'none'
     ? tr('backdropFallback', { kind: names[kind] })
     : kind === 'mica-alt' && applied === 'mica' ? `${tr('backdropFallback', { kind: names[kind] }).split('.')[0]}. ${tr('backdropAppliedAs', { kind: names.mica })}` : '';
   return (
     <BlockRow title={tr('backdropTitle')} desc={tr('backdropDesc')}>
-      <div className="rounded-lg border border-card-stroke overflow-hidden divide-y divide-card-stroke" role="radiogroup" aria-label={tr('backdropTitle')}>
-        {BACKDROPS.map((k) => (
-          <button
-            key={k} type="button" role="radio" aria-checked={kind === k} onClick={() => update({ backdrop: k })} disabled={!ok(k)}
-            className={`w-full flex items-center gap-3 px-3 py-2 text-left transition-colors duration-fast focus-ring disabled:opacity-40 ${kind === k ? 'bg-primary-container' : 'bg-ctl hover:bg-ctl-hover'}`}
-          >
-            <span className="w-24 shrink-0"><MaterialPreview kind={k} /></span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-body-lg font-medium truncate">{names[k]}</span>
-              <span className="block text-body-md text-on-surface-variant truncate">{hints[k]}</span>
-            </span>
-            <Icon name={kind === k ? 'check_circle' : 'circle'} fill={kind === k} size={20} className={kind === k ? 'text-primary shrink-0' : 'text-outline shrink-0'} />
-          </button>
-        ))}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" role="radiogroup" aria-label={tr('backdropTitle')}>
+        {BACKDROPS.map((k) => {
+          const on = kind === k;
+          return (
+            <button
+              key={k} type="button" role="radio" aria-checked={on} onClick={() => update({ backdrop: k })} disabled={!ok(k)}
+              className={`relative text-left rounded-xl border p-2.5 transition-colors duration-fast focus-ring disabled:opacity-40 ${on ? 'border-primary bg-primary-container/60' : 'border-card-stroke bg-ctl hover:bg-ctl-hover'}`}
+            >
+              <MaterialPreview kind={k} />
+              {on && <span className="absolute top-4 right-4 w-5 h-5 rounded-full bg-primary text-on-primary flex items-center justify-center animate-pop"><Icon name="check" size={14} /></span>}
+              <span className="flex items-center gap-2 mt-2.5 px-0.5">
+                <span className="text-body-lg font-semibold">{names[k]}</span>
+                {k === 'mica' && <span className="fl-badge !bg-primary-container !text-on-primary-container">{tr('default')}</span>}
+              </span>
+              <span className="block text-body-md text-on-surface-variant mt-0.5 px-0.5">{hints[k]}</span>
+            </button>
+          );
+        })}
       </div>
       {note && <div className="mt-3 rounded-lg bg-warning-container text-on-surface px-3 py-2 flex gap-2 text-body-md"><Icon name="info" size={16} className="shrink-0 mt-0.5 text-warning" />{note}</div>}
     </BlockRow>
@@ -291,7 +295,6 @@ export function SettingsView() {
 
         {/* Appearance */}
         {tab === 'appearance' && <Section id="appearance" title={tr('appearance')} icon="palette">
-          <BackdropRow />
           <Row title={tr('colorMode')} desc={tr('themeModeDesc')}>
             <Segmented value={s.themeMode} onChange={(v) => update({ themeMode: v })} options={[{ value: 'system', label: tr('themeSystem'), icon: 'brightness_auto' }, { value: 'light', label: tr('themeLight'), icon: 'light_mode' }, { value: 'dark', label: tr('themeDark'), icon: 'dark_mode' }]} />
           </Row>
@@ -341,6 +344,10 @@ export function SettingsView() {
             </div>
           </BlockRow>
 
+          <Row title={tr('textSize')} desc={tr('textSizeDesc')}>
+            <Segmented value={s.textSize} onChange={(v) => update({ textSize: v })} options={[{ value: 'small', label: tr('sizeSmall') }, { value: 'medium', label: tr('sizeMedium') }, { value: 'large', label: tr('sizeLarge') }]} />
+          </Row>
+          <BackdropRow />
           <ToggleRow title={tr('dynamicColor')} desc={tr('dynamicColorDesc')} checked={s.dynamicColor} onChange={(v) => update({ dynamicColor: v })} />
         </Section>}
 

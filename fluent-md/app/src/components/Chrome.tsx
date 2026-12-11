@@ -148,7 +148,7 @@ export function CommandBar() {
         <IconBtn icon={IcOutline} tip={nav ? t('outline_hide') : t('outline_show')} sc={sc('outline')} toggle on={nav} onClick={() => C.setNav(!nav)} />
         <span className="vsep" />
         <IconBtn icon={ThemeIcon} tip={t('s_theme')} onClick={() => changeSettings({ mode: cycleMode(modeSetting) })} />
-        <IconBtn icon={IcCommand} tip={t('commands')} sc="Ctrl+Shift+P" onClick={() => showOverlay('palette')} />
+        <IconBtn icon={IcCommand} className="cmd-pal" tip={t('commands')} sc="Ctrl+Shift+P" onClick={() => showOverlay('palette')} />
         <IconBtn icon={IcSettings} tip={t('settings')} sc={sc('settings')} onClick={() => showOverlay('settings')} />
       </div>
     </div>

@@ -65,10 +65,10 @@ export function Bars({ data, labels, height = 150, token = 'primary', every = 1 
         {data.map((n, i) => (
           <div key={i} title={`${labels[i]}: ${n}`} className="group/bar flex-1 min-w-0 flex flex-col items-center justify-end" style={{ height: '100%' }}>
             <div className="w-full flex flex-col items-center justify-end" style={{ height }}>
-              <span className={`text-[11px] leading-4 tabular-nums text-on-surface-variant ${n === max && n > 0 ? '' : 'opacity-0 group-hover/bar:opacity-100'}`}>{n || ''}</span>
+              <span className={`text-body-sm tabular-nums text-on-surface-variant ${n === max && n > 0 ? '' : 'opacity-0 group-hover/bar:opacity-100'}`}>{n || ''}</span>
               <div className="w-full max-w-[36px] rounded-t-[4px] transition-[height] duration-slower ease-decel" style={{ height: `${n ? Math.max(3, (n / max) * (height - 18)) : 2}px`, background: color, opacity: n === max ? 1 : n ? 0.62 : 0.2 }} />
             </div>
-            <span className="h-[22px] text-[11px] leading-[22px] text-on-surface-variant whitespace-nowrap">{i % every === 0 ? labels[i] : ''}</span>
+            <span className="h-[22px] text-body-sm leading-[22px] text-on-surface-variant whitespace-nowrap">{i % every === 0 ? labels[i] : ''}</span>
           </div>
         ))}
       </div>

@@ -56,3 +56,17 @@ export const previewKind = (e: Pick<Entry, 'name' | 'isDir'>): PreviewKind => {
   return TXT.has(x) || TEXT_NAMES.has(n) ? 'txt' : 'none';
 };
 export const isPreviewable = (e: Entry) => previewKind(e) !== 'none';
+
+type OpenKind = 'text' | 'image' | 'video' | 'audio' | 'pdf' | 'doc' | 'sheet' | 'slide' | 'html' | 'archive' | 'other';
+const OPEN_IMG = new Set(['tif', 'tiff', 'heic', 'heif', 'jfif', 'jxl']);
+const OPEN_VID = new Set(['avi', 'wmv', 'flv', 'mpg', 'mpeg', 'm2ts', '3gp']);
+const OPEN_AUD = new Set(['wma', 'mid', 'midi', 'aif', 'aiff']);
+/** which kind of program fits a file; "Open with" lists programs for this kind (like Explorer lists the programs registered for the type) */
+export const openKind = (e: Pick<Entry, 'name' | 'isDir'>): OpenKind => {
+  if (e.isDir) return 'other';
+  const x = extOf(e.name);
+  if (IMG.has(x) || OPEN_IMG.has(x)) return 'image'; if (VID.has(x) || OPEN_VID.has(x)) return 'video'; if (AUD.has(x) || OPEN_AUD.has(x)) return 'audio';
+  if (x === 'pdf') return 'pdf'; if (['doc', 'docx', 'docm', 'rtf', 'odt'].includes(x)) return 'doc'; if (['xls', 'xlsx', 'xlsm', 'ods'].includes(x)) return 'sheet'; if (['ppt', 'pptx', 'pptm', 'odp'].includes(x)) return 'slide';
+  if (['html', 'htm', 'xhtml', 'mhtml'].includes(x)) return 'html'; if (ARCHIVE_EXT.has(x)) return 'archive';
+  return previewKind(e) !== 'none' ? 'text' : 'other';
+};

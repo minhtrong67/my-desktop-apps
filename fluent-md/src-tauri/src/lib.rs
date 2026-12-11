@@ -213,25 +213,6 @@ impl Default for Prefs {
     }
 }
 
-/// Each family is a different Windows mechanism and keeps its own state (colour, blur, backdrop type),
-/// so changing family always starts from a clean window.
-#[derive(Clone, Copy, PartialEq)]
-enum Family {
-    None,
-    /// Mica and Mica Alt (DWM system backdrop)
-    Dwm,
-    /// Acrylic, Frosted Glass and Liquid Glass (the same Windows acrylic backdrop with different tints)
-    Acrylic,
-}
-
-fn family(effect: &str) -> Family {
-    match effect {
-        "mica" | "alt" => Family::Dwm,
-        "acrylic" | "frosted" | "liquid" => Family::Acrylic,
-        _ => Family::None,
-    }
-}
-
 struct AppState {
     dirty: AtomicBool,
     /// true once the saved window state has been applied; earlier resize events are ignored
@@ -239,7 +220,8 @@ struct AppState {
     prefs: Mutex<Prefs>,
     /// wakes the background thread that writes window.json after resizing has settled
     save_tx: Mutex<Option<mpsc::Sender<()>>>,
-    fx: Mutex<Family>,
+    /// the window must be maximized when it is first shown
+    want_max: AtomicBool,
 }
 
 fn prefs_file(app: &tauri::AppHandle) -> Option<PathBuf> {
@@ -299,11 +281,27 @@ fn set_dirty(state: tauri::State<AppState>, dirty: bool) {
     state.dirty.store(dirty, Ordering::Relaxed);
 }
 
-/// Called by the frontend once it has painted: shows the (initially hidden) window.
+/// Shows the (initially hidden) window. Maximizing happens here because Windows can drop or
+/// reveal early a maximize request made while the window is still hidden.
+fn reveal(w: &tauri::WebviewWindow) {
+    if w.is_visible().unwrap_or(false) {
+        return;
+    }
+    let max = w.app_handle().state::<AppState>().want_max.load(Ordering::Relaxed);
+    if max {
+        let _ = w.maximize();
+    }
+    let _ = w.show();
+    if max && !w.is_maximized().unwrap_or(false) {
+        let _ = w.maximize();
+    }
+    let _ = w.set_focus();
+}
+
+/// Called by the frontend once it has painted.
 #[tauri::command]
 fn app_ready(window: tauri::WebviewWindow) {
-    let _ = window.show();
-    let _ = window.set_focus();
+    reveal(&window);
 }
 
 /// Closes the window after the frontend resolved the "unsaved changes" dialog.
@@ -337,47 +335,23 @@ fn read_system_accent() -> Option<String> {
     None
 }
 
-/// Applies a window backdrop to the (transparent) window:
-/// "mica", "alt" (Mica Alt, called "Tabbed" by Windows), "acrylic", "frosted" (milky blur), "liquid" (clear blur) or "none".
-/// `dark` picks the matching light or dark variant. Other platforms ignore the request.
+/// Applies the Windows backdrop to the (transparent) window: "mica", "alt" (Mica Alt, "Tabbed" in Windows),
+/// "acrylic", or "none" (used by Smoke, which is painted by the interface over the see-through window).
 #[tauri::command]
-fn set_window_effect(window: tauri::WebviewWindow, state: tauri::State<AppState>, effect: String, dark: bool) -> Result<(), String> {
+fn set_window_effect(window: tauri::WebviewWindow, effect: String, dark: bool) -> Result<(), String> {
     use tauri::utils::config::WindowEffectsConfig;
     use tauri::window::{Color, Effect, EffectsBuilder};
-    let next = family(&effect);
-    let prev = state.fx.lock().map(|f| *f).unwrap_or(Family::None);
-    // Clear whenever the mechanism or the tint changes, so nothing of the previous backdrop is left behind.
-    // Only Mica <-> Mica Alt is replaced in place, which avoids a blank flash.
-    if next == Family::None || prev != next || next == Family::Acrylic {
-        window.set_effects(None::<WindowEffectsConfig>).map_err(|e| e.to_string())?;
-    }
+    // Always start from a clean window so nothing of the previous backdrop is left behind.
+    window.set_effects(None::<WindowEffectsConfig>).map_err(|e| e.to_string())?;
     let builder = match effect.as_str() {
         "mica" => EffectsBuilder::new().effect(if dark { Effect::MicaDark } else { Effect::MicaLight }),
         "alt" => EffectsBuilder::new().effect(if dark { Effect::TabbedDark } else { Effect::TabbedLight }),
         "acrylic" => EffectsBuilder::new()
             .effect(Effect::Acrylic)
             .color(if dark { Color(32, 32, 32, 150) } else { Color(243, 243, 243, 150) }),
-        // Frosted Glass: the acrylic backdrop under a strong, pale tint (milky, soft).
-        // The legacy "blur behind" backdrop renders solid black on current Windows 11, so it is not used.
-        "frosted" => EffectsBuilder::new()
-            .effect(Effect::Acrylic)
-            .color(if dark { Color(74, 76, 94, 175) } else { Color(250, 250, 253, 190) }),
-        // Liquid Glass: the same backdrop under an almost clear tint; the glass look comes from the interface.
-        "liquid" => EffectsBuilder::new()
-            .effect(Effect::Acrylic)
-            .color(if dark { Color(60, 66, 96, 40) } else { Color(255, 255, 255, 36) }),
-        _ => {
-            if let Ok(mut f) = state.fx.lock() {
-                *f = Family::None;
-            }
-            return Ok(());
-        }
+        _ => return Ok(()),
     };
-    window.set_effects(builder.build()).map_err(|e| e.to_string())?;
-    if let Ok(mut f) = state.fx.lock() {
-        *f = next;
-    }
-    Ok(())
+    window.set_effects(builder.build()).map_err(|e| e.to_string())
 }
 
 /// Restores the saved window state. Runs before the window is shown.
@@ -390,9 +364,8 @@ fn apply_prefs(app: &tauri::AppHandle) {
             prefs.height /= scale;
             prefs.v = PREFS_VERSION;
         }
-        if prefs.mode == "maximized" {
-            let _ = w.maximize();
-        } else {
+        // The remembered size is applied in both modes, so un-maximizing returns to it.
+        {
             if prefs.width >= MIN_W && prefs.height >= MIN_H {
                 let (mut lw, mut lh) = (prefs.width, prefs.height);
                 // never larger than the screen the window opens on
@@ -404,9 +377,8 @@ fn apply_prefs(app: &tauri::AppHandle) {
                 let _ = w.set_size(LogicalSize::new(lw, lh));
                 let _ = w.center();
             }
-            if prefs.maximized {
-                let _ = w.maximize();
-            }
+            let max = prefs.mode == "maximized" || prefs.maximized;
+            app.state::<AppState>().want_max.store(max, Ordering::Relaxed);
         }
     }
     let state = app.state::<AppState>();
@@ -421,7 +393,7 @@ fn on_window_event(window: &tauri::Window, event: &WindowEvent) {
     match event {
         WindowEvent::Resized(size) => {
             let state = app.state::<AppState>();
-            if !state.ready.load(Ordering::Relaxed) {
+            if !state.ready.load(Ordering::Relaxed) || !window.is_visible().unwrap_or(false) {
                 return;
             }
             if window.is_minimized().unwrap_or(false) || size.width == 0 || size.height == 0 {
@@ -478,7 +450,7 @@ pub fn run() {
             ready: AtomicBool::new(false),
             prefs: Mutex::new(Prefs::default()),
             save_tx: Mutex::new(None),
-            fx: Mutex::new(Family::None),
+            want_max: AtomicBool::new(false),
         })
         .setup(|app| {
             let handle = app.handle().clone();
@@ -499,7 +471,7 @@ pub fn run() {
             std::thread::spawn(move || {
                 std::thread::sleep(Duration::from_secs(4));
                 if let Some(w) = handle.get_webview_window("main") {
-                    let _ = w.show();
+                    reveal(&w);
                 }
             });
             Ok(())

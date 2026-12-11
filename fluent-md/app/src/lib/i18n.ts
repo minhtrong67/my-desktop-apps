@@ -21,7 +21,7 @@ const EN = {
   scroll_top: 'Back to top',
   // messages
   save_fail: 'Could not save the file', read_fail: 'Could not open the file', reloaded: 'Reloaded: the file changed on disk', ext_changed: 'File changed on disk',
-  reload: 'Reload', copied: 'Path copied', copy: 'Copy', lossy: '{n} is not valid UTF-8. Some characters were replaced.', exported: 'Exported', show: 'Show',
+  reload: 'Reload', copied: 'Path copied', copy: 'Copy', lossy: '{n}: some characters were replaced', exported: 'Exported', show: 'Show',
   img_need_save: 'Save the file first to paste images', img_fail: 'Could not save the image', paste_fail: 'Press Ctrl+V to paste',
   focus_hint: 'Press Esc to leave focus mode',
   // dialogs
@@ -43,9 +43,9 @@ const EN = {
   // settings: appearance
   s_theme: 'Theme', s_theme_d: 'Light, dark, or follow the system.', theme_system: 'System', theme_light: 'Light', theme_dark: 'Dark',
   s_accent: 'Accent color', accent_auto_d: 'Follows your system color.', accent_pick_d: 'Used for buttons, links and selection.', auto: 'Auto', s_custom: 'Custom color (hex)', pick_color: 'Pick a color',
-  s_effect: 'Window effect', fx_mica: 'Mica', fx_alt: 'Mica Alt', fx_acrylic: 'Acrylic', fx_frosted: 'Frosted Glass', fx_liquid: 'Liquid Glass',
-  fx_mica_d: 'Soft, calm and tinted by your wallpaper.', fx_alt_d: 'Deeper tint with a raised content layer.', fx_acrylic_d: 'See-through with a blurred, grainy backdrop.',
-  fx_frosted_d: 'Milky haze with soft floating panels.', fx_liquid_d: 'Clear, glossy glass with bright edges.',
+  s_effect: 'Window effect', fx_mica: 'Mica', fx_alt: 'Mica Alt', fx_acrylic: 'Acrylic', fx_smoke: 'Smoke', default_tag: 'Default',
+  fx_mica_d: 'Soft tint from your wallpaper. Light on resources.', fx_alt_d: 'Deeper tint that sets the title bar apart.', fx_acrylic_d: 'Frosted glass that blurs what’s behind. Uses more resources.',
+  fx_smoke_d: 'Dark translucent layer, in light or dark mode.',
   fx_fallback: 'Not available here. Showing {m} instead.', fx_browser: 'Window effects apply in the desktop app.', fx_solid: 'solid color',
   s_text: 'Text', s_size: 'Text size', size_sm: 'Small', size_md: 'Medium', size_lg: 'Large', opt_zoom: 'Zoom',
   // settings: general
@@ -82,7 +82,7 @@ const VI: Record<Key, string> = {
   eol: 'Kiểu xuống dòng', zoom_in: 'Phóng to', zoom_out: 'Thu nhỏ', zoom_reset: 'Đặt lại thu phóng', untitled: 'Chưa đặt tên', no_toc: 'Không có tiêu đề',
   scroll_top: 'Lên đầu trang',
   save_fail: 'Không lưu được tệp', read_fail: 'Không mở được tệp', reloaded: 'Đã tải lại: tệp vừa thay đổi', ext_changed: 'Tệp đã thay đổi trên đĩa',
-  reload: 'Tải lại', copied: 'Đã chép đường dẫn', copy: 'Chép', lossy: '{n} không phải UTF-8 hợp lệ. Một số ký tự đã bị thay thế.', exported: 'Đã xuất', show: 'Hiện',
+  reload: 'Tải lại', copied: 'Đã chép đường dẫn', copy: 'Chép', lossy: '{n}: một số ký tự đã bị thay', exported: 'Đã xuất', show: 'Hiện',
   img_need_save: 'Hãy lưu tệp trước khi dán ảnh', img_fail: 'Không lưu được ảnh', paste_fail: 'Nhấn Ctrl+V để dán',
   focus_hint: 'Nhấn Esc để thoát chế độ tập trung',
   save_q_title: 'Lưu thay đổi?', save_q: 'Lưu thay đổi cho {n}?', cancel: 'Hủy', dont_save: 'Không lưu', close_tab: 'Đóng thẻ',
@@ -98,9 +98,9 @@ const VI: Record<Key, string> = {
   s_appearance: 'Giao diện', s_general: 'Chung', s_editor: 'Soạn thảo', s_about: 'Giới thiệu',
   s_theme: 'Chế độ màu', s_theme_d: 'Sáng, tối hoặc theo hệ thống.', theme_system: 'Hệ thống', theme_light: 'Sáng', theme_dark: 'Tối',
   s_accent: 'Màu nhấn', accent_auto_d: 'Theo màu của hệ thống.', accent_pick_d: 'Dùng cho nút, liên kết và vùng chọn.', auto: 'Tự động', s_custom: 'Màu tùy chỉnh (hex)', pick_color: 'Chọn màu',
-  s_effect: 'Hiệu ứng cửa sổ', fx_mica: 'Mica', fx_alt: 'Mica Alt', fx_acrylic: 'Acrylic', fx_frosted: 'Kính mờ', fx_liquid: 'Kính lỏng',
-  fx_mica_d: 'Dịu nhẹ, ngả màu theo hình nền.', fx_alt_d: 'Đậm hơn, lớp nội dung nổi lên.', fx_acrylic_d: 'Trong suốt, nền nhòe và có hạt.',
-  fx_frosted_d: 'Mờ đục như sương, các khung nổi mềm mại.', fx_liquid_d: 'Kính trong, bóng, viền sáng.',
+  s_effect: 'Hiệu ứng cửa sổ', fx_mica: 'Mica', fx_alt: 'Mica Alt', fx_acrylic: 'Acrylic', fx_smoke: 'Smoke', default_tag: 'Mặc định',
+  fx_mica_d: 'Ngả màu nhẹ theo hình nền, ít tốn tài nguyên.', fx_alt_d: 'Đậm hơn, tách rõ thanh tiêu đề.', fx_acrylic_d: 'Kính mờ nhìn xuyên phía sau, tốn tài nguyên hơn.',
+  fx_smoke_d: 'Lớp tối bán trong suốt, cả nền sáng và tối.',
   fx_fallback: 'Chưa hỗ trợ ở đây. Đang dùng {m}.', fx_browser: 'Hiệu ứng cửa sổ chỉ áp dụng trong ứng dụng desktop.', fx_solid: 'màu nền đặc',
   s_text: 'Chữ', s_size: 'Cỡ chữ', size_sm: 'Nhỏ', size_md: 'Vừa', size_lg: 'Lớn', opt_zoom: 'Thu phóng',
   s_language: 'Ngôn ngữ', s_language_d: 'Ngôn ngữ giao diện.', lang_system: 'Hệ thống',
@@ -138,11 +138,3 @@ export function useT() {
   const lang = resolveLang(pref);
   return (k: Key, vars?: Record<string, string | number>) => fmt(DICT[lang][k] ?? EN[k] ?? k, vars);
 }
-export const PALETTE_VI: Record<string, string> = {
-  red: 'Đỏ', orange: 'Cam', gold: 'Vàng', green: 'Xanh lá', teal: 'Xanh ngọc', cyan: 'Xanh lơ',
-  blue: 'Xanh dương', indigo: 'Chàm', purple: 'Tím', magenta: 'Tím hồng', rose: 'Hồng', steel: 'Xám thép',
-};
-export const PALETTE_EN: Record<string, string> = {
-  red: 'Red', orange: 'Orange', gold: 'Gold', green: 'Green', teal: 'Teal', cyan: 'Cyan',
-  blue: 'Blue', indigo: 'Indigo', purple: 'Purple', magenta: 'Magenta', rose: 'Rose', steel: 'Steel',
-};

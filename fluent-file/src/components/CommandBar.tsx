@@ -1,5 +1,5 @@
-import { ArrowDownUp, ChevronDown, ClipboardPaste, Copy, FolderInput, FolderOutput, LayoutGrid, List, MoreHorizontal, Pencil, Plus, Scissors, Settings, Toolbox, Trash2, Undo2, Filter as FilterIcon, Command } from '../lib/icons';
-import { useExplorer, copyToClipboard, pasteClipboard, renameSelection, deleteSelection, undoLast, copyToOtherPane, restoreSelection, purgeSelection, emptyRecycle } from '../store/explorer';
+import { ArrowDownUp, ChevronDown, ClipboardPaste, Copy, FolderInput, FolderOutput, LayoutGrid, List, MoreHorizontal, Pencil, Plus, Scissors, Settings, Toolbox, Trash2, Undo2, Filter as FilterIcon, Command, RefreshCw } from '../lib/icons';
+import { useExplorer, copyToClipboard, pasteClipboard, renameSelection, deleteSelection, undoLast, copyToOtherPane, restoreSelection, emptyRecycle, refreshEverything } from '../store/explorer';
 import { useSettings } from '../store/settings';
 import { openModal, showMenu } from '../store/ui';
 import { useT } from '../lib/i18n';
@@ -20,12 +20,12 @@ export function CommandBar() {
   if (path === RECYCLE) return (
     <div className="flex-none bg-surface-container px-2 pt-1.5 pb-1"><div role="toolbar" aria-label={t('toolbar.aria')} className="toolbar-float flex h-10 items-center gap-0.5 overflow-x-auto px-1 [scrollbar-width:none]">
       <CmdButton icon={Undo2} label={t('bin.restore')} kbd="Enter" disabled={!has} onClick={() => void restoreSelection(id)} className="cmd-accent" />
-      <CmdButton icon={Trash2} label={t('cmd.deletePerm')} kbd="Del" danger disabled={!has} onClick={() => void purgeSelection(id)} />
       <span className="flex-1" />
       <CmdButton icon={Trash2} label={t('bin.empty')} danger disabled={!nItems} onClick={() => void emptyRecycle(id)} />
       <i className="mx-1.5 h-6 w-px flex-none bg-outline-variant" />
       <CmdButton icon={ArrowDownUp} label={t('cmd.sort')} onClick={menuAt(sortMenuItems(id))} extra={chev} />
       <CmdButton icon={L.view === 'details' ? List : LayoutGrid} label={t('cmd.view')} onClick={menuAt(viewMenuItems(id))} extra={chev} />
+      <CmdButton icon={RefreshCw} label={t('nav.refresh')} kbd="F5" hideLabel onClick={() => void refreshEverything()} />
       <CmdButton icon={Command} label={t('home.palette')} kbd="Ctrl+K" hideLabel onClick={() => openModal('palette')} />
       <CmdButton icon={Settings} label={t('toolbar.settings')} hideLabel onClick={() => openModal('settings')} />
     </div></div>
@@ -48,6 +48,7 @@ export function CommandBar() {
       <CmdButton icon={L.view === 'details' ? List : LayoutGrid} label={t('cmd.view')} onClick={menuAt(viewMenuItems(id))} extra={chev} />
       <CmdButton icon={FilterIcon} label={t('cmd.filter')} disabled={!real} onClick={menuAt(filterMenuItems(id))} extra={chev} className={kind !== 'all' ? '!bg-primary/15 !text-primary [&_svg]:!text-primary' : ''} />
       <CmdButton icon={Toolbox} label={t('sys.title')} hideLabel onClick={menuAt(systemToolsMenu())} />
+      <CmdButton icon={RefreshCw} label={t('nav.refresh')} kbd="F5" hideLabel onClick={() => void refreshEverything()} />
       <CmdButton icon={Command} label={t('home.palette')} kbd="Ctrl+K" hideLabel onClick={() => openModal('palette')} />
       <CmdButton icon={Settings} label={t('toolbar.settings')} hideLabel onClick={() => openModal('settings')} />
       <CmdButton icon={MoreHorizontal} label={t('cmd.more')} hideLabel onClick={menuAt(moreMenuItems(id))} />

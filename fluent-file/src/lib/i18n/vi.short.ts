@@ -114,6 +114,16 @@ export const viShort: Record<string, string> = {
   "op.found": "Đã đếm {n} tệp",
   "op.items": "{done} / {total} mục",
   "op.replacing": "Đang ghi đè…",
+  "cmd.chooseApp": "Chọn ứng dụng khác",
+  "col.accessed": "Ngày truy cập",
+  "col.ext": "Phần mở rộng",
+  "col.attrs": "Thuộc tính",
+  "col.tags": "Thẻ",
+  "col.dims": "Kích thước ảnh",
+  "col.path": "Thư mục",
+  "kb.title": "Phím tắt",
+  "kb.desc": "Tất cả phím tắt của ứng dụng",
+  "kb.view": "Xem phím tắt",
   'search.deep': 'Trong thư mục con',
   'search.here': 'Trong thư mục này'
 };

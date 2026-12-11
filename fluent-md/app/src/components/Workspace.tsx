@@ -52,6 +52,7 @@ export function EditorPane() {
 }
 
 export function PreviewPane() {
+  const t = useT();
   const md = useRef<HTMLElement>(null), doc = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!md.current || !doc.current) return;
@@ -83,7 +84,14 @@ export function PreviewPane() {
     md.current.addEventListener('click', click);
     return () => md.current?.removeEventListener('click', click);
   }, []);
-  return <section className="pane pane-preview"><div id="doc" ref={doc}><article className="md" ref={md} /></div></section>;
+  return <section className="pane pane-preview" onContextMenu={(e) => {
+    e.preventDefault();
+    const text = getSelection()?.toString() || '';
+    openMenu({ x: e.clientX, y: e.clientY }, [
+      { label: t('copy'), icon: IcCopy, shortcut: 'Ctrl+C', disabled: !text, run: () => { api.copy(text); } },
+      { label: t('select_all'), icon: IcSelectAll, run: () => { if (md.current) getSelection()?.selectAllChildren(md.current); } },
+    ]);
+  }}><div id="doc" ref={doc}><article className="md" ref={md} /></div></section>;
 }
 
 /** Drag handle between editor and preview in split view. */

@@ -5,6 +5,9 @@ export interface Entry {
   size: number;
   modified: number | null;
   created: number | null;
+  accessed: number | null;
+  /** Windows file attribute flags */
+  attrs: number;
   hidden: boolean;
   readonly: boolean;
   /** Recycle Bin items: the folder the item was deleted from */
@@ -27,7 +30,7 @@ export interface SearchOpts {
 export type PaneId = 'a' | 'b';
 export type Kind = 'all' | 'folders' | 'docs' | 'images' | 'video' | 'audio' | 'archives' | 'code' | 'tagged' | `tag-${TagId}`;
 export type ViewMode = 'details' | 'large' | 'grid' | 'small';
-export type SortKey = 'name' | 'modified' | 'created' | 'type' | 'size';
+export type SortKey = 'name' | 'modified' | 'created' | 'accessed' | 'type' | 'size' | 'ext' | 'attrs' | 'path';
 export type GroupBy = 'none' | 'name' | 'type' | 'modified' | 'size';
 export type TagId = 'star' | 'red' | 'orange' | 'green' | 'blue' | 'purple';
 
@@ -35,4 +38,6 @@ export type TagId = 'star' | 'red' | 'orange' | 'green' | 'blue' | 'purple';
 export interface BinItem { id: string; name: string; parent: string; deleted: number; size: number | null; isDir: boolean; real?: string | null }
 
 /** A program found on this PC (or added by the user) that can appear in the "Open with" menus */
-export interface AppInfo { id: string; name: string; exe: string; role: 'editor' | 'file-editor' | 'svn' | 'archiver' | string }
+export interface AppInfo { id: string; name: string; exe: string; role: 'editor' | 'file-editor' | 'app' | 'archiver' | 'system' | string; /** what it opens: text, image, video, audio, pdf, doc, sheet, slide, html, archive */ kinds: string[] }
+/** a program Windows lists for a file type */
+export interface Handler { name: string; exe: string }

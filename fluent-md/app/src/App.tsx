@@ -27,7 +27,10 @@ export default function App() {
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (document.querySelector('dialog[open]')) return;
+      // WebView shortcuts that would reload the app (losing edits) or print the dialog.
+      const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
+      if (k === 'f5' || k === 'f7' || (mod && k === 'r')) { e.preventDefault(); return; }
+      if (document.querySelector('dialog[open]')) { if (mod && ['p', 'f', 'g', 's'].includes(k)) e.preventDefault(); return; }
       if (e.key === 'Escape') {
         if (useApp.getState().findOpen) { e.preventDefault(); C.closeFind(); } else if (useApp.getState().focus) { e.preventDefault(); C.exitFocus(); }
         return;
@@ -39,7 +42,7 @@ export default function App() {
       else { const c = cmd(id); if ((c.needsDoc || c.needsEditor) && !C.hasDoc()) return; c.run(); }
     };
     const wheel = (e: WheelEvent) => { if (e.ctrlKey) { e.preventDefault(); C.zoomBy(e.deltaY < 0 ? 10 : -10); } };
-    const ctx = (e: MouseEvent) => { if (!(e.target as HTMLElement).closest('input,textarea,.cm-content,#doc')) e.preventDefault(); };
+    const ctx = (e: MouseEvent) => { if (!(e.target as HTMLElement).closest('input,textarea,.cm-content')) e.preventDefault(); };
     addEventListener('keydown', key); addEventListener('wheel', wheel, { passive: false }); addEventListener('contextmenu', ctx);
     return () => { removeEventListener('keydown', key); removeEventListener('wheel', wheel); removeEventListener('contextmenu', ctx); };
   }, []);

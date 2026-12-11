@@ -12,7 +12,7 @@ const fail = (m) => { console.error(`\n[portable] ${m}\n`); process.exit(1); };
 // the Cargo workspace keeps ONE target folder next to the project folders; a local src-tauri/target also works
 const candidates = [path.resolve(root, '..', 'target', 'release', 'fluent-music.exe'), path.join(root, 'src-tauri', 'target', 'release', 'fluent-music.exe')];
 const exe = candidates.find((f) => fs.existsSync(f));
-if (!exe) fail(`fluent-music.exe not found. Run "pnpm build" first. Looked in:\n  ${candidates.join('\n  ')}`);
+if (!exe) fail(`fluent-music.exe not found. Run "pnpm dist" or "pnpm build" first. Looked in:\n  ${candidates.join('\n  ')}`);
 
 const outDir = path.join(root, 'download');
 const stage = path.join(outDir, '.portable-stage');

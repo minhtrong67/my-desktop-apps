@@ -1,4 +1,4 @@
-import type { BackdropKind, ThemeMode } from './types';
+import { TEXT_SCALE, type BackdropKind, type TextSize, type ThemeMode } from './types';
 
 /**
  * Fluent 2 / Windows 11 theming.
@@ -202,8 +202,12 @@ export function buildTokens(seedHex: string, dark: boolean): Record<string, stri
   };
 }
 
+let forceDark = false;
+/** Smoke is a dark layer in light mode too: the app then always uses the dark palette */
+export function setForceDark(on: boolean) { forceDark = on; }
+
 export function isDarkMode(mode: ThemeMode) {
-  return mode === 'dark' || (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  return forceDark || mode === 'dark' || (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
 }
 
 export function applyTheme(seedHex: string, mode: ThemeMode) {
@@ -257,4 +261,9 @@ export function applyBackdropAttr(material: BackdropKind, applied: string) {
   const el = document.documentElement;
   el.dataset.material = material;
   el.dataset.backdrop = applied === 'none' ? 'none' : 'os';
+}
+
+/** Text size (Settings): every font size is `calc(<px> * var(--fs))`, see tailwind.config.js and index.css */
+export function applyTextSize(size: TextSize) {
+  document.documentElement.style.setProperty('--fs', String(TEXT_SCALE[size] ?? 1));
 }

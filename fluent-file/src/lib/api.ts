@@ -2,7 +2,7 @@ import { invoke as tauriInvoke, convertFileSrc as tauriConvert } from '@tauri-ap
 import { listen as tauriListen, type UnlistenFn } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
-import type { AppInfo, BinItem, DupGroup, Drive, Entry, Place, Props, SearchOpts, SizeItem, Tools } from './types';
+import type { AppInfo, BinItem, Handler, DupGroup, Drive, Entry, Place, Props, SearchOpts, SizeItem, Tools } from './types';
 import { mockInvoke } from './mock';
 
 export const IS_TAURI = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
@@ -59,9 +59,12 @@ export const api = {
   defaultFmStatus: async () => !!(await call<boolean>('default_fm_status')),
   defaultFmSet: (enable: boolean) => call<void>('default_fm_set', { enable }),
   detectApps: async (custom: string[]) => (await call<{ known: AppInfo[]; exists: boolean[] }>('detect_apps', { custom })) ?? { known: [], exists: [] },
+  openWithHandlers: async (ext: string) => (await call<Handler[]>('open_with_handlers', { ext })) ?? [],
+  chooseApp: (path: string) => call<void>('choose_app', { path }),
   pickExe: () => call<string | null>('pick_exe'),
   setBackdrop: (kind: string, dark: boolean) => call<void>('set_backdrop', { kind, dark }),
   pathsExist: async (paths: string[]) => (await call<boolean[]>('paths_exist', { paths })) ?? paths.map(() => true),
+  imageDims: async (paths: string[]) => (await call<([number, number] | null)[]>('image_dims', { paths })) ?? paths.map(() => null),
   fileDataUrl: (path: string) => call<string>('file_data_url', { path }),
   dirSizes: (paths: string[], slot: number, token: number) => call<void>('dir_sizes', { paths, slot, token }),
   runSystem: (kind: string) => call<void>('run_system', { kind }),

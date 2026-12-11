@@ -1,11 +1,15 @@
 /** Windows 11 accent colour and the Fluent accent tokens derived from it. Neutral colours live in styles/app.css. */
 export const DEFAULT_ACCENT = '#0078D4';
 
-/** Twelve accents, ordered by hue so they read as two even rows. */
-export const PALETTE: { id: string; hex: string }[] = [
-  ['red', '#D13438'], ['orange', '#F7630C'], ['gold', '#FFB900'], ['green', '#107C10'], ['teal', '#038387'], ['cyan', '#0099BC'],
-  ['blue', '#0078D4'], ['indigo', '#5B5FC7'], ['purple', '#8764B8'], ['magenta', '#C239B3'], ['rose', '#E3008C'], ['steel', '#68768A'],
-].map(([id, hex]) => ({ id, hex }));
+/** The 48 accent colours of Windows Settings, in the same order (8 per row). */
+export const PALETTE: { hex: string; en: string; vi: string }[] = ([
+  ['#FFB900', 'Yellow gold', 'Vàng nghệ'], ['#FF8C00', 'Gold', 'Vàng kim'], ['#F7630C', 'Bright orange', 'Cam sáng'], ['#CA5010', 'Dark orange', 'Cam đậm'], ['#DA3B01', 'Rust', 'Đỏ gỉ'], ['#EF6950', 'Pale rust', 'Đỏ gỉ nhạt'], ['#D13438', 'Brick red', 'Đỏ gạch'], ['#FF4343', 'Mod red', 'Đỏ hiện đại'],
+  ['#E74856', 'Pale red', 'Đỏ nhạt'], ['#E81123', 'Red', 'Đỏ'], ['#EA005E', 'Bright rose', 'Hồng tươi'], ['#C30052', 'Rose', 'Hồng đậm'], ['#E3008C', 'Light plum', 'Mận nhạt'], ['#BF0077', 'Plum', 'Mận'], ['#C239B3', 'Light orchid', 'Lan nhạt'], ['#9A0089', 'Orchid', 'Lan tím'],
+  ['#0078D4', 'Default blue', 'Xanh mặc định'], ['#0063B1', 'Navy blue', 'Xanh hải quân'], ['#8E8CD8', 'Purple shadow', 'Tím khói'], ['#6B69D6', 'Dark purple shadow', 'Tím khói đậm'], ['#8764B8', 'Pastel iris', 'Diên vĩ nhạt'], ['#744DA9', 'Spring iris', 'Diên vĩ'], ['#B146C2', 'Light violet red', 'Tím đỏ nhạt'], ['#881798', 'Violet red', 'Tím đỏ'],
+  ['#0099BC', 'Bright cool blue', 'Xanh mát sáng'], ['#2D7D9A', 'Cool blue', 'Xanh mát'], ['#00B7C3', 'Seafoam', 'Xanh bọt biển'], ['#038387', 'Seafoam teal', 'Xanh mòng két'], ['#00B294', 'Light mint', 'Bạc hà nhạt'], ['#018574', 'Dark mint', 'Bạc hà đậm'], ['#00CC6A', 'Turf green', 'Xanh sân cỏ'], ['#10893E', 'Sport green', 'Xanh thể thao'],
+  ['#7A7574', 'Gray', 'Xám'], ['#5D5A58', 'Gray brown', 'Xám nâu'], ['#68768A', 'Steel blue', 'Xanh thép'], ['#515C6B', 'Metal blue', 'Xanh kim loại'], ['#567C73', 'Pale moss', 'Rêu nhạt'], ['#486860', 'Moss', 'Rêu'], ['#498205', 'Meadow green', 'Xanh đồng cỏ'], ['#107C10', 'Green', 'Xanh lá'],
+  ['#767676', 'Overcast', 'Trời âm u'], ['#4C4A48', 'Storm', 'Bão'], ['#69797E', 'Blue gray', 'Xám xanh'], ['#4A5459', 'Dark gray', 'Xám đậm'], ['#647C64', 'Liddy green', 'Xanh xám lá'], ['#525E54', 'Sage', 'Xô thơm'], ['#847545', 'Desert camouflage', 'Ngụy trang sa mạc'], ['#7E735F', 'Camouflage', 'Ngụy trang'],
+] as const).map(([hex, en, vi]) => ({ hex, en, vi }));
 
 type RGB = [number, number, number];
 const clamp01 = (n: number) => Math.max(0, Math.min(1, n));

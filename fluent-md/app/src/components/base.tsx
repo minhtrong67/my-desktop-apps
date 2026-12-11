@@ -1,6 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type ButtonHTMLAttributes, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type ButtonHTMLAttributes } from 'react';
 import { createPortal } from 'react-dom';
-import { IcChevronDown, IcCheck, type FluentIcon } from '../lib/icons';
+import { type FluentIcon } from '../lib/icons';
 import { cx } from '../lib/utils';
 import { useT } from '../lib/i18n';
 import type { Tone } from '../lib/ui';
@@ -107,6 +107,7 @@ export function Modal({ open, onClose, className, children, label, align }: { op
 /** Places an element next to an anchor, flipping and clamping so it always stays visible. */
 export function place(el: HTMLElement, anchor: HTMLElement | { x: number; y: number }, alignRight = false) {
   const r = 'getBoundingClientRect' in anchor ? anchor.getBoundingClientRect() : { left: anchor.x, right: anchor.x, top: anchor.y, bottom: anchor.y, width: 0 };
+  el.style.left = el.style.top = '0px'; // measure away from the screen edges
   const w = el.offsetWidth, h = el.offsetHeight, pad = 8, gap = 4;
   let left = alignRight ? r.right - w : r.left;
   if (el.dataset.match) { el.style.minWidth = r.width + 'px'; }
@@ -141,28 +142,3 @@ export function Popover({ anchor, onClose, className, children, alignRight, matc
   return createPortal(<div ref={ref} popover="manual" data-match={match ? '1' : undefined} className={cx('pop', className, out && 'out')} role="menu">{children}</div>, host);
 }
 
-/* ------------------------------------------------------------------- select */
-export interface Opt<T extends string> { value: T; label: string; style?: CSSProperties }
-/** Fluent ComboBox. */
-export function Select<T extends string>({ value, options, onChange, label }: { value: T; options: Opt<T>[]; onChange: (v: T) => void; label: string }) {
-  const [open, setOpen] = useState(false);
-  const btn = useRef<HTMLButtonElement>(null);
-  const cur = options.find((o) => o.value === value) || options[0];
-  return (
-    <div className="select">
-      <button ref={btn} type="button" className="sel-btn" aria-haspopup="listbox" aria-expanded={open} aria-label={label} onClick={() => setOpen((o) => !o)}>
-        <span className="v" style={cur.style}>{cur.label}</span><IcChevronDown aria-hidden="true" />
-      </button>
-      {open && btn.current && (
-        <Popover anchor={btn.current} match onClose={() => setOpen(false)} className="menu sel-list">
-          {options.map((o) => (
-            <button key={o.value} type="button" role="option" aria-selected={o.value === value} className={cx('item', o.value === value && 'on')} {...(o.value === value ? { 'data-first': '' } : {})}
-              onClick={() => { onChange(o.value); setOpen(false); btn.current?.focus(); }}>
-              <span className="tx"><b style={o.style}>{o.label}</b></span>{o.value === value && <IcCheck aria-hidden="true" />}
-            </button>
-          ))}
-        </Popover>
-      )}
-    </div>
-  );
-}

@@ -1,11 +1,12 @@
 {
   "name": "fluent-music",
   "private": true,
-  "version": "2.2.0",
+  "version": "2.3.0",
   "type": "module",
   "scripts": {
     "dev": "tauri dev",
-    "build": "tauri build && node scripts/copy-installer.mjs",
+    "build": "tauri build",
+    "dist": "tauri build && node scripts/copy-installer.mjs",
     "vite:dev": "vite",
     "vite:build": "tsc && vite build",
     "preview": "vite preview",

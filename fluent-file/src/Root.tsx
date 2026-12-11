@@ -28,6 +28,7 @@ const SearchDialog = lazyDialog(() => import('./components/dialogs/SearchDialog'
 const Lightbox = lazyDialog(() => import('./components/dialogs/Lightbox'), 'Lightbox');
 const CommandPalette = lazyDialog(() => import('./components/dialogs/CommandPalette'), 'CommandPalette');
 const RenameDialog = lazyDialog(() => import('./components/dialogs/RenameDialog'), 'RenameDialog');
+const ShortcutsDialog = lazyDialog(() => import('./components/dialogs/ShortcutsDialog'), 'ShortcutsDialog');
 const FolderStyleDialog = lazyDialog(() => import('./components/dialogs/FolderStyleDialog'), 'FolderStyleDialog');
 function Gate({ name, children }: { name: ModalName; children: ReactNode }) {
   const open = useUI((s) => s.modals[name] !== undefined);
@@ -111,7 +112,7 @@ export default function App() {
       <OperationCard /><Toaster /><ContextMenu /><DragLayer />
       <AppDialog />
       <Gate name="settings"><SettingsDialog /></Gate><Gate name="props"><PropertiesDialog /></Gate><Gate name="search"><SearchDialog /></Gate><Gate name="lightbox"><Lightbox /></Gate>
-      <Gate name="palette"><CommandPalette /></Gate><Gate name="rename"><RenameDialog /></Gate><Gate name="folderStyle"><FolderStyleDialog /></Gate>
+      <Gate name="palette"><CommandPalette /></Gate><Gate name="rename"><RenameDialog /></Gate><Gate name="folderStyle"><FolderStyleDialog /></Gate><Gate name="shortcuts"><ShortcutsDialog /></Gate>
     </div>
   );
 }

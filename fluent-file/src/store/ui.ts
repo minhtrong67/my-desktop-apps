@@ -26,7 +26,7 @@ interface DialogSpec {
   resolve: (v: { id: string; value?: string }) => void;
 }
 
-export type ModalName = 'settings' | 'about' | 'props' | 'search' | 'palette' | 'lightbox' | 'rename' | 'folderStyle';
+export type ModalName = 'settings' | 'about' | 'props' | 'search' | 'palette' | 'lightbox' | 'rename' | 'folderStyle' | 'shortcuts';
 interface OpState { title: string; name: string; done: number; total: number; visible: boolean; /** scan | copy | move | clean */ phase?: string; itemsDone?: number; itemsTotal?: number }
 
 interface UI {

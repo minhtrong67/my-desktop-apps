@@ -267,4 +267,57 @@ cd.text((84, 306), "A simple, fast file manager", font=font(36), fill=(92, 92, 9
 cd.text((84, 354), "Microsoft Fluent Design - built with Tauri", font=font(36), fill=(92, 92, 92))
 card.save(WEB / "og-image.png")
 
+
+# --- Microsoft Store / MSIX assets ----------------------------------------------
+# Transparent PNGs, one file per scale (100 / 200 / 400 %) plus the target-size icons of the app list and the Store listing images.
+# The artwork is cropped to what is drawn, scaled to a share of the tile and centred, so it keeps its own proportions and sits in the
+# middle of every tile (square, wide, splash) instead of floating in a padded square.
+STORE = ICONS / "store"
+LISTING = STORE / "listing"
+for d in (STORE, LISTING):
+    d.mkdir(parents=True, exist_ok=True)
+_art = master("app", True)
+# crop to what is visibly drawn: the soft shadow below alpha 8 is ignored, so no hard edge of it is left at the border of the crop
+_art = _art.crop(_art.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox())
+
+
+def tile(w, h, fill_w=None, fill_h=None, bg=(0, 0, 0, 0)):
+    """w x h canvas with the artwork centred: it is scaled to fill_w of the width or fill_h of the height, whichever is the limit."""
+    canvas = Image.new("RGBA", (w, h), bg)
+    k = min((w * fill_w) / _art.width if fill_w else 1e9, (h * fill_h) / _art.height if fill_h else 1e9)
+    art = _art.resize((max(1, round(_art.width * k)), max(1, round(_art.height * k))), Image.LANCZOS)
+    canvas.alpha_composite(art, ((w - art.width) // 2, (h - art.height) // 2))
+    return canvas
+
+
+# (name, width, height, share of the width, share of the height) at 100 %
+TILES = [
+    ("Square44x44Logo", 44, 44, 0.92, None), ("Square71x71Logo", 71, 71, 0.66, None), ("Square150x150Logo", 150, 150, 0.66, None),
+    ("Wide310x150Logo", 310, 150, None, 0.62), ("Square310x310Logo", 310, 310, 0.62, None), ("StoreLogo", 50, 50, 0.92, None),
+    ("SplashScreen", 620, 300, None, 0.42), ("LockScreenLogo", 24, 24, 0.92, None),
+]
+for name, w, h, fw, fh in TILES:
+    for scale in (100, 125, 150, 200, 400):
+        f = scale / 100
+        if name in ("LockScreenLogo",) and scale not in (100, 200):
+            continue
+        tile(round(w * f), round(h * f), fw, fh).save(STORE / f"{name}.scale-{scale}.png")
+# the icon shown in the app list, taskbar and title bars at fixed pixel sizes (plated and unplated, same artwork)
+for px in (16, 24, 32, 48, 256):
+    img = frame("app", px) if px <= 48 else tile(px, px, 0.96)
+    img.save(STORE / f"Square44x44Logo.targetsize-{px}.png")
+    img.save(STORE / f"Square44x44Logo.targetsize-{px}_altform-unplated.png")
+    img.save(STORE / f"Square44x44Logo.targetsize-{px}_altform-lightunplated.png")
+# Store listing: 1:1 app icon (300 and 1080 px) and the 2:3 poster (720 x 1080), on the brand surface colour
+tile(300, 300, 0.80).save(LISTING / "Icon_300x300.png")
+tile(1080, 1080, 0.80).save(LISTING / "Icon_1080x1080.png")
+poster = Image.new("RGBA", (720, 1080), SURFACE + (255,))
+pd = ImageDraw.Draw(poster)
+pd.ellipse((-220, -260, 640, 600), fill=(214, 232, 250, 255))
+pd.ellipse((180, 520, 940, 1280), fill=(188, 214, 244, 255))
+poster.alpha_composite(tile(720, 720, 0.74), (0, 150))
+pd.text((360, 880), "Fluent File", font=font(64, True), fill=(26, 26, 26), anchor="mm")
+pd.text((360, 950), "A fast, simple file manager", font=font(30), fill=(92, 92, 92), anchor="mm")
+poster.convert("RGB").save(LISTING / "Poster_720x1080.png")
+
 print("Icons generated in", ICONS)

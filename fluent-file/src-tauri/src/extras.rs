@@ -312,12 +312,13 @@ pub async fn get_thumbnail(app: AppHandle, path: String, size: u32, kind: Option
         ms(md.modified()).hash(&mut h);
         size.hash(&mut h);
         icon_only.hash(&mut h);
-        2u8.hash(&mut h); // cache format version: bump to regenerate thumbnails
+        3u8.hash(&mut h); // cache format version: bump to regenerate thumbnails
         let stem = format!("{:016x}", h.finish());
         let dir = cache_dir(&app)?;
         for ext in ["jpg", "png"] {
             let c = dir.join(format!("{stem}.{ext}"));
-            if c.exists() {
+            // a file left half-written by an app that was killed would stay broken forever: only a plausible size counts
+            if c.metadata().map(|m| m.len() > 64).unwrap_or(false) {
                 return Ok(c.to_string_lossy().into_owned());
             }
         }
@@ -329,9 +330,12 @@ pub async fn get_thumbnail(app: AppHandle, path: String, size: u32, kind: Option
                 let img = if icon_only { img } else { trim_transparent(img) };
                 let t = image::DynamicImage::ImageRgba8(img);
                 let t = if t.width() > size || t.height() > size { t.thumbnail(size, size) } else { t };
-                if t.save_with_format(&target, image::ImageFormat::Png).is_ok() {
+                // written next to the final name and renamed, so a reader never sees a half-written picture
+                let tmp = dir.join(format!("{stem}.png.tmp"));
+                if t.save_with_format(&tmp, image::ImageFormat::Png).is_ok() && fs::rename(&tmp, &target).is_ok() {
                     return Ok(target.to_string_lossy().into_owned());
                 }
+                let _ = fs::remove_file(&tmp);
             }
             if icon_only {
                 return Err("no-icon".into());
@@ -482,19 +486,30 @@ pub fn get_accent_color() -> Option<String> {
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
-        let out = std::process::Command::new("reg")
-            .args(["query", r"HKCU\Software\Microsoft\Windows\DWM", "/v", "AccentColor"])
-            .creation_flags(0x0800_0000)
-            .output()
-            .ok()?;
-        let text = String::from_utf8_lossy(&out.stdout).into_owned();
-        let hex = text.split_whitespace().find(|w| w.starts_with("0x"))?;
-        let v = u32::from_str_radix(&hex[2..], 16).ok()?;
-        // DWORD is 0xAABBGGRR
-        return Some(format!("#{:02X}{:02X}{:02X}", v & 0xff, (v >> 8) & 0xff, (v >> 16) & 0xff));
+        // (key, value, layout): the Explorer value is what the Settings app saves, the DWM one is what title bars are drawn with.
+        // 0xAABBGGRR for the first two, 0xAARRGGBB for ColorizationColor.
+        let sources: [(&str, &str, bool); 3] = [
+            (r"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Accent", "AccentColorMenu", true),
+            (r"HKCU\Software\Microsoft\Windows\DWM", "AccentColor", true),
+            (r"HKCU\Software\Microsoft\Windows\DWM", "ColorizationColor", false),
+        ];
+        for (key, name, abgr) in sources {
+            let Ok(out) = std::process::Command::new("reg").args(["query", key, "/v", name]).creation_flags(0x0800_0000).output() else { continue };
+            let text = String::from_utf8_lossy(&out.stdout).into_owned();
+            let Some(hex) = text.split_whitespace().find(|w| w.starts_with("0x")) else { continue };
+            let Ok(v) = u32::from_str_radix(&hex[2..], 16) else { continue };
+            return Some(if abgr {
+                format!("#{:02X}{:02X}{:02X}", v & 0xff, (v >> 8) & 0xff, (v >> 16) & 0xff)
+            } else {
+                format!("#{:02X}{:02X}{:02X}", (v >> 16) & 0xff, (v >> 8) & 0xff, v & 0xff)
+            });
+        }
+        None
     }
-    #[allow(unreachable_code)]
-    None
+    #[cfg(not(windows))]
+    {
+        None
+    }
 }
 
 /// Deletes every cached thumbnail and returns the number of bytes freed.
@@ -1076,8 +1091,10 @@ pub struct AppInfo {
     id: String,
     name: String,
     exe: String,
-    /// editor (opens files and folders), file-editor (files only), archiver, system (only used for its icon)
+    /// editor (opens files and folders), file-editor (files only), app (opens the kinds listed), archiver, system (only used for its icon)
     role: String,
+    /// what it opens: text, image, video, audio, pdf, doc, sheet, slide, html, archive
+    kinds: Vec<String>,
 }
 
 #[derive(serde::Serialize)]
@@ -1087,25 +1104,43 @@ pub struct AppsOut {
     exists: Vec<bool>,
 }
 
+type CatalogRow = (&'static str, &'static str, &'static str, Vec<&'static str>, Vec<String>);
+
 #[cfg(windows)]
-fn app_catalog() -> Vec<(&'static str, &'static str, &'static str, Vec<String>)> {
+fn app_catalog() -> Vec<CatalogRow> {
     let env = |k: &str| std::env::var(k).unwrap_or_default();
-    let (local, pf, pf86) = (env("LOCALAPPDATA"), env("ProgramFiles"), env("ProgramFiles(x86)"));
+    let (local, pf, pf86, win) = (env("LOCALAPPDATA"), env("ProgramFiles"), env("ProgramFiles(x86)"), env("SystemRoot"));
     let mut vs = Vec::new();
     for year in ["2022", "2019", "18"] {
         for ed in ["Community", "Professional", "Enterprise", "Preview"] {
             vs.push(format!(r"{pf}\Microsoft Visual Studio\{year}\{ed}\Common7\IDE\devenv.exe"));
         }
     }
+    let office = |exe: &str| vec![format!(r"{pf}\Microsoft Office\root\Office16\{exe}"), format!(r"{pf86}\Microsoft Office\root\Office16\{exe}"), format!(r"{pf}\Microsoft Office\Office16\{exe}")];
     vec![
-        ("terminal", "Windows Terminal", "system", vec![format!(r"{local}\Microsoft\WindowsApps\wt.exe")]),
-        ("code", "Visual Studio Code", "editor", vec![format!(r"{local}\Programs\Microsoft VS Code\Code.exe"), format!(r"{pf}\Microsoft VS Code\Code.exe")]),
-        ("cursor", "Cursor", "editor", vec![format!(r"{local}\Programs\cursor\Cursor.exe"), format!(r"{local}\Programs\Cursor\Cursor.exe")]),
-        ("zed", "Zed", "editor", vec![format!(r"{local}\Programs\Zed\Zed.exe"), format!(r"{local}\Zed\Zed.exe"), format!(r"{pf}\Zed\Zed.exe")]),
-        ("studio", "Android Studio", "editor", vec![format!(r"{pf}\Android\Android Studio\bin\studio64.exe"), format!(r"{local}\Programs\Android Studio\bin\studio64.exe")]),
-        ("vs", "Visual Studio", "file-editor", vs),
-        ("sublime", "Sublime Text", "editor", vec![format!(r"{pf}\Sublime Text\sublime_text.exe"), format!(r"{pf}\Sublime Text 3\sublime_text.exe")]),
-        ("npp", "Notepad++", "file-editor", vec![format!(r"{pf}\Notepad++\notepad++.exe"), format!(r"{pf86}\Notepad++\notepad++.exe")]),
+        ("terminal", "Windows Terminal", "system", vec![], vec![format!(r"{local}\Microsoft\WindowsApps\wt.exe")]),
+        ("code", "Visual Studio Code", "editor", vec!["text"], vec![format!(r"{local}\Programs\Microsoft VS Code\Code.exe"), format!(r"{pf}\Microsoft VS Code\Code.exe")]),
+        ("cursor", "Cursor", "editor", vec!["text"], vec![format!(r"{local}\Programs\cursor\Cursor.exe"), format!(r"{local}\Programs\Cursor\Cursor.exe")]),
+        ("zed", "Zed", "editor", vec!["text"], vec![format!(r"{local}\Programs\Zed\Zed.exe"), format!(r"{local}\Zed\Zed.exe"), format!(r"{pf}\Zed\Zed.exe")]),
+        ("studio", "Android Studio", "editor", vec!["text"], vec![format!(r"{pf}\Android\Android Studio\bin\studio64.exe"), format!(r"{local}\Programs\Android Studio\bin\studio64.exe")]),
+        ("vs", "Visual Studio", "file-editor", vec!["text"], vs),
+        ("sublime", "Sublime Text", "editor", vec!["text"], vec![format!(r"{pf}\Sublime Text\sublime_text.exe"), format!(r"{pf}\Sublime Text 3\sublime_text.exe")]),
+        ("npp", "Notepad++", "file-editor", vec!["text"], vec![format!(r"{pf}\Notepad++\notepad++.exe"), format!(r"{pf86}\Notepad++\notepad++.exe")]),
+        ("paint", "Paint", "app", vec!["image"], vec![format!(r"{win}\System32\mspaint.exe")]),
+        ("paintnet", "Paint.NET", "app", vec!["image"], vec![format!(r"{pf}\paint.net\paintdotnet.exe")]),
+        ("vlc", "VLC media player", "app", vec!["video", "audio"], vec![format!(r"{pf}\VideoLAN\VLC\vlc.exe"), format!(r"{pf86}\VideoLAN\VLC\vlc.exe")]),
+        ("wmplayer", "Windows Media Player", "app", vec!["video", "audio"], vec![format!(r"{pf}\Windows Media Player\wmplayer.exe"), format!(r"{pf86}\Windows Media Player\wmplayer.exe")]),
+        ("potplayer", "PotPlayer", "app", vec!["video", "audio"], vec![format!(r"{pf}\DAUM\PotPlayer\PotPlayerMini64.exe")]),
+        ("edge", "Microsoft Edge", "app", vec!["html", "pdf", "image"], vec![format!(r"{pf86}\Microsoft\Edge\Application\msedge.exe"), format!(r"{pf}\Microsoft\Edge\Application\msedge.exe")]),
+        ("chrome", "Google Chrome", "app", vec!["html", "pdf"], vec![format!(r"{pf}\Google\Chrome\Application\chrome.exe"), format!(r"{pf86}\Google\Chrome\Application\chrome.exe"), format!(r"{local}\Google\Chrome\Application\chrome.exe")]),
+        ("firefox", "Firefox", "app", vec!["html", "pdf"], vec![format!(r"{pf}\Mozilla Firefox\firefox.exe"), format!(r"{pf86}\Mozilla Firefox\firefox.exe")]),
+        ("brave", "Brave", "app", vec!["html", "pdf"], vec![format!(r"{pf}\BraveSoftware\Brave-Browser\Application\brave.exe")]),
+        ("acrobat", "Adobe Acrobat", "app", vec!["pdf"], vec![format!(r"{pf86}\Adobe\Acrobat Reader DC\Reader\AcroRd32.exe"), format!(r"{pf}\Adobe\Acrobat DC\Acrobat\Acrobat.exe")]),
+        ("sumatra", "SumatraPDF", "app", vec!["pdf"], vec![format!(r"{local}\SumatraPDF\SumatraPDF.exe"), format!(r"{pf}\SumatraPDF\SumatraPDF.exe")]),
+        ("word", "Word", "app", vec!["doc"], office("WINWORD.EXE")),
+        ("excel", "Excel", "app", vec!["sheet"], office("EXCEL.EXE")),
+        ("powerpoint", "PowerPoint", "app", vec!["slide"], office("POWERPNT.EXE")),
+        ("libreoffice", "LibreOffice", "app", vec!["doc", "sheet", "slide"], vec![format!(r"{pf}\LibreOffice\program\soffice.exe")]),
     ]
 }
 
@@ -1117,16 +1152,16 @@ pub async fn detect_apps(custom: Vec<String>) -> AppsOut {
         let mut known = Vec::new();
         #[cfg(windows)]
         {
-            for (id, name, role, paths) in app_catalog() {
+            for (id, name, role, kinds, paths) in app_catalog() {
                 if let Some(p) = paths.into_iter().find(|p| std::path::Path::new(p).is_file()) {
-                    known.push(AppInfo { id: id.into(), name: name.into(), exe: p, role: role.into() });
+                    known.push(AppInfo { id: id.into(), name: name.into(), exe: p, role: role.into(), kinds: kinds.iter().map(|k| k.to_string()).collect() });
                 }
             }
             if let Some(p) = find_winrar() {
-                known.push(AppInfo { id: "winrar".into(), name: "WinRAR".into(), exe: p.to_string_lossy().into_owned(), role: "archiver".into() });
+                known.push(AppInfo { id: "winrar".into(), name: "WinRAR".into(), exe: p.to_string_lossy().into_owned(), role: "archiver".into(), kinds: vec!["archive".into()] });
             }
             if let Some(p) = find_7z() {
-                known.push(AppInfo { id: "7zip".into(), name: "7-Zip".into(), exe: p.to_string_lossy().into_owned(), role: "archiver".into() });
+                known.push(AppInfo { id: "7zip".into(), name: "7-Zip".into(), exe: p.to_string_lossy().into_owned(), role: "archiver".into(), kinds: vec!["archive".into()] });
             }
         }
         let exists = custom.iter().map(|p| std::path::Path::new(p).is_file()).collect();
@@ -1134,6 +1169,165 @@ pub async fn detect_apps(custom: Vec<String>) -> AppsOut {
     })
     .await
     .unwrap_or(AppsOut { known: vec![], exists: vec![] })
+}
+
+/* ---- the programs Windows itself offers for a file type (what Explorer lists in "Open with") */
+
+#[derive(serde::Serialize)]
+pub struct Handler {
+    name: String,
+    exe: String,
+}
+
+#[cfg(windows)]
+fn reg_values(key: &str) -> Vec<(String, String)> {
+    let Ok(out) = reg(&["query", key]) else { return vec![] };
+    out.lines()
+        .filter_map(|l| {
+            let l = l.trim();
+            if l.starts_with("HKEY") {
+                return None;
+            }
+            let (n, d) = l.split_once("    REG_SZ    ").or_else(|| l.split_once("    REG_EXPAND_SZ    "))?;
+            Some((n.trim().to_string(), d.trim().to_string()))
+        })
+        .collect()
+}
+
+/// names of the sub-keys of `key`
+#[cfg(windows)]
+fn reg_subkeys(key: &str) -> Vec<String> {
+    let Ok(out) = reg(&["query", key]) else { return vec![] };
+    out.lines().filter(|l| l.trim().starts_with("HKEY")).filter_map(|l| l.trim().rsplit('\\').next().map(|s| s.to_string())).filter(|s| !s.eq_ignore_ascii_case(key.rsplit('\\').next().unwrap_or(""))).collect()
+}
+
+/// full path of a program given as "notepad.exe" or an absolute path (App Paths, then the usual Windows folders)
+#[cfg(windows)]
+fn resolve_exe(exe: &str) -> Option<String> {
+    let p = std::path::Path::new(exe);
+    if p.is_absolute() {
+        return p.is_file().then(|| exe.to_string());
+    }
+    for root in ["HKCU", "HKLM"] {
+        let key = format!(r"{root}\Software\Microsoft\Windows\CurrentVersion\App Paths\{exe}");
+        if let Some((_, v)) = reg_values(&key).into_iter().find(|(n, _)| n == "(Default)") {
+            let v = v.trim_matches('"').to_string();
+            if std::path::Path::new(&v).is_file() {
+                return Some(v);
+            }
+        }
+    }
+    let win = std::env::var("SystemRoot").unwrap_or_default();
+    for dir in [format!(r"{win}\System32"), win.clone()] {
+        let c = format!(r"{dir}\{exe}");
+        if std::path::Path::new(&c).is_file() {
+            return Some(c);
+        }
+    }
+    None
+}
+
+#[cfg(windows)]
+fn exe_of_command(cmd: &str) -> String {
+    let c = cmd.trim();
+    if let Some(rest) = c.strip_prefix('"') {
+        rest.split('"').next().unwrap_or("").to_string()
+    } else {
+        c.split(" %").next().unwrap_or(c).split(' ').next().unwrap_or("").to_string()
+    }
+}
+
+#[cfg(windows)]
+fn pretty_name(exe: &str) -> String {
+    let stem = std::path::Path::new(exe).file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+    match stem.to_lowercase().as_str() {
+        "notepad" => "Notepad".into(),
+        "mspaint" => "Paint".into(),
+        "wordpad" => "WordPad".into(),
+        "msedge" => "Microsoft Edge".into(),
+        "chrome" => "Google Chrome".into(),
+        "firefox" => "Firefox".into(),
+        "wmplayer" => "Windows Media Player".into(),
+        "winword" => "Word".into(),
+        "excel" => "Excel".into(),
+        "powerpnt" => "PowerPoint".into(),
+        "photoshop" => "Adobe Photoshop".into(),
+        _ => {
+            let mut c = stem.chars();
+            c.next().map(|f| f.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default()
+        }
+    }
+}
+
+/// The programs Windows lists for a file extension (like ".png"): the ones the user opened it with before, the ones the type registers
+/// and its ProgIDs' open commands. Used for "Open with"; the caller merges them with the programs this app knows.
+#[tauri::command]
+pub async fn open_with_handlers(ext: String) -> Vec<Handler> {
+    tauri::async_runtime::spawn_blocking(move || {
+        #[cfg(windows)]
+        {
+            let e = format!(".{}", ext.trim_start_matches('.'));
+            let mut exes: Vec<String> = Vec::new();
+            let mru = format!(r"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\{e}\OpenWithList");
+            for (n, d) in reg_values(&mru) {
+                if n.len() == 1 && !d.is_empty() {
+                    exes.push(d);
+                }
+            }
+            for root in ["HKCU", "HKLM"] {
+                exes.extend(reg_subkeys(&format!(r"{root}\Software\Classes\{e}\OpenWithList")));
+            }
+            let mut progids: Vec<String> = Vec::new();
+            progids.extend(reg_values(&format!(r"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\{e}\OpenWithProgids")).into_iter().map(|(n, _)| n));
+            progids.extend(reg_values(&format!(r"HKCU\Software\Classes\{e}\OpenWithProgids")).into_iter().map(|(n, _)| n));
+            progids.extend(reg_values(&format!(r"HKLM\Software\Classes\{e}\OpenWithProgids")).into_iter().map(|(n, _)| n));
+            for pid in progids.into_iter().filter(|p| !p.is_empty() && !p.eq_ignore_ascii_case("(Default)")).take(12) {
+                for root in ["HKCU", "HKLM"] {
+                    if let Some((_, c)) = reg_values(&format!(r"{root}\Software\Classes\{pid}\shell\open\command")).into_iter().find(|(n, _)| n == "(Default)") {
+                        let x = exe_of_command(&c);
+                        if !x.is_empty() {
+                            exes.push(x);
+                            break;
+                        }
+                    }
+                }
+            }
+            let mut out: Vec<Handler> = Vec::new();
+            for x in exes {
+                let low = x.to_lowercase();
+                if ["openwith.exe", "rundll32.exe", "explorer.exe", "dllhost.exe", "ie4uinit.exe", "cmd.exe"].iter().any(|b| low.ends_with(b)) {
+                    continue;
+                }
+                if let Some(path) = resolve_exe(&x) {
+                    if !out.iter().any(|h| h.exe.eq_ignore_ascii_case(&path)) {
+                        out.push(Handler { name: pretty_name(&path), exe: path });
+                    }
+                }
+            }
+            out
+        }
+        #[cfg(not(windows))]
+        {
+            let _ = ext;
+            Vec::<Handler>::new()
+        }
+    })
+    .await
+    .unwrap_or_default()
+}
+
+/// Windows' own "How do you want to open this file?" chooser ("Choose another app").
+#[tauri::command]
+pub fn choose_app(path: String) {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        let _ = std::process::Command::new("rundll32.exe").arg("shell32.dll,OpenAs_RunDLL").arg(&path).creation_flags(0x0800_0000).spawn();
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = path;
+    }
 }
 
 /// Lets the user pick a program (.exe) with the system file dialog.
@@ -1200,4 +1394,11 @@ pub async fn paths_exist(paths: Vec<String>) -> Vec<bool> {
     tauri::async_runtime::spawn_blocking(move || paths.iter().map(|p| std::path::Path::new(p).exists()).collect())
         .await
         .unwrap_or_default()
+}
+
+
+/// Width and height of pictures, read from the file header only (fast), for the "Dimensions" column. None for anything that is not a readable picture.
+#[tauri::command]
+pub async fn image_dims(paths: Vec<String>) -> Vec<Option<(u32, u32)>> {
+    tauri::async_runtime::spawn_blocking(move || paths.iter().map(|p| image::image_dimensions(p).ok()).collect()).await.unwrap_or_default()
 }

@@ -40,7 +40,7 @@ export const api = {
   /** System accent colour as #RRGGBB, or null when the platform does not expose it. */
   systemAccent: () => (isTauri ? invoke<string | null>('system_accent') : Promise.resolve(null)),
   /** Window backdrop. Rejects when the platform cannot apply it. */
-  setEffect: (effect: 'mica' | 'alt' | 'acrylic' | 'frosted' | 'liquid' | 'none', dark: boolean) => (isTauri ? invoke<void>('set_window_effect', { effect, dark }) : Promise.resolve()),
+  setEffect: (effect: 'mica' | 'alt' | 'acrylic' | 'none', dark: boolean) => (isTauri ? invoke<void>('set_window_effect', { effect, dark }) : Promise.resolve()),
 
   async pickDocs(defaultPath?: string): Promise<RawDoc[]> {
     if (!isTauri) return pickBrowser();

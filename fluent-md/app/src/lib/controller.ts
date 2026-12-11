@@ -7,7 +7,7 @@ import { Preview, parseDoc, type Parsed, type Heading } from './markdown';
 import { api, isTauri, DOC_RE, readBrowserFile, type RawDoc, type WinMode } from './tauri';
 import { t, getLang } from './i18n';
 import { getSettings, useSettings } from './settings';
-import { appearanceReady, applyWorkspaceVars, previewSplit } from './appearance';
+import { appearanceReady, effectiveAccent, applyWorkspaceVars, previewSplit } from './appearance';
 import { exportVars } from './theme';
 import { store } from './storage';
 import { toast, confirmDialog, showOverlay } from './ui';
@@ -230,7 +230,16 @@ export async function save(id = get().activeId, as = false): Promise<boolean> {
 export async function saveAll() {
   for (const d of [...get().docs]) { if (isDirty(d)) await save(d.id); }
 }
-const autosave = debounce(() => { const d = active(); if (getSettings().autosave && d && d.path && isDirty(d)) save(d.id); }, 1500);
+// One timer per document, so switching tabs never cancels the pending save of another file.
+const autosaveTimers = new Map<number, number>();
+function autosave(id: number) {
+  clearTimeout(autosaveTimers.get(id));
+  autosaveTimers.set(id, window.setTimeout(() => {
+    autosaveTimers.delete(id);
+    const d = get().docs.find((x) => x.id === id);
+    if (getSettings().autosave && d && d.path && isDirty(d)) save(id);
+  }, 1500));
+}
 
 /* =================================================================== change */
 function onChange() {
@@ -240,7 +249,7 @@ function onChange() {
   if (dirty !== d.dirty) { patch(d.id, { dirty }); api.setDirty(get().docs.some((x) => (x.id === d.id ? dirty : x.dirty))); updateChrome(); }
   const wait = clamp(80 + ed.getState().doc.length / 1200, 80, 700);
   clearTimeout((onChange as unknown as { t?: number }).t); (onChange as unknown as { t?: number }).t = window.setTimeout(() => refresh(), wait);
-  if (getSettings().autosave) autosave();
+  if (getSettings().autosave) autosave(d.id);
   saveSessionSoon();
 }
 const wantsParse = () => get().mode !== 'edit' || get().nav;
@@ -487,7 +496,7 @@ export async function exportHtml() {
   await new Promise((r) => setTimeout(r, 250));
   const clone = mdEl.cloneNode(true) as HTMLElement; clone.classList.add('still');
   clone.querySelectorAll('.cp').forEach((b) => b.remove()); clone.querySelectorAll('mark.hit').forEach((m) => m.replaceWith(m.textContent || ''));
-  const vars = exportVars(getSettings().accent);
+  const vars = exportVars(effectiveAccent());
   const name = docName(d).replace(/\.\w+$/, '');
   const html = `<!doctype html><html lang="${getLang()}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(name)}</title><style>:root{${vars};--z:1;--mono:ui-monospace,'Cascadia Code',Consolas,monospace}body{margin:0;padding:24px;background:var(--bg);color:var(--fg);font:400 16px/1.6 'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif}.md{max-width:820px;margin:0 auto}${mdCss}.md,.md .blk{animation:none!important}</style></head><body>${clone.outerHTML}</body></html>`;
   if (!isTauri) { download(name + '.html', html, 'text/html'); return; }
@@ -526,15 +535,20 @@ async function checkExternal() {
     else { r.extSeen = m; toast.warning(t('ext_changed'), { label: t('reload'), run: async () => { try { reloadFrom(d, await api.readDoc(d.path)); } catch { toast.error(t('read_fail')); } } }); }
   } catch { /* file may be gone */ }
 }
+let closing = false;
 export async function requestClose() {
-  for (const d of [...get().docs]) { if (isDirty(d)) { const ok = await closeDoc(d.id); if (!ok) return; } }
-  saveSession(true);
-  api.forceClose().catch(() => {});
+  if (closing) return;
+  closing = true;
+  try {
+    for (const d of [...get().docs]) { if (isDirty(d) && !(await closeDoc(d.id))) return; }
+    saveSession();
+    await api.forceClose().catch(() => {});
+  } finally { closing = false; }
 }
 
 /* ================================================================= session */
 interface SessionDoc { path: string; name: string; eol: 'lf' | 'crlf'; text?: string }
-function saveSession(final = false) {
+function saveSession() {
   if (!getSettings().restore) { store.del('session'); return; }
   let budget = 3_000_000;
   const docs: SessionDoc[] = get().docs.map((d) => {
@@ -544,7 +558,6 @@ function saveSession(final = false) {
   }).filter((x) => x.path || x.text);
   const idx = get().docs.findIndex((d) => d.id === get().activeId);
   store.set('session', { docs, active: Math.max(0, idx) });
-  void final;
 }
 const saveSessionSoon = debounce(() => saveSession(), 2000);
 async function restoreSession(): Promise<boolean> {
@@ -614,9 +627,10 @@ export async function boot() {
   }
   let docs: RawDoc[] = [];
   try { docs = await api.startupDocs(); } catch { /* ignore */ }
+  // Restore first: opening a file from Explorer must not overwrite the tabs and drafts of the last session.
+  const restored = getSettings().restore && (await restoreSession());
   if (docs.length) await openDocs(docs);
-  else if (getSettings().restore && (await restoreSession())) { /* silent: the tabs are simply back */ }
-  else if (!isTauri && new URLSearchParams(location.search).has('demo')) openSample();
+  else if (!restored && !isTauri && new URLSearchParams(location.search).has('demo')) openSample();
   await api.listenRaw('open-docs', (e) => openDocs((e.payload as RawDoc[]) || []));
   await api.listenRaw('close-requested', () => { requestClose(); });
   if (isTauri) {

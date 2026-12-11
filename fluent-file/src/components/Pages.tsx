@@ -3,7 +3,7 @@ import { ScrollArea } from './ui/ScrollTop';
 import { quickItems } from '../lib/quick';
 import { FolderIcon } from './FolderIcon';
 import { Clock, Command, FolderOpen, HardDrive, History, Home, Star, Tag, Trash2, Download, FileText, Image as ImageIcon, Music, Video, Monitor, X } from '../lib/icons';
-import { useExplorer, navigate, openRecent, setActivePane } from '../store/explorer';
+import { useExplorer, navigate, openRecent, setActivePane, pruneMissing } from '../store/explorer';
 import { useSettings } from '../store/settings';
 import { openModal, showMenu } from '../store/ui';
 import { useT } from '../lib/i18n';
@@ -17,8 +17,7 @@ import { FileIcon } from './FileIcon';
 import { sidebarMenuItems, tagLabel, TAGS } from '../lib/menus';
 import { EmptyState } from './EmptyState';
 import { Button, IconButton } from './ui/Buttons';
-import { Segmented } from './ui/Controls';
-import { api } from '../lib/api';
+import { Select } from './ui/Select';
 import type { LucideIcon } from '../lib/icons';
 
 export const PLACE_ICON: Record<string, LucideIcon> = { home: Home, desktop: Monitor, documents: FileText, downloads: Download, pictures: ImageIcon, music: Music, videos: Video };
@@ -82,7 +81,8 @@ export function ThisPcPage({ id }: { id: PaneId }) {
     <ScrollArea className="p-5">
       <div className="mb-3 flex flex-wrap items-center gap-3">
         <h3 className="flex flex-1 items-center gap-2 text-sm font-semibold"><HardDrive className="size-4 text-primary" strokeWidth={1.75} />{t('sidebar.drives')}</h3>
-        <Segmented ariaLabel={t('drive.style')} value={S.driveStyle} onChange={(v) => S.set({ driveStyle: v })} options={DRIVE_STYLES.map((v) => ({ value: v, label: t('drive.style.' + v) }))} />
+        <span className="text-sm text-on-surface-variant">{t('drive.style')}</span>
+        <Select ariaLabel={t('drive.style')} value={S.driveStyle} width={170} onChange={(v) => S.set({ driveStyle: v })} options={DRIVE_STYLES.map((v) => ({ value: v, label: t('drive.style.' + v) }))} />
       </div>
       <div className="grid gap-3" style={{ gridTemplateColumns: S.driveStyle === 'tile' ? 'repeat(auto-fill, minmax(12rem, 1fr))' : 'repeat(auto-fill, minmax(17rem, 1fr))' }}>{drives.map((d, i) => <DriveCard key={d.path} id={id} d={d} i={i} />)}</div>
     </ScrollArea>
@@ -128,14 +128,8 @@ export function HomePage({ id }: { id: PaneId }) {
   const greet = t(hour < 5 || hour >= 18 ? 'home.greetEvening' : hour < 12 ? 'home.greetMorning' : 'home.greetAfternoon');
   const homePath = places.find((p) => p.id === 'home')?.path; const who = homePath ? baseName(homePath) : '';
   const free = drives.reduce((a, d) => a + (d.free || 0), 0);
-  // recent files that were deleted or moved away disappear (checked when Home opens and whenever the window gets focus)
-  useEffect(() => {
-    const clean = () => {
-      const cur = useSettings.getState().recent; if (!cur.length) return;
-      void api.pathsExist(cur.map((r) => r.path)).then((ex) => { const now = useSettings.getState().recent; const keep = now.filter((r) => { const i = cur.findIndex((c) => c.path === r.path); return i < 0 || ex[i]; }); if (keep.length !== now.length) useSettings.getState().set({ recent: keep }); }).catch(() => {});
-    };
-    clean(); window.addEventListener('focus', clean); return () => window.removeEventListener('focus', clean);
-  }, []);
+  // deleted / renamed folders and files disappear from Quick access, Frequent folders and Recent files (checked when Home opens and when the window gets focus)
+  useEffect(() => { void pruneMissing(); }, []);
   let k = 0;
   return (
     <ScrollArea className="p-5">

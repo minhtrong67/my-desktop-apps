@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import {
-  IcClose, IcPaint, IcSettings, IcEdit, IcInfo, IcSystem, IcSun, IcMoon, IcColor, IcLayer, IcDoc, IcZoomIn, IcLanguage, IcWindow, IcFolder, IcOpen, IcDelete, IcSave,
+  IcClose, IcPaint, IcSettings, IcEdit, IcInfo, IcSystem, IcSun, IcMoon, IcColor, IcDoc, IcZoomIn, IcLanguage, IcWindow, IcFolder, IcOpen, IcDelete, IcSave,
   IcRecent, IcWrap, IcNums, IcSync, IcCheck, IcReset, IcSparkle, IcPerson, type FluentIcon,
 } from '../lib/icons';
 import { useSettings, type Material, type SizeKey, type LangPref } from '../lib/settings';
 import { useOverlay, showOverlay, confirmDialog } from '../lib/ui';
-import { useT, PALETTE_EN, PALETTE_VI, resolveLang, type Key } from '../lib/i18n';
+import { useT, resolveLang, type Key } from '../lib/i18n';
 import { PALETTE } from '../lib/theme';
 import { isHex, isLightColor, cx } from '../lib/utils';
 import { api, isTauri } from '../lib/tauri';
@@ -34,21 +34,19 @@ const EFFECTS: { id: Material; name: Key; desc: Key }[] = [
   { id: 'mica', name: 'fx_mica', desc: 'fx_mica_d' },
   { id: 'alt', name: 'fx_alt', desc: 'fx_alt_d' },
   { id: 'acrylic', name: 'fx_acrylic', desc: 'fx_acrylic_d' },
-  { id: 'frosted', name: 'fx_frosted', desc: 'fx_frosted_d' },
-  { id: 'liquid', name: 'fx_liquid', desc: 'fx_liquid_d' },
+  { id: 'smoke', name: 'fx_smoke', desc: 'fx_smoke_d' },
 ];
 
 /* ---------------------------------------------------------------- appearance */
 function AppearancePage() {
   const t = useT();
   const S = useSettings();
-  const names = resolveLang(S.lang) === 'vi' ? PALETTE_VI : PALETTE_EN;
+  const vi = resolveLang(S.lang) === 'vi';
   const [hex, setHex] = useState(S.accent);
   const [sup, setSup] = useState<FxSupport | null>(null);
   useEffect(() => { setHex(S.accent); }, [S.accent]);
   useEffect(() => { probeSupport().then(setSup); }, []);
   const slider = ((S.zoom - 60) / 160) * 100;
-  const cur = EFFECTS.find((e) => e.id === S.material)!;
   const active = sup ? resolveFx(S.material, sup) : S.material;
   const fallback = isTauri && sup && active !== S.material;
   const activeName = active === 'off' ? t('fx_solid') : t(EFFECTS.find((e) => e.id === active)!.name);
@@ -75,7 +73,7 @@ function AppearancePage() {
             <div>
               <div className="swatches" role="radiogroup" aria-label={t('s_accent')}>
                 {PALETTE.map((p) => (
-                  <button key={p.id} type="button" role="radio" aria-checked={same(p.hex)} aria-label={names[p.id]} data-tip={names[p.id]}
+                  <button key={p.hex} type="button" role="radio" aria-checked={same(p.hex)} aria-label={vi ? p.vi : p.en} data-tip={vi ? p.vi : p.en}
                     className={cx('swatch', same(p.hex) && 'on')} style={{ ['--c' as string]: p.hex, ['--ck' as string]: isLightColor(p.hex) ? '#1a1a1a' : '#fff' }} onClick={() => S.set({ accent: p.hex })}>
                     <IcCheck aria-hidden="true" />
                   </button>
@@ -95,20 +93,20 @@ function AppearancePage() {
         </div>
       </Section>
 
-      <Section title={t('s_effect')}>
-        <SettingRow stack title={t('s_effect')} className="no-head">
-          <div className="fxs" role="radiogroup" aria-label={t('s_effect')}>
-            {EFFECTS.map((m) => (
-              <button key={m.id} type="button" role="radio" aria-checked={S.material === m.id} className={cx('fx', S.material === m.id && 'on')} onClick={() => S.set({ material: m.id })}>
-                <span className={cx('fx-prev', m.id)}><i /><i /><i /></span>
-                <b>{t(m.name)}</b>
-                {S.material === m.id && <IcCheck className="fx-ck" aria-hidden="true" />}
-              </button>
-            ))}
-          </div>
-          <small className="hint">{isTauri ? (fallback ? t('fx_fallback', { m: activeName }) : t(cur.desc)) : t('fx_browser')}</small>
-        </SettingRow>
-      </Section>
+      <section className="sx">
+        <h4>{t('s_effect')}</h4>
+        <div className="fxs" role="radiogroup" aria-label={t('s_effect')}>
+          {EFFECTS.map((m) => (
+            <button key={m.id} type="button" role="radio" aria-checked={S.material === m.id} className={cx('fx', S.material === m.id && 'on')} onClick={() => S.set({ material: m.id })}>
+              <span className={cx('fx-prev', m.id)} aria-hidden="true"><i><u /><u /><u /></i></span>
+              <span className="fx-name"><b>{t(m.name)}</b>{m.id === 'mica' && <em>{t('default_tag')}</em>}</span>
+              <small>{t(m.desc)}</small>
+              {S.material === m.id && <IcCheck className="fx-ck" aria-hidden="true" />}
+            </button>
+          ))}
+        </div>
+        {(!isTauri || fallback) && <small className="hint fx-note">{isTauri ? t('fx_fallback', { m: activeName }) : t('fx_browser')}</small>}
+      </section>
 
       <Section title={t('s_text')}>
         <SettingRow icon={IcDoc} title={t('s_size')}>

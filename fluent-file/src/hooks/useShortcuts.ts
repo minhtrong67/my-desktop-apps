@@ -7,7 +7,7 @@ import { openNewWindow, openWith } from '../store/explorer';
 import { isVirtual, HOME, RECYCLE } from '../lib/paths';
 import { setLayout } from '../store/explorer';
 import { layoutOf } from '../lib/view';
-import { toggleDual, toggleFullscreen } from '../lib/menus';
+import { toggleDual } from '../lib/menus';
 import { listen } from '../lib/api';
 
 /** Keyboard shortcuts, mouse back/forward buttons and Ctrl+wheel zoom of the list. */
@@ -26,7 +26,6 @@ export function useShortcuts() {
         return;
       }
       if (k === 'F5' || (ctrl && k.toLowerCase() === 'r')) { e.preventDefault(); void refresh(id); return; }
-      if (k === 'F11') { e.preventDefault(); void toggleFullscreen(); return; }
       if (k === 'F9') { e.preventDefault(); void toggleDual(); return; }
       if (ctrl && k === ',') { e.preventDefault(); openModal('settings'); return; }
       if (ctrl && k.toLowerCase() === 'k') { e.preventDefault(); if (useUI.getState().modals.palette) return; openModal('palette'); return; }

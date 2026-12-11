@@ -1,7 +1,7 @@
 import {
   IcNew, IcOpen, IcSave, IcSaveAll, IcClose, IcEye, IcSplit, IcEdit, IcSearch, IcReplace, IcOutline, IcSettings, IcKeyboard, IcDocText, IcPrint, IcSystem, IcZoomIn, IcZoomOut,
   IcBold, IcItalic, IcStrike, IcCode, IcQuote, IcUl, IcOl, IcTask, IcLink, IcImage, IcTable, IcHr, IcUndo, IcRedo, IcH1, IcH2, IcH3, IcCodeBlock, IcBook, IcBadge, IcAlign,
-  IcCopy, IcDocCopy, IcReveal, IcFocus, IcSwap, IcChevronRight, IcChevronLeft, IcReset, IcPaint, IcRecent,
+  IcCopy, IcDocCopy, IcReveal, IcFocus, IcSwap, IcChevronRight, IcChevronLeft, IcReset,
   type FluentIcon,
 } from './icons';
 import * as C from './controller';

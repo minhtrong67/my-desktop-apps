@@ -1,82 +1,143 @@
 <div align="center">
 
-<img src="src-tauri/icons/icon.png" width="112" alt="Fluent Music" />
+<img src="src-tauri/icons/icon.png" width="128" alt="Fluent Music" />
 
 # Fluent Music
 
-**Trình phát nhạc offline nhanh, nhẹ cho Windows với giao diện Fluent 2 (Windows 11).**
+**Trình phát nhạc offline nhanh cho Windows, giao diện Fluent 2.**
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-0078D4.svg)](LICENSE)
-![Platform: Windows](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D4)
-![Built with Tauri 2](https://img.shields.io/badge/built%20with-Tauri%202-24C8DB)
+[![License: MIT](https://img.shields.io/badge/license-MIT-0078D4?style=flat-square)](LICENSE)
+![Open source](https://img.shields.io/badge/open%20source-100%25-107C10?style=flat-square)
+![Windows 10 | 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=flat-square&logo=windows11&logoColor=white)
+![Version](https://img.shields.io/badge/version-2.3.0-8764B8?style=flat-square)
+![Microsoft Store](https://img.shields.io/badge/Microsoft%20Store-ready-0078D4?style=flat-square&logo=microsoftstore&logoColor=white)
 
 [English](README.md)
 
+<img src="screenshots/01-home.png" width="840" alt="Fluent Music home" />
+
 </div>
 
-Fluent Music phát nhạc có sẵn trên máy: không tài khoản, không streaming, không quảng cáo. Ứng dụng viết bằng [Tauri 2](https://tauri.app), React và Rust nên khởi động nhanh và tốn ít bộ nhớ.
+## Giới thiệu
+
+Phát nhạc có sẵn trên máy. Không tài khoản, không streaming, không quảng cáo, không theo dõi. Dùng hiệu ứng Windows 11 (Mica, Acrylic), theo màu và giao diện hệ thống, tốn ít RAM.
+
+## Công nghệ
+
+<div align="center">
+
+<img src="https://skillicons.dev/icons?i=rust,tauri,react,ts,vite,tailwind,pnpm,vitest,githubactions&perline=9" alt="Rust, Tauri, React, TypeScript, Vite, Tailwind CSS, pnpm, Vitest, GitHub Actions" />
+
+</div>
+
+| Lớp | Công nghệ |
+| --- | --- |
+| Vỏ và backend | [Tauri 2](https://tauri.app) + Rust (quét nhạc, tag, lời bài hát, khay hệ thống, hiệu ứng cửa sổ) |
+| Giao diện | React 18, TypeScript, Vite 5, Tailwind CSS 3 |
+| Trạng thái | Zustand |
+| Biểu tượng | Fluent UI System Icons |
+| Kiểm thử và CI | Vitest, ESLint, GitHub Actions |
+| Đóng gói | Bộ cài NSIS, bản portable, MSIX (Microsoft Store) |
 
 ## Tính năng
 
 **Thư viện**
-- MP3, FLAC, WAV, OGG, Opus, M4A, AAC; album, nghệ sĩ, playlist, playlist thông minh, yêu thích, lịch sử và thống kê.
-- Thêm thư mục hoặc tệp, kéo thả, tự theo dõi thư mục, tìm bài trùng, sao lưu và khôi phục.
+- MP3, FLAC, WAV, OGG, Opus, M4A, AAC.
+- Album, nghệ sĩ, playlist, playlist thông minh, yêu thích, lịch sử, thống kê.
+- Tự theo dõi thư mục, kéo thả, tìm bài trùng, sao lưu và khôi phục.
 
 **Phát nhạc**
-- Phát liền mạch, chuyển bài mờ dần, ReplayGain, EQ 10 băng tần, hẹn giờ tắt, chọn thiết bị phát.
-- Lời đồng bộ từ tệp `.lrc`, thẻ nhúng hoặc [LRCLIB](https://lrclib.net) (chỉ khi bạn yêu cầu); màn hình đang phát có hiệu ứng cột; mini player.
-- Phím media, phím tắt toàn hệ thống, khay hệ thống, scrobble [ListenBrainz](https://listenbrainz.org) (tùy chọn).
+- Phát liền mạch, crossfade, ReplayGain, equalizer 10 băng tần, hẹn giờ tắt, chọn thiết bị xuất.
+- Lời đồng bộ từ file `.lrc`, tag nhúng hoặc [LRCLIB](https://lrclib.net) (chỉ khi bạn bấm tìm).
+- Màn hình đang phát có visualizer, mini player, phím media, phím tắt toàn cục, khay hệ thống.
+- Scrobble [ListenBrainz](https://listenbrainz.org) (tùy chọn).
 
-**Giao diện**
-- Sáng, tối hoặc theo hệ thống; màu nhấn tự theo Windows, bảng 15 màu hoặc màu tùy chọn; có thể lấy màu theo ảnh bìa.
-- Năm hiệu ứng cửa sổ, mỗi loại một phong cách: **Mica**, **Mica Alt**, **Acrylic**, **Kính mờ** và **Kính lỏng**.
-- Thanh bên đổi được độ rộng, chuyển động mượt, tiếng Việt và tiếng Anh (hoặc theo ngôn ngữ hệ thống).
+**Thống kê**
+- Xem theo ngày, tuần, tháng, năm với biểu đồ tròn và cột.
+- Xuất báo cáo nghe nhạc thành ảnh PNG.
+
+**Giao diện Fluent**
+- Thanh tiêu đề tích hợp, thanh bên đổi kích thước được, chuyển động mượt, skeleton khi tải.
+- Giao diện: Hệ thống, Sáng, Tối. Màu chủ đề: **Tự động** (theo Windows, bật sẵn), bảng màu Microsoft hoặc màu tùy chọn.
+- Hiệu ứng nền: **Mica** (mặc định), **Mica Alt**, **Acrylic**, **Smoke**.
+- Cỡ chữ: Nhỏ, Vừa, Lớn. Luôn dùng font hệ thống.
+- Ngôn ngữ: Hệ thống, English, Tiếng Việt.
+- Nhớ kích thước và vị trí cửa sổ, hoặc luôn mở phóng to.
+
+## Ảnh màn hình
+
+<table>
+  <tr>
+    <td><img src="screenshots/02-now-playing.png" alt="Now playing" /></td>
+    <td><img src="screenshots/04-statistics.png" alt="Statistics" /></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><img src="screenshots/03-settings.png" width="620" alt="Cài đặt: hiệu ứng nền" /></td>
+  </tr>
+</table>
 
 ## Yêu cầu
 
-- Windows 10 hoặc 11 (64-bit) có Microsoft Edge WebView2 Runtime.
-- Hiệu ứng: Mica cần Windows 11, Mica Alt cần Windows 11 22H2+, Acrylic và các hiệu ứng kính chạy từ Windows 10 1809. Hiệu ứng không được hỗ trợ sẽ chuyển sang màu đặc.
+- Windows 10 1809+ hoặc Windows 11 (64-bit), có Microsoft Edge WebView2 runtime.
+- Mica cần Windows 11, Mica Alt cần Windows 11 22H2+, Acrylic chạy trên Windows 10 1809+. Hiệu ứng không hỗ trợ sẽ dùng màu đặc.
 
 ## Build từ mã nguồn
 
 Cần Node 20+, [pnpm](https://pnpm.io) 10, Rust stable và [yêu cầu của Tauri](https://tauri.app/start/prerequisites/).
 
-```bash
+```powershell
 pnpm install
-pnpm dev          # chạy khi phát triển
-pnpm build        # bộ cài trong src-tauri/target/release/bundle/nsis (được chép sang download/)
-pnpm portable     # tùy chọn: bản portable (zip) trong download/
+pnpm dev                 # chạy chế độ dev
+pnpm build --no-bundle   # chỉ build file exe (dùng cho MSIX)
+pnpm dist                # bộ cài NSIS, chép vào download/
+pnpm portable            # zip portable trong download/
 ```
 
-Lệnh khác: `pnpm test`, `pnpm typecheck`, `pnpm lint`, `pnpm check:i18n`, `pnpm icons` (tạo lại toàn bộ icon từ `public/icon.svg`).
+Kiểm tra chất lượng: `pnpm test`, `pnpm typecheck`, `pnpm lint`, `pnpm check:i18n`. Chạy `pnpm icons` để tạo lại toàn bộ icon và ảnh Store từ `public/icon.svg`.
+
+## Đóng gói Microsoft Store (MSIX)
+
+Cần Windows SDK (`makeappx`, `signtool`).
+
+```powershell
+pnpm install
+pnpm build --no-bundle
+
+# chạy 1 lần (PowerShell quyền Admin): tạo chữ ký test
+Unblock-File .\msix\build-msix.ps1
+Unblock-File .\msix\new-test-cert.ps1
+
+# 1. đóng gói bản test có ký, rồi cài thử
+.\msix\build-msix.ps1 -Version 2.3.0.0 -SkipBuild -Pfx .\msix\test-cert.pfx -PfxPassword test1234
+Add-AppxPackage .\msix\out\FluentMusic_2.3.0.0_x64.msix
+
+# 2. gỡ bản test
+Get-AppxPackage minhtrong67.FluentMusic-OfflinePlayer | Remove-AppxPackage
+
+# 3. bản chính thức để up Store (không cần ký)
+.\msix\build-msix.ps1 -Version 2.3.0.0 -SkipBuild
+```
+
+Logo, tile, poster và box art cho Store được tạo trong `msix/Assets` và `msix/store-assets`.
 
 ## Cấu trúc dự án
 
 ```
 fluent-music/
-├─ src/
-│  ├─ index.css          token thiết kế, bề mặt, hiệu ứng cửa sổ, chuyển động
-│  ├─ components/        bộ UI, thanh tiêu đề, thanh bên, thanh phát, màn hình đang phát
-│  ├─ views/             các trang thư viện, cài đặt, thống kê
-│  └─ lib/               store (zustand), bộ phát âm thanh, giao diện, i18n, cầu nối Tauri
-├─ src-tauri/            backend Rust: quét nhạc, thẻ, lời, khay, trạng thái và hiệu ứng cửa sổ
-├─ public/               icon ứng dụng (SVG gốc + PNG)
-├─ scripts/              tạo icon, đóng gói bộ cài / portable, kiểm tra i18n
-└─ tools/preview/        backend giả + script Playwright để chụp giao diện trên trình duyệt
+├─ src/              Ứng dụng React: component, màn hình, store, audio, theme, i18n
+├─ src-tauri/        Backend Rust và cấu hình Tauri
+├─ msix/             Manifest Store, script build, logo và tile
+├─ public/           Icon ứng dụng (SVG gốc)
+├─ scripts/          Tạo icon, đóng gói bộ cài và portable, kiểm tra i18n
+├─ tests/            Unit test Vitest
+├─ tools/preview/    Backend giả để chụp giao diện trên trình duyệt
+└─ screenshots/      Ảnh cho README
 ```
 
-## Hiệu ứng cửa sổ hoạt động thế nào
+## Mã nguồn mở
 
-Mica, Mica Alt và Acrylic do Windows vẽ phía sau cửa sổ trong suốt (`src-tauri/src/window.rs`). Kính mờ và Kính lỏng chỉ nhờ Windows làm mờ nền; các khung kính, ánh sáng và mảng màu do chính trang web vẽ (`src/index.css`, chọn bằng `data-material` trên `<html>`). Lựa chọn được lưu và áp dụng trước khi cửa sổ hiện ra.
-
-## Kích thước cửa sổ và khi mở app
-
-Ứng dụng nhớ kích thước, vị trí và trạng thái phóng to của cửa sổ. Trong *Cài đặt → Chung* bạn có thể chọn luôn mở phóng to. Trạng thái nằm trong `window.json` và `prefs.json` ở thư mục dữ liệu của app.
+Fluent Music là dự án **mã nguồn mở hoàn toàn**, giấy phép [MIT](LICENSE). Hoan nghênh đóng góp, xem [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Tác giả
 
-Thực hiện bởi **minhtrong67** với sự hỗ trợ của Claude Sonnet 5.5.
-
-## Giấy phép
-
-[MIT](LICENSE)
+Tạo bởi **minhtrong67**, với sự hỗ trợ của AI: **Claude Sonnet 5.5**.

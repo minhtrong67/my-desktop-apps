@@ -4,7 +4,9 @@ import type { GroupBy, SortKey, TagId, ViewMode } from '../lib/types';
 import { AUTO_SEED, DEFAULT_SEED } from '../lib/theme';
 
 export interface Layout { view?: ViewMode; sortKey?: SortKey; sortDir?: 'asc' | 'desc'; groupBy?: GroupBy }
-export type ColId = 'modified' | 'created' | 'type' | 'size';
+export type ColId = 'modified' | 'created' | 'accessed' | 'type' | 'size' | 'ext' | 'attrs' | 'tags' | 'dims' | 'path';
+/** every column the list can show, in the default order */
+export const ALL_COLS: ColId[] = ['modified', 'created', 'accessed', 'type', 'size', 'ext', 'attrs', 'tags', 'dims', 'path'];
 export interface SavedSearch { name: string; q: string; regex: boolean; kind: string; min?: string; max?: string; minU?: string; maxU?: string; after?: string; before?: string }
 /** last normal window rect: w/h = inner size in logical px; x/y/pw/ph = outer position and size in physical px (used to find the right monitor) */
 export interface WinState { w: number; h: number; maximized: boolean; x?: number; y?: number; pw?: number; ph?: number }
@@ -99,7 +101,7 @@ export const DEFAULTS: Settings = {
   confirmDelete: true, thumbnails: true, rememberLayouts: true, restoreTabs: false,
   trayEnabled: false, globalShortcut: false, dualPane: false,
   windowMode: 'remember', winState: null,
-  cols: ['modified', 'type', 'size'], colOrder: ['modified', 'created', 'type', 'size'], colW: { modified: 170, created: 170, type: 160, size: 100 },
+  cols: ['modified', 'type', 'size'], colOrder: ALL_COLS, colW: { modified: 170, created: 170, accessed: 170, type: 160, size: 100, ext: 90, attrs: 90, tags: 130, dims: 120, path: 280 },
   pinned: [], recent: [], frequent: {}, tags: {}, tagNames: {}, folderStyles: {}, searchHistory: [], savedSearches: [], layouts: {}, session: { a: null }
 };
 
@@ -117,7 +119,8 @@ function load(): Settings {
     if (!['bar', 'line', 'ring', 'gauge', 'blocks', 'tile'].includes(s.driveStyle)) s.driveStyle = 'bar';
     // the accent used to default to Windows blue (#0078D4); Automatic (follow Windows) is the default now
     if (!raw.seed || String(raw.seed).toLowerCase() === DEFAULT_SEED.toLowerCase()) s.seed = AUTO_SEED;
-    { const all: ColId[] = ['modified', 'created', 'type', 'size']; const o = Array.isArray(s.colOrder) ? s.colOrder.filter((c: ColId, i: number, a: ColId[]) => all.includes(c) && a.indexOf(c) === i) : []; s.colOrder = [...o, ...all.filter((c) => !o.includes(c))]; }
+    { const all = ALL_COLS; const o = Array.isArray(s.colOrder) ? s.colOrder.filter((c: ColId, i: number, a: ColId[]) => all.includes(c) && a.indexOf(c) === i) : []; s.colOrder = [...o, ...all.filter((c) => !o.includes(c))]; }
+    s.colW = { ...DEFAULTS.colW, ...(s.colW || {}) }; // widths of columns that were added later
     if (!Array.isArray(s.customMenu)) s.customMenu = [];
     if (!Array.isArray(s.openApps)) s.openApps = [];
     if (!Array.isArray(s.appsHidden)) s.appsHidden = [];

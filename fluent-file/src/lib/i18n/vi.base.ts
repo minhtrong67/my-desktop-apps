@@ -150,7 +150,6 @@ export const viBase: Record<string, string> = {
   "view.nav": "Ngăn điều hướng",
   "view.detailsPane": "Ngăn chi tiết",
   "view.ext": "Đuôi tên tệp",
-  "view.fullscreen": "Toàn màn hình",
   "col.location": "Vị trí",
   "place.recycle": "Thùng rác",
   "place.pinned": "Đã ghim",

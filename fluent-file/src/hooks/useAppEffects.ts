@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Effect, EffectState } from '@tauri-apps/api/window';
-import { refreshApps } from '../lib/apps';
+import { loadHandlers, refreshApps } from '../lib/apps';
+import { extOf } from '../lib/paths';
 import { api, appWindow, IS_TAURI, listen, onFileDrop } from '../lib/api';
 import { applyTheme, AUTO_SEED, onSystemSchemeChange, setSystemAccent } from '../lib/theme';
 import { useSettings } from '../store/settings';
 import { t } from '../lib/i18n';
-import { type FileOpEvent, newTab, onFileOp, refresh, runPaste, toggleTreeRefresh, useExplorer, openNewWindow } from '../store/explorer';
+import { type FileOpEvent, newTab, onFileOp, pruneMissing, refresh, runPaste, toggleTreeRefresh, useExplorer, openNewWindow } from '../store/explorer';
 import { useUI, toast } from '../store/ui';
 import { isVirtual } from '../lib/paths';
 import { isNativeDragActive } from '../lib/nativeDrag';
@@ -25,7 +26,9 @@ export function useAppEffects() {
     if (seed !== AUTO_SEED) return;
     const read = () => api.getAccentColor().then((c) => { setSystemAccent(c); setAccentTick((n) => n + 1); }).catch(() => {});
     void read(); window.addEventListener('focus', read);
-    return () => window.removeEventListener('focus', read);
+    // the user can change the colour in Windows Settings while the app stays open: look again every few seconds while it is visible
+    const poll = window.setInterval(() => { if (document.visibilityState === 'visible') read(); }, 4000);
+    return () => { window.removeEventListener('focus', read); window.clearInterval(poll); };
   }, [seed]);
 
   useEffect(() => {
@@ -40,9 +43,15 @@ export function useAppEffects() {
   useEffect(() => { void refreshApps(); }, [openApps, customMenu]);
   useEffect(() => {
     let last = 0;
-    const f = () => { if (Date.now() - last < 3000) return; last = Date.now(); void refreshApps(); void api.toolsAvailable().then((tools) => useExplorer.setState({ tools })).catch(() => {}); };
+    const f = () => { if (Date.now() - last < 3000) return; last = Date.now(); void refreshApps(); void pruneMissing(); void api.toolsAvailable().then((tools) => useExplorer.setState({ tools })).catch(() => {}); };
     window.addEventListener('focus', f); return () => window.removeEventListener('focus', f);
   }, []);
+
+  // programs Windows lists for the selected file's type are looked up as soon as it is selected, so "Open with" is complete at the first right-click
+  useEffect(() => useExplorer.subscribe((st, prev) => {
+    const p = st.panes[st.activePane]; if (p.selected.size !== 1 || p.selected === prev.panes[prev.activePane]?.selected) return;
+    const sel = p.entries.find((e) => p.selected.has(e.path)); if (sel && !sel.isDir) loadHandlers(extOf(sel.name));
+  }), []);
 
   // Mica behind the window (Windows 11). Clear whatever effect is active first, then ask Windows for the Mica system backdrop; if that is not
   // available the legacy Mica effect is tried, and without any support the window stays solid (data-fx = none).

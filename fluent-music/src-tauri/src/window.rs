@@ -135,7 +135,7 @@ pub struct Prefs {
     /// "remember" = restore the last window size/position, "maximized" = always open maximized
     #[serde(default = "default_start_mode")]
     pub start_mode: String,
-    /// Window material: "mica" | "mica-alt" | "acrylic" | "frosted" | "liquid" (applied before the window is first shown)
+    /// Window material: "mica" | "mica-alt" | "acrylic" | "smoke" (applied before the window is first shown)
     #[serde(default = "default_backdrop")]
     pub backdrop: String,
     /// Whether the app is currently in dark mode (Mica / Acrylic need to know)
@@ -151,20 +151,20 @@ fn normalize_backdrop(kind: &str) -> &'static str {
     match kind {
         "acrylic" => "acrylic",
         "mica-alt" => "mica-alt",
-        "frosted" => "frosted",
-        "liquid" => "liquid",
+        "smoke" => "smoke",
+        // removed materials: Acrylic is the closest
+        "frosted" | "liquid" => "acrylic",
         _ => "mica",
     }
 }
 
-/// The system layers to try for a material, best first. Frosted Glass and Liquid Glass are drawn by the page
-/// (translucent panels over a soft colour wash); the system only has to blur what is behind the window.
+/// The system layers to try for a material, best first. Smoke needs none: it is a dark translucent layer drawn by the page
+/// over the see-through window, so the desktop shows through un-blurred.
 fn backdrop_chain(kind: &str) -> &'static [&'static str] {
     match normalize_backdrop(kind) {
         "mica-alt" => &["mica-alt", "mica"],
         "acrylic" => &["acrylic", "blur"],
-        "frosted" => &["blur", "acrylic"],
-        "liquid" => &["acrylic", "blur"],
+        "smoke" => &[],
         _ => &["mica"],
     }
 }
@@ -221,13 +221,11 @@ pub fn apply_backdrop(w: &tauri::WebviewWindow, kind: &str, dark: bool) -> Strin
     let _ = v::clear_blur(w);
     let kind = normalize_backdrop(kind);
     let base: (u8, u8, u8) = if dark { (32, 32, 32) } else { (243, 243, 243) };
-    // how much of the base colour is laid over the blur: a light frost for Acrylic, a heavier one for Frosted Glass, almost none for Liquid Glass
-    let alpha: u8 = match kind {
-        "frosted" => 170,
-        "liquid" => 40,
-        _ => 150,
-    };
-    let tint: (u8, u8, u8, u8) = (base.0, base.1, base.2, alpha);
+    // how much of the base colour is laid over the blur (a light frost for Acrylic)
+    let tint: (u8, u8, u8, u8) = (base.0, base.1, base.2, 150);
+    if kind == "smoke" {
+        return "smoke".to_string();
+    }
     for k in backdrop_chain(kind) {
         let ok = match *k {
             "mica-alt" => v::apply_tabbed(w, Some(dark)).is_ok(),

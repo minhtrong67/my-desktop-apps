@@ -14,27 +14,23 @@ const GLYPH = 'M24 66V36l11 15 11-15v30M63 36v22M54 50l9 9 9-9';   // the "M↓"
 
 const svg = (body, defs = '') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100"><defs>${defs}</defs>${body}</svg>`;
 const DEFS = `
-  <linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dfe9f7"/></linearGradient>
-  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3fa9ff"/><stop offset="1" stop-color="#0063c1"/></linearGradient>
-  <linearGradient id="sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".35"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient>
-  <filter id="soft" x="-20%" y="-20%" width="140%" height="150%"><feGaussianBlur stdDeviation="2.2"/></filter>`;
+  <linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d3e4fb"/></linearGradient>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#35a6ff"/><stop offset="1" stop-color="#0067c8"/></linearGradient>`;
 
-/** Full icon: a document with a folded corner and a blue Markdown badge, layered like a Windows 11 app icon. */
-const appFull = svg(`
-  <path d="M26 14h30l22 22v44a6 6 0 0 1-6 6H26a6 6 0 0 1-6-6V20a6 6 0 0 1 6-6z" fill="#0b2a52" opacity=".28" filter="url(#soft)" transform="translate(0 3)"/>
-  <path d="M26 8h30l22 22v50a6 6 0 0 1-6 6H26a6 6 0 0 1-6-6V14a6 6 0 0 1 6-6z" fill="url(#pg)"/>
-  <path d="M56 8v16a6 6 0 0 0 6 6h16z" fill="#b8d3f2"/>
-  <rect x="30" y="38" width="26" height="4" rx="2" fill="#a9c1df"/><rect x="30" y="47" width="18" height="4" rx="2" fill="#c3d5ea"/>
-  <rect x="9" y="56" width="82" height="34" rx="9" fill="#04204a" opacity=".3" filter="url(#soft)" transform="translate(0 2)"/>
-  <rect x="9" y="54" width="82" height="34" rx="9" fill="url(#bg)"/>
-  <rect x="9" y="54" width="82" height="17" rx="9" fill="url(#sh)"/>
-  <path d="${GLYPH}" transform="translate(12.6 31.5) scale(.78)" fill="none" stroke="#fff" stroke-width="6.2" stroke-linecap="round" stroke-linejoin="round"/>`, DEFS);
+// One silhouette at every size (page + Markdown badge), so Explorer, taskbar and Store all show the same icon.
+// No dark shadow or outline: at small sizes it reads as a black border. The page has a pale blue edge for light backgrounds.
+const PAGE = `<path d="M24 3h37l24 24v62a8 8 0 0 1-8 8H24a8 8 0 0 1-8-8V11a8 8 0 0 1 8-8z" fill="url(#pg)" stroke="#9cc2ee" stroke-width="1.5"/>
+  <path d="M61 3v17a7 7 0 0 0 7 7h17z" fill="#9ecbf7"/>`;
+const badge = (y, h, stroke) => `<rect x="3" y="${y}" width="94" height="${h}" rx="11" fill="url(#bg)"/>
+  <path d="M0 24V0l11 13L22 0v24M39 0v23M30 15l9 9 9-9" transform="translate(26 ${y + h / 2 - 12})" fill="none" stroke="#fff" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round"/>`;
 
-/** Small sizes: no page detail, a bolder badge, so the mark stays readable at 16 to 48 px. */
-const appSmall = svg(`
-  <rect x="6" y="6" width="88" height="88" rx="20" fill="url(#bg)"/>
-  <rect x="6" y="6" width="88" height="44" rx="20" fill="url(#sh)"/>
-  <path d="M24 70V32l17 22 17-22v38M76 32v30M65 53l11 11 11-11" transform="translate(-2 0) scale(.96) translate(2 2)" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>`, DEFS);
+const appFull = svg(`${PAGE}
+  <rect x="28" y="22" width="24" height="5" rx="2.5" fill="#8fb4e4"/><rect x="28" y="34" width="44" height="5" rx="2.5" fill="#b4cdee"/>
+  ${badge(49, 40, 6.5)}`, DEFS);
+/** 16 to 48 px: same shape without the text lines, with a taller badge and a heavier mark. */
+const appSmall = svg(`${PAGE}
+  <rect x="2" y="42" width="96" height="48" rx="12" fill="url(#bg)"/>
+  <path d="M0 28V0l14 15L28 0v28M50 0v27M39 17l11 11 11-11" transform="translate(19.5 52)" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>`, DEFS);
 
 /** Uninstall icon: the same document in grey with a bin and a red badge. */
 const BIN = 'M34 44h32M44 44v-5a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v5M38 44l2 26a4 4 0 0 0 4 3.5h12a4 4 0 0 0 4-3.5l2-26M47 52v14M53 52v14';
@@ -52,13 +48,30 @@ fs.writeFileSync(path.join(assets, 'app-icon.svg'), appFull);
 fs.writeFileSync(path.join(assets, 'uninstall-icon.svg'), uninstall);
 
 const png = (s, size) => sharp(Buffer.from(s), { density: 384 }).resize(size, size).png().toBuffer();
-const SMALL = new Set([16, 20, 24, 30, 32, 40, 44, 48]);
+const SMALL = new Set([16, 20, 24, 30, 32, 36, 40, 44, 48]);
 const pick = (full, small, size) => (SMALL.has(size) ? small : full);
 
-/** Writes a multi-size PNG-compressed .ico. */
+/** 32-bit bitmap entry. Explorer only reliably reads PNG compression for the 256 px frame. */
+async function dib(source, size) {
+  const px = await sharp(Buffer.from(source), { density: 384 }).resize(size, size).ensureAlpha().raw().toBuffer();
+  const maskRow = Math.ceil(size / 32) * 4;
+  const head = Buffer.alloc(40);
+  head.writeUInt32LE(40, 0); head.writeInt32LE(size, 4); head.writeInt32LE(size * 2, 8); head.writeUInt16LE(1, 12); head.writeUInt16LE(32, 14);
+  const color = Buffer.alloc(size * size * 4), mask = Buffer.alloc(maskRow * size);
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const i = (y * size + x) * 4, o = ((size - 1 - y) * size + x) * 4;
+    color[o] = px[i + 2]; color[o + 1] = px[i + 1]; color[o + 2] = px[i]; color[o + 3] = px[i + 3];
+    if (px[i + 3] === 0) mask[(size - 1 - y) * maskRow + (x >> 3)] |= 0x80 >> (x & 7);
+  }
+  return Buffer.concat([head, color, mask]);
+}
+
+const inner = (s) => s.replace(/<defs>[\s\S]*?<\/defs>/, '').replace(/<\/?svg[^>]*>/g, '');
+
+/** Writes a multi-size .ico: bitmaps below 256 px, PNG at 256 px. */
 async function ico(file, full, small, sizes) {
-  const imgs = await Promise.all(sizes.map(async (s) => ({ s, buf: await png(pick(full, small, s), s) })));
-  const head = Buffer.alloc(6); head.writeUInt16LE(0, 0); head.writeUInt16LE(1, 2); head.writeUInt16LE(imgs.length, 4);
+  const imgs = await Promise.all(sizes.map(async (s) => ({ s, buf: s >= 256 ? await png(full, s) : await dib(pick(full, small, s), s) })));
+  const head = Buffer.alloc(6); head.writeUInt16LE(1, 2); head.writeUInt16LE(imgs.length, 4);
   let offset = 6 + imgs.length * 16; const dir = [], data = [];
   for (const { s, buf } of imgs) {
     const e = Buffer.alloc(16); e.writeUInt8(s >= 256 ? 0 : s, 0); e.writeUInt8(s >= 256 ? 0 : s, 1); e.writeUInt16LE(1, 4); e.writeUInt16LE(32, 6); e.writeUInt32LE(buf.length, 8); e.writeUInt32LE(offset, 12);
@@ -68,13 +81,37 @@ async function ico(file, full, small, sizes) {
 }
 
 // Sizes Windows asks for: 16/20/24/32 (taskbar and title bars at 100% to 200%), 40/48 (lists), 64/96 (large icons), 128/256 (extra large).
-const SIZES = [16, 20, 24, 32, 40, 48, 64, 96, 128, 256];
+// 32 px comes first because Tauri uses the first frame for the window icon.
+const SIZES = [32, 16, 20, 24, 30, 36, 40, 48, 60, 64, 72, 80, 96, 128, 256];
 await ico(path.join(out, 'icon.ico'), appFull, appSmall, SIZES);
 await ico(path.join(out, 'uninstall.ico'), uninstall, uninstallSmall, SIZES);
 for (const [name, size, s] of [['32x32.png', 32, appSmall], ['64x64.png', 64, appFull], ['128x128.png', 128, appFull], ['128x128@2x.png', 256, appFull], ['icon.png', 512, appFull]]) fs.writeFileSync(path.join(out, name), await png(s, size));
 fs.writeFileSync(path.join(root, 'app/public/favicon.svg'), appSmall);
 fs.writeFileSync(path.join(root, 'app/public/icon.png'), await png(appFull, 256));
 for (const [n, s] of [['Square30x30Logo', 30], ['Square44x44Logo', 44], ['Square71x71Logo', 71], ['Square89x89Logo', 89], ['Square107x107Logo', 107], ['Square142x142Logo', 142], ['Square150x150Logo', 150], ['Square284x284Logo', 284], ['Square310x310Logo', 310], ['StoreLogo', 50]]) fs.writeFileSync(path.join(out, n + '.png'), await png(pick(appFull, appSmall, s), s));
+
+// Microsoft Store listing images (Partner Center > Store logos) and MSIX package assets.
+const store = path.join(root, 'store'), msix = path.join(root, 'msix', 'Assets');
+fs.mkdirSync(msix, { recursive: true });
+// App tile icons keep a transparent background.
+for (const s of [300, 150, 71]) fs.writeFileSync(path.join(store, `app-tile-${s}x${s}.png`), await png(appFull, s));
+const art = (w, h) => {
+  const icon = Math.round(w * 0.52), x = (w - icon) / 2, y = h * (h > w ? 0.22 : 0.15), fs_ = w * 0.105;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><defs>${DEFS}
+  <linearGradient id="back" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eef6ff"/><stop offset="1" stop-color="#b7d6fb"/></linearGradient></defs>
+  <rect width="${w}" height="${h}" fill="url(#back)"/>
+  <g transform="translate(${x} ${y}) scale(${icon / 100})">${inner(appFull)}</g>
+  <text x="${w / 2}" y="${y + icon + fs_ * 1.5}" text-anchor="middle" font-family="Inter Display, Segoe UI, sans-serif" font-weight="600" font-size="${fs_}" fill="#0b3d73">Fluent MD</text>
+  <text x="${w / 2}" y="${y + icon + fs_ * 2.35}" text-anchor="middle" font-family="Inter, Segoe UI, sans-serif" font-size="${fs_ * 0.42}" fill="#33628f">Markdown editor and viewer</text></svg>`;
+};
+for (const [n, w, h] of [['poster', 720, 1080], ['poster', 1440, 2160], ['box', 1080, 1080], ['box', 2160, 2160]])
+  await sharp(Buffer.from(art(w, h))).png().toFile(path.join(store, `${n}-${w}x${h}.png`));
+for (const s of [16, 24, 32, 48, 256]) {
+  const b = await png(pick(appFull, appSmall, s), s);
+  for (const suffix of ['', '_altform-unplated', '_altform-lightunplated']) fs.writeFileSync(path.join(msix, `Square44x44Logo.targetsize-${s}${suffix}.png`), b);
+}
+for (const [n, base] of [['Square44x44Logo', 44], ['Square71x71Logo', 71], ['Square150x150Logo', 150], ['StoreLogo', 50]])
+  for (const scale of [100, 200, 400]) fs.writeFileSync(path.join(msix, `${n}.scale-${scale}.png`), await png(appFull, base * scale / 100));
 
 // ICNS (macOS) with PNG payloads
 const icnsTypes = [['icp4', 16], ['icp5', 32], ['icp6', 64], ['ic07', 128], ['ic08', 256], ['ic09', 512], ['ic10', 1024]];
@@ -85,7 +122,6 @@ fs.writeFileSync(path.join(out, 'icon.icns'), Buffer.concat([hd, body]));
 
 // Installer artwork (NSIS): sidebar 164x314 and header 150x57, converted to BMP below.
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fmd-icons-'));
-const inner = (s) => s.replace(/<defs>[\s\S]*?<\/defs>/, '').replace(/<\/?svg[^>]*>/g, '');
 const sidebar = `<svg xmlns="http://www.w3.org/2000/svg" width="164" height="314" viewBox="0 0 164 314"><defs>${DEFS}
   <linearGradient id="sb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eaf3ff"/><stop offset="1" stop-color="#c9defa"/></linearGradient></defs>
   <rect width="164" height="314" fill="url(#sb)"/>

@@ -5,7 +5,7 @@ import type { Entry } from './types';
 const DAY = 86400000;
 const now = Date.now();
 const f = (name: string, size: number, ago: number, dir = false): Omit<Entry, 'path'> => ({
-  name, size, isDir: dir, modified: now - ago * DAY, created: now - (ago + 30) * DAY, hidden: false, readonly: false
+  name, size, isDir: dir, modified: now - ago * DAY, created: now - (ago + 30) * DAY, accessed: now - Math.max(0, ago - 1) * DAY, attrs: dir ? 16 : 32, hidden: false, readonly: false
 });
 const TREE: Record<string, Omit<Entry, 'path'>[]> = {
   'C:\\Users\\minhtrong67': [f('Desktop', 0, 1, true), f('Documents', 0, 2, true), f('Downloads', 0, 0, true), f('Pictures', 0, 5, true), f('Music', 0, 9, true), f('Videos', 0, 14, true), f('Projects', 0, 3, true), f('notes.txt', 2048, 1)],

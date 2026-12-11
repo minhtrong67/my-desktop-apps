@@ -28,7 +28,7 @@ export function ToastHost() {
   const items = useToasts((s) => s.items), ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const el = ref.current; if (!el) return;
-    try { if (items.length) { if (el.matches(':popover-open')) el.hidePopover(); el.showPopover(); } else if (el.matches(':popover-open')) el.hidePopover(); } catch { /* ignore */ }
+    try { if (items.length) { if (!el.matches(':popover-open')) el.showPopover(); } else if (el.matches(':popover-open')) el.hidePopover(); } catch { /* ignore */ }
   }, [items]);
   return <div ref={ref} popover="manual" className="toasts" aria-live="polite">{items.map((i) => <Toast key={i.id} item={i} />)}</div>;
 }
@@ -66,15 +66,17 @@ export function TipHost() {
     };
     const gone = () => hide();
     document.addEventListener('pointerover', over); document.addEventListener('pointerdown', gone, true); document.addEventListener('keydown', gone, true); addEventListener('blur', gone);
-    document.addEventListener('scroll', gone, true);
-    return () => { document.removeEventListener('pointerover', over); document.removeEventListener('pointerdown', gone, true); document.removeEventListener('keydown', gone, true); removeEventListener('blur', gone); document.removeEventListener('scroll', gone, true); };
+    document.addEventListener('scroll', gone, true); document.documentElement.addEventListener('pointerleave', gone); addEventListener('resize', gone);
+    return () => { document.removeEventListener('pointerover', over); document.removeEventListener('pointerdown', gone, true); document.removeEventListener('keydown', gone, true); removeEventListener('blur', gone); removeEventListener('resize', gone); document.removeEventListener('scroll', gone, true); document.documentElement.removeEventListener('pointerleave', gone); };
   }, []);
   useLayoutEffect(() => {
     const el = ref.current; if (!el) return;
     try { if (tip) { if (el.matches(':popover-open')) el.hidePopover(); el.showPopover(); } else if (el.matches(':popover-open')) el.hidePopover(); } catch { /* ignore */ }
     if (!tip) return;
+    el.style.left = el.style.top = '0px'; // measure away from the screen edges
     const r = tip.el.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
     let top = r.bottom + 6; if (top + h > innerHeight - 6) top = r.top - h - 6;
+    top = Math.max(6, Math.min(top, innerHeight - h - 6));
     el.style.left = Math.max(6, Math.min(r.left + r.width / 2 - w / 2, innerWidth - w - 6)) + 'px'; el.style.top = top + 'px';
   }, [tip]);
   const sc = tip?.sc ? tip.sc.replace('Ctrl', isMac ? '⌘' : 'Ctrl') : '';

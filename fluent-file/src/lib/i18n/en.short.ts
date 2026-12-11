@@ -114,6 +114,16 @@ export const enShort: Record<string, string> = {
   "op.found": "{n} files found",
   "op.items": "{done} / {total} items",
   "op.replacing": "Replacing items…",
+  "cmd.chooseApp": "Choose another app",
+  "col.accessed": "Date accessed",
+  "col.ext": "Extension",
+  "col.attrs": "Attributes",
+  "col.tags": "Tags",
+  "col.dims": "Dimensions",
+  "col.path": "Folder",
+  "kb.title": "Keyboard shortcuts",
+  "kb.desc": "All shortcuts of the app",
+  "kb.view": "View shortcuts",
   'search.deep': 'In subfolders',
   'search.here': 'In this folder'
 };

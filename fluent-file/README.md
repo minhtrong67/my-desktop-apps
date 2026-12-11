@@ -1,70 +1,89 @@
 <div align="center">
 
-<img src="src/assets/logo.svg" alt="Fluent File logo" width="112" height="112">
+<img src="assets/banner.svg" alt="Fluent File" width="100%">
 
-# Fluent File
+<br>
 
-**A fast, modern file manager for Windows with Microsoft Fluent Design.**<br>
-Tabs, dual pane, drag and drop to any app, a command palette and a lot of small details, in a tiny native app.
-
-[English](README.md) · [Tiếng Việt](README.vi.md)
-
-![Tauri](https://img.shields.io/badge/Tauri-2.x-24C8DB?logo=tauri&logoColor=white)
+![Version](https://img.shields.io/badge/version-1.2.0-0067C0)
+![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?logo=windows&logoColor=white)
+![Tauri](https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white)
 ![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
-![Tailwind](https://img.shields.io/badge/Tailwind-4-06B6D4?logo=tailwindcss&logoColor=white)
-![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011-0067C0?logo=windows&logoColor=white)
-![License](https://img.shields.io/badge/License-MIT-green)
+![Rust](https://img.shields.io/badge/Rust-stable-DEA584?logo=rust&logoColor=black)
+![License](https://img.shields.io/badge/license-MIT-2EA043)
+![Open source](https://img.shields.io/badge/open%20source-yes-2EA043)
+
+**[Download](https://github.com/minhtrong67/my-tauri-apps/releases)** · **[Report a bug](https://github.com/minhtrong67/my-tauri-apps/issues)** · **[Contribute](CONTRIBUTING.md)**
 
 </div>
 
 ---
 
-## Overview
+Fluent File is a **free and open source** file manager for Windows with Microsoft Fluent Design. It keeps what you use in File Explorer every day and adds what Explorer lacks, in a small native app built with Tauri.
 
-Fluent File keeps what you use in File Explorer every day (Quick access, drives, tabs, breadcrumbs, details and icon views, copy / cut / paste, Recycle Bin, search) and adds what Explorer is missing: **dual pane, colour tags, a command palette, per-folder icons, batch and random rename, and drag and drop straight into Chrome, Google Drive or any other app**.
+## At a glance
 
-It is built with Tauri and the system WebView, so it starts fast, stays smooth with very large folders (virtualised list) and uses little memory.
+| | | |
+| :---: | :---: | :---: |
+| 🗂️<br>**Tabs and dual pane**<br>Several folders at once, drag between panes | ⚡<br>**Fast**<br>Virtual list, folders with 100,000 files stay smooth | ⌘<br>**Command palette**<br>`Ctrl+K` finds files, folders and commands |
+| 🪟<br>**Mica and Fluent**<br>Light, dark, system accent colour | 🗑️<br>**Own Recycle Bin**<br>Restore, delete, empty, in the file list | 📦<br>**Archives**<br>ZIP / RAR, extract many at once |
+| 🖱️<br>**Drag out to any app**<br>Chrome, Google Drive, chat apps | 🏷️<br>**Tags and folder icons**<br>Colour tags, custom folder looks | 🔍<br>**Quick look**<br>Images, video, PDF, CSV, JSON, fonts, code |
 
 ## Screenshots
 
-| Light | Dark |
-| --- | --- |
-| ![Light theme](screenshots/image01.png) | ![Dark theme](screenshots/image02.png) |
-| ![Icon view and details pane](screenshots/image03.png) | ![Dual pane and settings](screenshots/image04.png) |
+| Home | Details view |
+| :---: | :---: |
+| ![Home](screenshots/image01.png) | ![Details](screenshots/image02.png) |
+| **Icon view and quick look** | **Dual pane and settings** |
+| ![Icon view](screenshots/image03.png) | ![Dual pane](screenshots/image04.png) |
 
 ## Features
 
-### Browse
-- **Tabs, breadcrumbs, folder tree and history**, with a resizable sidebar and a reorderable Quick access list.
-- **Dual pane (`F9`)** with drag and drop between the panes.
-- **Details, small, medium and large icon views**, grouping, type filters, per-folder view memory, auto-fit columns (drag a column header to reorder the columns, drag its edge to resize), folder sizes.
-- Thumbnails that show the **whole picture**, real icons for `.exe` and `.lnk`, and a Space **quick look** for images, video, audio, PDF, Markdown, JSON, CSV / TSV tables, archive contents, fonts, text and code.
-- The list **refreshes by itself** when files change.
+<details open>
+<summary><b>Browse</b></summary>
 
-### Work with files
-- Copy, move, rename and delete with progress, cancel and a conflict dialog. Deleting sends items to the Recycle Bin **without asking**, and `Ctrl+Z` brings them back.
-- **Drag files out of the window** into other apps (Chrome and Google Drive uploads, Explorer, chat apps). A small card with the icon, name and item count follows the pointer.
-- **Archives:** compress to ZIP or RAR, extract here or to a folder. Select several archives and extract them all in one click.
-- **Batch rename** with live preview, and **random rename** with built-in and custom patterns.
-- **This PC** shows drive capacity as a bar, thin line, ring, gauge, blocks or tiles. **Home** shows the full date with a live clock, and recent files that no longer exist disappear by themselves.
-- **Own Recycle Bin view** inside the file list (restore, delete permanently, empty, list / grid, rubber-band selection, context menu) and an option to make Fluent File the **default file manager** (reversible in Settings). With it on, opening a folder from Windows reuses the running window as a new tab.
-- **Open with** submenu with real program icons (VS Code, Zed, Cursor, Android Studio, Visual Studio, Notepad++ ... plus programs you add). Uninstalled programs disappear from the menu by themselves.
-- Colour **tags**, pinned folders, per-folder icons and colours (3,000+ logos and emoji).
+- Tabs, breadcrumbs, folder tree, history, resizable sidebar, reorderable Quick access
+- Details, small, medium and large icon views, grouping, filters, view memory per folder
+- Columns like Explorer: date modified / created / accessed, type, size, extension, attributes, tags, picture dimensions, folder. **Drag a column header to reorder it**
+- Thumbnails of the whole picture, real icons for programs and shortcuts, folder previews
+- This PC shows drive capacity as a bar, line, ring, gauge, blocks or tiles
+- Home: live clock, quick access, frequent folders and recent files. Items that no longer exist disappear by themselves
 
-### Find and navigate quickly
-- **`Ctrl+K` command palette** for folders, files and commands. It ignores accents (`tai lieu` finds `Tài liệu`), matches several words in any order, searches the whole current folder including hidden items, and looks into sub-folders.
-- Filter as you type, recursive search, and **advanced search** with regex, type, size and date filters plus saved searches.
+</details>
 
-### Make it yours
-- Light, dark or system mode, Windows accent colour (or your own), Mica window material (Windows 11) with flyouts, dialogs and menus that follow the WinUI Mica layers, and ten readable fonts including bundled Inter and Roboto (system font by default).
-- Solid, outline or thin icons, UI and file-name text size, date and time formats.
-- **Language: System, English or Tiếng Việt.**
-- An editable **context menu**: colour-coded and grouped (quick actions, open, archives, organise, properties), with your own commands.
-- Optional tray mode, global shortcut `Ctrl+Alt+E`, restore tabs, remembered window size and position.
-- System tools (Control Panel, Task Manager, Device Manager, Services, Registry Editor, clean temp files) and `Ctrl+Alt+T` to open a terminal in the current folder.
+<details>
+<summary><b>Work with files</b></summary>
 
-### Keyboard shortcuts
+- Copy, move, rename, delete with a real progress bar and percentage, cancel, and a conflict dialog (replace, skip, keep both)
+- Replacing is fast and safe: the old item is set aside and only deleted when the new one is in place
+- Drag files **out of the window** into other programs, with an Explorer-style translucent preview
+- ZIP / RAR compress and extract; select several archives and extract them together
+- Batch rename with live preview and random rename patterns
+- Colour tags, pinned folders, per-folder icon and colour (3,000+ logos and emoji)
+- **Open with**: the programs that fit the file (like Explorer), your own programs, and "Choose another app"
+
+</details>
+
+<details>
+<summary><b>Find things</b></summary>
+
+- `Ctrl+K` palette: accent-insensitive, any word order, includes hidden items and sub-folders
+- Filter as you type, recursive search, advanced search with regex, type, size and date
+
+</details>
+
+<details>
+<summary><b>Make it yours</b></summary>
+
+- Light, dark or system theme, Windows accent colour that follows the system (or your own), Mica
+- Ten readable fonts including bundled Inter and Roboto; solid, outline or thin icons
+- English and Tiếng Việt, or follow Windows
+- Editable context menu with your own commands; keyboard shortcut list in Settings
+- Optional default file manager for folders and drives (reversible), tray mode, global shortcut `Ctrl+Alt+E`
+
+</details>
+
+## Keyboard shortcuts
 
 | Action | Shortcut | Action | Shortcut |
 | --- | --- | --- | --- |
@@ -76,86 +95,64 @@ It is built with Tauri and the system WebView, so it starts fast, stays smooth w
 | Undo | `Ctrl+Z` | Copy path | `Ctrl+Shift+C` |
 | Back / forward / up | `Alt+←` / `→` / `↑` | Properties | `Alt+Enter` |
 | Quick look | `Space` | Details pane | `Alt+P` |
-| Dual pane | `F9` | Full screen | `F11` |
+| Dual pane | `F9` | Refresh | `F5` |
 | Details / icon view | `Ctrl+1` / `Ctrl+2` | Terminal here | `Ctrl+Alt+T` |
 
-## Installation
+The full list is in **Settings → General → Keyboard shortcuts**.
 
-1. Download the latest installer from [Releases](https://github.com/minhtrong67/my-tauri-apps/releases).
-2. Run `Fluent-File-Setup.exe`. It installs for the current user, no administrator rights needed.
-3. If Windows SmartScreen warns about an unsigned app, choose **More info → Run anyway**.
+## Install
 
-Requires **Windows 10 or 11 (64-bit)** with WebView2 (already included in Windows 11). Window effects look best on Windows 11; where Windows does not support an effect, the window stays solid.
+1. Download the installer from [Releases](https://github.com/minhtrong67/my-tauri-apps/releases).
+2. Run `Fluent-File-Setup.exe` (per user, no administrator rights).
+3. If SmartScreen warns about an unsigned app: **More info → Run anyway**.
 
-## Development
+Requires Windows 10 or 11 (64-bit) with WebView2 (included in Windows 11). Mica needs Windows 11.
 
-Prerequisites: [Node.js 20+](https://nodejs.org), [pnpm](https://pnpm.io) (or npm), [Rust](https://rustup.rs) and the [Tauri prerequisites for Windows](https://tauri.app/start/prerequisites/) (WebView2 and MSVC build tools).
-
-```bash
-pnpm install        # install dependencies (the Tauri JS API and the Rust crate must share the same minor version, both are pinned to 2.12)
-pnpm dev            # run the desktop app with hot reload (tauri dev)
-pnpm web:dev        # UI only, in a browser, with an in-memory demo file system
-pnpm web:build      # type-check and build the frontend
-```
-
-## Build
+## Build from source
 
 ```bash
-pnpm build              # tsc + vite build + tauri build → NSIS installer
-pnpm build:portable     # single .exe → download/Fluent-File-Portable.exe
-pnpm icons              # regenerate the app, installer and uninstaller icons (Python + Pillow)
-pnpm clean              # remove build output, caches, junk files, empty folders and leftovers of older versions
-pnpm clean:deep         # the same + node_modules and the Rust target folder
-pnpm unused             # report unused files, exports and dependencies (knip)
+git clone https://github.com/minhtrong67/my-tauri-apps.git
+cd my-tauri-apps/fluent-file
+pnpm install
+pnpm dev              # desktop app with hot reload
+pnpm build            # installer in target/release/bundle/nsis
 ```
 
-The installer is written to `target/release/bundle/nsis/`. Copy it to `download/Fluent-File-Setup.exe` for the landing page. If a build fails with `ERR_PNPM_IGNORED_BUILDS`, keep the provided `pnpm-workspace.yaml`.
+Prerequisites: [Node.js 20+](https://nodejs.org), [pnpm](https://pnpm.io), [Rust](https://rustup.rs) and the [Tauri prerequisites for Windows](https://tauri.app/start/prerequisites/).
 
-For a smaller, faster-starting executable add this to the **root** `Cargo.toml` (cargo ignores `[profile]` in a member package, and warns about it). It is optional:
-
-```toml
-[profile.release]
-opt-level = 3
-lto = "thin"
-codegen-units = 1
-panic = "abort"
-strip = true
-```
-
-## Tech stack
-
-| Layer | Technology |
+| Command | What it does |
 | --- | --- |
-| Shell / backend | [Tauri 2](https://tauri.app) + Rust (`notify`, `image`, `regex`, `trash`, `sysinfo`, `windows`) |
-| Drag out | [`tauri-plugin-drag`](https://github.com/crabnebula-dev/drag-rs) |
-| UI | React 18 + TypeScript 5, Vite 6 |
-| Styling | Tailwind CSS 4 with Fluent colour tokens |
-| State | Zustand |
-| Icons | [Fluent System Icons](https://github.com/microsoft/fluentui-system-icons), Lucide, [Simple Icons](https://simpleicons.org) |
+| `pnpm web:dev` | UI only in a browser, with an in-memory demo file system |
+| `pnpm icons` | Regenerate app, installer, uninstaller and Microsoft Store icons |
+| `pnpm clean` / `pnpm clean:deep` | Remove build output, caches and junk (`:deep` also node_modules and `target`) |
+| `pnpm unused` | Report unused files, exports and dependencies |
 
-## Project structure
+The Tauri JS API and the Rust crate must be on the same minor version (both are pinned to 2.12).
+
+## How it works
+
+```mermaid
+flowchart LR
+  UI["React + TypeScript UI<br/>list, tabs, dialogs"] -- "invoke / events" --> Core["Tauri core (Rust)"]
+  Core --> FS[("File system<br/>list, copy, move, watch")]
+  Core --> Shell["Windows shell<br/>icons, thumbnails, Recycle Bin"]
+  Core --> Reg["Registry<br/>accent, open-with, default file manager"]
+```
 
 ```
 fluent-file/
-├─ index.html              landing page
-├─ src/                    Vite app (components, store, hooks, lib, i18n)
-├─ src-tauri/              Rust backend, capabilities, icons and installer images
-├─ tools/                  icon, glyph and preset generators
-├─ scripts/                portable build and cleanup helpers
-├─ screenshots/            image01.png … image04.png
-└─ download/               installers for the landing page
+├─ src/            React app: components, store (Zustand), hooks, lib, i18n
+├─ src-tauri/      Rust backend, capabilities, app / installer / Store icons
+├─ tools/          icon, glyph and preset generators
+├─ scripts/        clean and portable build helpers
+├─ assets/         banner and web assets
+└─ screenshots/    images used in this README
 ```
 
-## Limitations
+## Open source
 
-- Windows first: Recycle Bin restore, WinRAR / 7-Zip integration, wallpaper and the Explorer context-menu entry are Windows features.
-- The installer is unsigned, so SmartScreen warns on first run.
+Fluent File is released under the [MIT License](LICENSE): use it, change it, share it. Contributions of every size are welcome, from a translation to a bug fix. Read [CONTRIBUTING.md](CONTRIBUTING.md) to get started.
 
 ## Credits
 
-Designed and developed by **minhtrong67**, built with **Claude Sonnet 5.5** (Anthropic).
-Icons by [Fluent System Icons](https://github.com/microsoft/fluentui-system-icons), [Lucide](https://lucide.dev) and [Simple Icons](https://simpleicons.org).
-
-## License
-
-Released under the [MIT License](LICENSE).
+Designed and developed by **minhtrong67**, built with **Claude Sonnet 5.5** (Anthropic). Icons from [Fluent System Icons](https://github.com/microsoft/fluentui-system-icons), [Lucide](https://lucide.dev) and [Simple Icons](https://simpleicons.org). Fonts: [Inter](https://rsms.me/inter/) and [Roboto](https://fonts.google.com/specimen/Roboto).
