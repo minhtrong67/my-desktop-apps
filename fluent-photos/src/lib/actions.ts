@@ -2,14 +2,12 @@ import { Trash2, Pencil } from "lucide-react";
 import { api, isTauri, onEvent, pickFolder, src } from "./tauri";
 import { app, settings, t, toast, userData, confirmDialog, promptDialog } from "./store";
 import type { Entry, Opened, Scope } from "./types";
-import { baseName, dirName, stem, uid } from "./utils";
+import { baseName, stem, uid } from "./utils";
 
-let libraryDir = "";
 let isLibrary = false;
 
 function apply(o: Opened, library: boolean) {
   isLibrary = library;
-  libraryDir = o.dir;
   app.set({ dir: o.dir, entries: o.entries, loading: false, loaded: true, selection: [], selecting: false, folder: "", format: "", search: "" });
 }
 
@@ -38,7 +36,7 @@ export async function chooseFolder() {
   if (p) await openPath(p);
 }
 
-export async function refresh(quiet = false) {
+export async function refresh() {
   const { dir } = app.get();
   if (!dir) return;
   try {
@@ -163,7 +161,7 @@ export async function deleteFiles(paths: string[]): Promise<boolean> {
       label: t("undo"),
       run: async () => {
         for (const p of done) { try { await api.restore(p); } catch (e) { toast("error", t("toast.error", { msg: String(e) })); return; } }
-        await refresh(true);
+        await refresh();
       },
     },
   });
@@ -198,7 +196,7 @@ export async function renameOne(path: string, newName: string): Promise<string |
     repath(path, np);
     const s = app.get();
     app.set({ current: s.current === path ? np : s.current, ctx: s.ctx.map((p) => (p === path ? np : p)) });
-    await refresh(true);
+    await refresh();
     return np;
   } catch { toast("error", t("toast.renameFail")); return null; }
 }
@@ -215,7 +213,7 @@ export async function transferTo(paths: string[], mv: boolean) {
   try {
     const n = await api.transfer(paths, dest, mv);
     toast("success", t("toast.transferred", { n, verb: t(mv ? "xfer.move" : "xfer.copy") }));
-    if (mv) { dropFromState(paths); await refresh(true); }
+    if (mv) { dropFromState(paths); await refresh(); }
   } catch (e) { toast("error", t("toast.error", { msg: String(e) })); }
 }
 
@@ -228,7 +226,7 @@ export async function batchRename(paths: string[], pattern: string, start: numbe
     if (name === baseName(p)) continue;
     try { repath(p, await api.rename(p, name)); n++; } catch { /* skip names that already exist */ }
   }
-  await refresh(true);
+  await refresh();
 }
 export const buildName = (pattern: string, original: string, i: number, digits: number) =>
   pattern.split("{n}").join(String(i).padStart(digits, "0")).split("{name}").join(stem(original));

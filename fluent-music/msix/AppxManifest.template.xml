@@ -49,7 +49,7 @@
         <uap:Extension Category="windows.fileTypeAssociation">
           <uap:FileTypeAssociation Name="fluentmusicaudio">
             <uap:DisplayName>Fluent Music</uap:DisplayName>
-            <uap:Logo>Assets\Square44x44Logo.png</uap:Logo>
+            <uap:Logo>Assets\FileLogo.png</uap:Logo>
             <uap:SupportedFileTypes>
               <uap:FileType>.mp3</uap:FileType>
               <uap:FileType>.flac</uap:FileType>

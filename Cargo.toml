@@ -4,6 +4,7 @@
 [workspace]
 resolver = "2"
 members = ["*/src-tauri"]
+exclude = ["lite-task"]
 
 # Profiles must live here (Cargo ignores them in member crates).
 [profile.dev]

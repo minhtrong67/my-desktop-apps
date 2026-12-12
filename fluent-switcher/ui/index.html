@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Fluent Switcher</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <img class="logo" src="logo.svg" alt="" width="48" height="48" />
+      <div class="titles">
+        <h1>Fluent Switcher</h1>
+        <p>Tự động đổi wallpaper theo giao diện Sáng / Tối của Windows</p>
+      </div>
+      <div class="status" id="status" role="status">
+        <span class="status-dot"></span>
+        <span id="statusText">Đang kiểm tra…</span>
+      </div>
+    </header>
+
+    <main class="main">
+      <section class="cards" aria-label="Wallpaper theo giao diện">
+        <article class="card reveal" data-theme="light">
+          <div class="card-head">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M18.7 5.3l-1.8 1.8M7.1 16.9l-1.8 1.8"/></svg>
+            <h2>Giao diện Sáng</h2>
+            <span class="badge" hidden>Đang dùng</span>
+          </div>
+          <div class="preview" data-empty="true">
+            <img alt="Wallpaper giao diện Sáng" hidden />
+            <div class="empty">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="M4 17l5-4.5 3.5 3 3-2.5L20 16.5"/></svg>
+              <span>Chưa chọn ảnh</span>
+            </div>
+          </div>
+          <p class="meta" data-meta>—</p>
+          <div class="card-actions">
+            <button class="btn accent reveal" data-action="pick">Chọn ảnh…</button>
+            <button class="btn reveal" data-action="clear" disabled>Xóa</button>
+          </div>
+        </article>
+
+        <article class="card reveal" data-theme="dark">
+          <div class="card-head">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 14.6A8.6 8.6 0 0 1 9.4 3.8a8.6 8.6 0 1 0 10.8 10.8Z"/></svg>
+            <h2>Giao diện Tối</h2>
+            <span class="badge" hidden>Đang dùng</span>
+          </div>
+          <div class="preview" data-empty="true">
+            <img alt="Wallpaper giao diện Tối" hidden />
+            <div class="empty">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="M4 17l5-4.5 3.5 3 3-2.5L20 16.5"/></svg>
+              <span>Chưa chọn ảnh</span>
+            </div>
+          </div>
+          <p class="meta" data-meta>—</p>
+          <div class="card-actions">
+            <button class="btn accent reveal" data-action="pick">Chọn ảnh…</button>
+            <button class="btn reveal" data-action="clear" disabled>Xóa</button>
+          </div>
+        </article>
+      </section>
+
+      <section class="panel" aria-label="Cài đặt">
+        <div class="row reveal">
+          <div class="row-text">
+            <strong>Tự động đổi wallpaper</strong>
+            <span>Đổi ngay khi Windows chuyển giữa chế độ Sáng và Tối</span>
+          </div>
+          <button class="switch" id="autoSwitch" role="switch" aria-checked="false" aria-label="Tự động đổi wallpaper"><span></span></button>
+        </div>
+        <div class="row reveal">
+          <div class="row-text">
+            <strong>Khởi động cùng Windows</strong>
+            <span>Chạy nền ở khay hệ thống, không mở cửa sổ</span>
+          </div>
+          <button class="switch" id="autostart" role="switch" aria-checked="false" aria-label="Khởi động cùng Windows"><span></span></button>
+        </div>
+        <div class="row reveal">
+          <div class="row-text">
+            <strong>Kiểu hiển thị</strong>
+            <span>Cách ảnh được căn trên màn hình</span>
+          </div>
+          <select id="fit" aria-label="Kiểu hiển thị wallpaper">
+            <option value="fill">Lấp đầy</option>
+            <option value="fit">Vừa khít</option>
+            <option value="stretch">Kéo giãn</option>
+            <option value="tile">Lát gạch</option>
+            <option value="center">Căn giữa</option>
+            <option value="span">Trải rộng</option>
+          </select>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <p>Đóng cửa sổ chỉ thu nhỏ xuống khay hệ thống. Chọn “Thoát” ở biểu tượng khay để dừng hẳn.</p>
+        <button class="btn accent reveal" id="applyNow">Áp dụng ngay</button>
+      </footer>
+    </main>
+
+    <div class="toast" id="toast" role="alert" hidden></div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

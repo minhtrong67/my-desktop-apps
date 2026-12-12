@@ -1146,6 +1146,7 @@ fn main() {
             extras::recycle_list,
             extras::recycle_restore,
             extras::recycle_purge,
+            extras::is_packaged,
             extras::default_fm_status,
             extras::default_fm_set,
             extras::detect_apps,

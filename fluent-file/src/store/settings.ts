@@ -1,7 +1,7 @@
 import type { FolderDesign } from '../lib/folderDesign';
 import { create } from 'zustand';
 import type { GroupBy, SortKey, TagId, ViewMode } from '../lib/types';
-import { AUTO_SEED, DEFAULT_SEED } from '../lib/theme';
+import { AUTO_SEED, DEFAULT_SEED, type WindowEffect, EFFECTS } from '../lib/theme';
 
 export interface Layout { view?: ViewMode; sortKey?: SortKey; sortDir?: 'asc' | 'desc'; groupBy?: GroupBy }
 export type ColId = 'modified' | 'created' | 'accessed' | 'type' | 'size' | 'ext' | 'attrs' | 'tags' | 'dims' | 'path';
@@ -15,6 +15,8 @@ export interface Settings {
   theme: 'light' | 'dark' | 'system';
   seed: string;
   font: string;
+  /** material behind the window: Mica (default), Mica Alt, Acrylic or Smoke */
+  effect: WindowEffect;
   /** how drive capacity is drawn on This PC and Home */
   driveStyle: 'bar' | 'line' | 'ring' | 'gauge' | 'blocks' | 'tile';
   /** app icon set: solid / outline (Fluent) or thin outline (Lucide); colourful sidebar icons */
@@ -94,7 +96,7 @@ function systemLang(): 'en' | 'vi' {
 export const resolveLang = (mode: 'system' | 'en' | 'vi'): 'en' | 'vi' => (mode === 'system' ? systemLang() : mode);
 
 export const DEFAULTS: Settings = {
-  theme: 'system', seed: AUTO_SEED, font: 'system', driveStyle: 'bar', iconStyle: 'filled', colorIcons: true, unpinned: [], dateFmt: 'auto', dateCustom: 'dd/MM/yyyy HH:mm', timeFmt: 'auto', showSeconds: false, autoFitCols: false, sidebarW: 240, quickOrder: [], uiFont: 14, listFont: 14, startTab: 'home', startPath: '', folderSizes: true, menu: {}, customMenu: [], openApps: [], appsHidden: [], randomStyles: [], density: 'comfortable',
+  theme: 'system', seed: AUTO_SEED, font: 'system', effect: 'mica', driveStyle: 'bar', iconStyle: 'filled', colorIcons: true, unpinned: [], dateFmt: 'auto', dateCustom: 'dd/MM/yyyy HH:mm', timeFmt: 'auto', showSeconds: false, autoFitCols: false, sidebarW: 240, quickOrder: [], uiFont: 14, listFont: 14, startTab: 'home', startPath: '', folderSizes: true, menu: {}, customMenu: [], openApps: [], appsHidden: [], randomStyles: [], density: 'comfortable',
   lang: systemLang(), langMode: 'system',
   view: 'details', sortKey: 'name', sortDir: 'asc', groupBy: 'none',
   showHidden: false, showExt: true, showChecks: false, showNav: true, showDetails: false, autoExpandTree: false,
@@ -115,6 +117,7 @@ function load(): Settings {
     if (raw.uiFont === undefined && raw.fontSize) s.uiFont = ({ sm: 13, md: 14, lg: 15.5 } as Record<string, number>)[raw.fontSize as string] ?? 14;
     s.uiFont = Math.max(11, Math.min(20, Number(s.uiFont) || 14)); s.listFont = Math.max(11, Math.min(22, Number(s.listFont) || 14));
     s.menu = { ...(raw.menu || {}) };
+    if (!EFFECTS.includes(s.effect)) s.effect = 'mica';
     if (!['system', 'arial', 'tahoma', 'verdana', 'calibri', 'trebuchet', 'bahnschrift', 'georgia', 'inter', 'roboto'].includes(s.font)) s.font = 'system'; // fonts that were removed fall back to the system font
     if (!['bar', 'line', 'ring', 'gauge', 'blocks', 'tile'].includes(s.driveStyle)) s.driveStyle = 'bar';
     // the accent used to default to Windows blue (#0078D4); Automatic (follow Windows) is the default now
@@ -150,13 +153,16 @@ export const useSettings = create<Store>((set, get) => ({
     set({ ...DEFAULTS, lang: systemLang(), langMode: 'system', pinned: k.pinned, recent: k.recent, frequent: k.frequent, tags: k.tags, tagNames: k.tagNames, folderStyles: k.folderStyles, savedSearches: k.savedSearches, winState: k.winState });
   }
 }));
+function persist() {
+  const { set: _s, reset: _r, ...data } = useSettings.getState();
+  try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { /* quota */ }
+}
+/** write now (used when the window closes, so the last size / position is never lost) */
+export function flushSettings() { window.clearTimeout(timer); persist(); }
 // debounce persistence so rapid changes (column resize, window resize) do not hammer localStorage
-useSettings.subscribe((s) => {
+useSettings.subscribe(() => {
   window.clearTimeout(timer);
-  timer = window.setTimeout(() => {
-    const { set: _s, reset: _r, ...data } = s;
-    try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { /* quota */ }
-  }, 150);
+  timer = window.setTimeout(persist, 150);
 });
 export const getSettings = () => useSettings.getState();
 // "System" language follows the display language even while the app is open

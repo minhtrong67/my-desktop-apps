@@ -35,6 +35,10 @@ export const FONTS: FontDef[] = [
 ];
 const fontById = (id: string) => FONTS.find((f) => f.id === id) || FONTS[0];
 
+/** Material behind the window. Mica is the default; Smoke is a dark see-through layer in both light and dark mode. */
+export const EFFECTS = ['mica', 'micaAlt', 'acrylic', 'smoke'] as const;
+export type WindowEffect = (typeof EFFECTS)[number];
+
 /** the UI font size (body text, px) the layout was designed for; rem-based sizes scale with the chosen value */
 const BASE_UI_FONT = 14;
 export const uiScale = (uiFont: number) => (uiFont || BASE_UI_FONT) / BASE_UI_FONT;
@@ -76,18 +80,18 @@ function accentFor(seed: string, dark: boolean): { primary: string; on: string }
   return { primary: `oklch(${L.toFixed(3)} ${Math.min(0.2, c).toFixed(3)} ${h.toFixed(1)})`, on: dark ? '#000000' : '#FFFFFF' };
 }
 
-interface ThemeInput { theme: string; seed: string; font: string; uiFont: number; density: string }
+interface ThemeInput { theme: string; seed: string; font: string; effect: WindowEffect; uiFont: number; density: string }
 
-/** Applies mode, accent colour, font, UI size and density to <html>. Returns true when dark. */
+/** Applies mode, accent colour, font, UI size and density to <html>. Returns true when dark (Smoke is always dark). */
 export function applyTheme(s: ThemeInput): boolean {
   const root = document.documentElement;
   const seed = s.seed === AUTO_SEED ? systemAccent || DEFAULT_SEED : validHex(s.seed) ? s.seed : DEFAULT_SEED;
-  const dark = isDark(s.theme);
+  const dark = s.effect === 'smoke' || isDark(s.theme);
   root.dataset.scheme = dark ? 'dark' : 'light';
+  root.style.setProperty('--font', fontById(s.font).stack);
   const a = accentFor(seed, dark);
   root.style.setProperty('--primary', a.primary);
   root.style.setProperty('--on-primary', a.on);
-  root.style.setProperty('--font', fontById(s.font).stack);
   root.style.fontSize = 16 * uiScale(s.uiFont) + 'px';
   root.dataset.density = s.density;
   return dark;

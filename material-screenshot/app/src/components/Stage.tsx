@@ -168,7 +168,7 @@ export function Stage({ ed, version, zoom, onZoom, onScale, showOriginal, showTo
       {has && textBox && <TextInput x={textBox.x} y={textBox.y} size={Math.max(12, ed.P.asz * view.current.s)} color={ed.P.ac} onDone={commitText} />}
 
       {has && ed.cropMode && (
-        <div className="anim-pop absolute left-1/2 top-3 z-10 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-surface-container-highest p-1.5 pl-4 elev-3">
+        <div className="anim-pop absolute left-1/2 top-3 z-10 flex -translate-x-1/2 items-center gap-1.5 rounded-full glass glass-bar p-1.5 pl-4">
           <CropIcon size={16} className="text-primary" /><span className="mr-1 hidden text-[0.8rem] font-medium sm:inline">{t('cropHint')}</span>
           <Button size="sm" variant="success" icon={Check} onClick={() => ed.applyCrop()}>{t('apply')}</Button>
           <Button size="sm" variant="tonal" icon={RotateCcw} onClick={() => ed.resetCrop()}>{t('reset')}</Button>
@@ -177,7 +177,7 @@ export function Stage({ ed, version, zoom, onZoom, onScale, showOriginal, showTo
       )}
 
       {has && showTools && !ed.cropMode && (
-        <div className="anim-up absolute bottom-3 left-1/2 z-10 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-0.5 overflow-x-auto rounded-full bg-surface-container-highest p-1.5 elev-3">
+        <div className="anim-up absolute bottom-3 left-1/2 z-10 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-0.5 overflow-x-auto rounded-full glass glass-bar p-1.5">
           {TOOLS.map((o) => <IconButton key={o.id} icon={o.icon} size="sm" side="top" label={t(o.label)} shortcut={o.key} selected={ed.tool === o.id} onClick={() => ed.setTool(o.id)} />)}
           <span className="mx-1 h-6 w-px shrink-0 bg-outline-variant" />
           <IconButton icon={Trash2} size="sm" side="top" variant="danger" label={t('deleteSel')} shortcut="Del" disabled={ed.selId == null} onClick={() => ed.deleteSelected()} />

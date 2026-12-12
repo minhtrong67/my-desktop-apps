@@ -3,7 +3,7 @@ export type FrameId = 'none' | 'win' | 'mac' | 'browser' | 'glass' | 'phone' | '
 export type ToolId = 'select' | 'rect' | 'ellipse' | 'arrow' | 'line' | 'text' | 'step' | 'hl' | 'blur' | 'spot'
 export type OverlayId = 'none' | 'dots' | 'grid' | 'grain'
 export type Corner = 'tl' | 'tr' | 'bl' | 'br' | 'c'
-export type Fmt = 'png' | 'jpeg' | 'webp'
+type Fmt = 'png' | 'jpeg' | 'webp'
 
 export interface Params {
   bg: BgType; c1: string; c2: string; c3: string; use3: boolean; angle: number; solid: string; blur: number
@@ -20,11 +20,11 @@ export interface Params {
   fmt: Fmt; q: number; sc: 1 | 2 | 3
 }
 
-export interface AnnBase { id: number; c: string; lw: number }
+interface AnnBase { id: number; c: string; lw: number }
 export type BoxAnn = AnnBase & { t: 'rect' | 'ellipse' | 'hl' | 'blur' | 'spot'; x: number; y: number; w: number; h: number; px: number }
-export type LineAnn = AnnBase & { t: 'arrow' | 'line'; x: number; y: number; x1: number; y1: number }
-export type TextAnn = AnnBase & { t: 'text'; x: number; y: number; s: string; size: number; bg: boolean }
-export type StepAnn = AnnBase & { t: 'step'; x: number; y: number; n: number; size: number }
+type LineAnn = AnnBase & { t: 'arrow' | 'line'; x: number; y: number; x1: number; y1: number }
+type TextAnn = AnnBase & { t: 'text'; x: number; y: number; s: string; size: number; bg: boolean }
+type StepAnn = AnnBase & { t: 'step'; x: number; y: number; n: number; size: number }
 export type Ann = BoxAnn | LineAnn | TextAnn | StepAnn
 
 export interface Crop { x: number; y: number; w: number; h: number }

@@ -14,13 +14,6 @@ export async function setNativeTheme(mode: 'system' | 'light' | 'dark') {
   try { await appWindow()?.setTheme(mode === 'system' ? null : mode) } catch { /* not critical */ }
 }
 
-export async function openExternal(url: string) {
-  if (isTauri()) {
-    const { openUrl } = await import('@tauri-apps/plugin-opener')
-    await openUrl(url)
-  } else window.open(url, '_blank', 'noopener')
-}
-
 export async function openFolder(path: string) {
   const { openPath } = await import('@tauri-apps/plugin-opener')
   await openPath(path)
@@ -48,7 +41,7 @@ export async function pickFolder(): Promise<string | null> {
   return typeof r === 'string' ? r : null
 }
 
-export const MIMES: Record<string, string> = {
+const MIMES: Record<string, string> = {
   png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', bmp: 'image/bmp',
 }
 

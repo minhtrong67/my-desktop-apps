@@ -8,6 +8,7 @@ Generates every icon of Material Screenshot (Material 3 Expressive style, red).
 Output
   assets/icon.svg, assets/icon-small.svg     master artwork (small = simplified for <= 48 px)
   app/public/icon*.svg                       copies used inside the app
+  msix/Assets, msix/store                    Microsoft Store / MSIX logo set and listing art
   assets/*.png                               web icons (favicon, PWA, Apple touch)
   src-tauri/icons/*                          32x32, 128x128, 128x128@2x, icon.png, Square*Logo, StoreLogo,
                                              icon.ico (app), installer.ico (setup), uninstaller.ico (uninstall)
@@ -22,7 +23,8 @@ from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS, ICONS, INST, PUBLIC = ROOT / "assets", ROOT / "src-tauri" / "icons", ROOT / "src-tauri" / "installer", ROOT / "app" / "public"
-for d in (ASSETS, ICONS, INST, PUBLIC):
+MSIX, STORE = ROOT / "msix" / "Assets", ROOT / "msix" / "store"
+for d in (ASSETS, ICONS, INST, PUBLIC, MSIX, STORE):
     d.mkdir(parents=True, exist_ok=True)
 
 # Material 3 Expressive red palette (seed #F44336 = Material Red 500)
@@ -143,11 +145,7 @@ def write_ico(path, full, small, micro, sizes=ICO_SIZES):
 
 
 # ---- PNG set ---------------------------------------------------------------
-for name, size in {"32x32.png": 32, "128x128.png": 128, "128x128@2x.png": 256, "icon.png": 512,
-                   "Square30x30Logo.png": 30, "Square44x44Logo.png": 44, "Square71x71Logo.png": 71,
-                   "Square89x89Logo.png": 89, "Square107x107Logo.png": 107, "Square142x142Logo.png": 142,
-                   "Square150x150Logo.png": 150, "Square284x284Logo.png": 284, "Square310x310Logo.png": 310,
-                   "StoreLogo.png": 50}.items():
+for name, size in {"32x32.png": 32, "128x128.png": 128, "128x128@2x.png": 256, "icon.png": 512}.items():
     (ICONS / name).write_bytes(png(pick(SVG, SVG_SMALL, size, SVG_MICRO), size))
 for name, size in {"icon-192.png": 192, "icon-512.png": 512, "apple-touch-icon.png": 180, "favicon-32.png": 32}.items():
     (ASSETS / name).write_bytes(png(pick(SVG, SVG_SMALL, size, SVG_MICRO), size))
@@ -196,4 +194,45 @@ for name, svg, tint, tone in (("header.bmp", SVG_SMALL, (255, 248, 247), (244, 6
     head.alpha_composite(rgba(svg, 46), (98, 5))
     head.convert("RGB").save(INST / name, "BMP")
 
+# ---- Microsoft Store / MSIX assets ------------------------------------------
+# Naming follows the MSIX resource rules (scale-NNN / targetsize-NN / altform-unplated); makepri indexes them.
+def canvas(svg, w, h, fill):
+    """Icon centred on a transparent w x h canvas, `fill` = icon size as a share of the shorter side."""
+    side = round(min(w, h) * fill)
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    img.alpha_composite(rgba(pick(SVG, SVG_SMALL, side, SVG_MICRO), side), ((w - side) // 2, (h - side) // 2))
+    return img
+
+
+def save(img, path):
+    img.save(path, "PNG", optimize=True)
+
+
+SCALES = (100, 125, 150, 200, 400)
+TILES = {"Square71x71Logo": (71, 71, 0.74), "Square150x150Logo": (150, 150, 0.68), "Square310x310Logo": (310, 310, 0.62),
+         "Wide310x150Logo": (310, 150, 0.74), "StoreLogo": (50, 50, 0.92), "SplashScreen": (620, 300, 0.66),
+         "Square44x44Logo": (44, 44, 0.96)}
+for base, (w, h, fill) in TILES.items():
+    for sc in SCALES:
+        save(canvas(SVG, round(w * sc / 100), round(h * sc / 100), fill), MSIX / f"{base}.scale-{sc}.png")
+    save(canvas(SVG, w, h, fill), MSIX / f"{base}.png")
+# taskbar / Start list / title bar icons: every target size, with and without the accent plate behind them
+for s in (16, 20, 24, 30, 32, 36, 40, 44, 48, 60, 64, 72, 80, 96, 256):
+    img = canvas(SVG, s, s, 1.0)
+    save(img, MSIX / f"Square44x44Logo.targetsize-{s}.png")
+    save(img, MSIX / f"Square44x44Logo.targetsize-{s}_altform-unplated.png")
+    save(img, MSIX / f"Square44x44Logo.targetsize-{s}_altform-lightunplated.png")
+
+# Store listing art (uploaded in Partner Center, not part of the package)
+def listing(w, h, fill):
+    bg = gradient(w, h, (255, 226, 221), (255, 248, 247)).convert("RGBA")
+    blob(bg, round(w * 0.92), round(h * 0.1), round(min(w, h) * 0.34), 6, 9, (244, 67, 54), 55)
+    blob(bg, round(w * 0.06), round(h * 0.95), round(min(w, h) * 0.28), 5, 8, (252, 223, 166), 150)
+    bg.alpha_composite(canvas(SVG, w, h, fill))
+    return bg
+
+
+save(listing(300, 300, 0.62).convert("RGB"), STORE / "app-tile-300x300.png")
+save(listing(1080, 1080, 0.6).convert("RGB"), STORE / "box-art-1080x1080.png")
+save(listing(720, 1080, 0.74).convert("RGB"), STORE / "poster-720x1080.png")
 print("Icons generated.")

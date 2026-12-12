@@ -56,6 +56,7 @@ export const api = {
   recycleList: async () => (await call<BinItem[]>('recycle_list')) ?? [],
   recycleRestore: (ids: string[]) => call<number>('recycle_restore', { ids }),
   recyclePurge: (ids: string[]) => call<number>('recycle_purge', { ids }),
+  isPackaged: async () => !!(await call<boolean>('is_packaged').catch(() => false)),
   defaultFmStatus: async () => !!(await call<boolean>('default_fm_status')),
   defaultFmSet: (enable: boolean) => call<void>('default_fm_set', { enable }),
   detectApps: async (custom: string[]) => (await call<{ known: AppInfo[]; exists: boolean[] }>('detect_apps', { custom })) ?? { known: [], exists: [] },

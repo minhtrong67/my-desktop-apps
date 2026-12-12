@@ -1,7 +1,7 @@
 import type { Ann, Crop, Layout, Params, RenderState, Src, FrameId } from './types'
 
 /* ---------- helpers ---------- */
-export const rr = (c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) => {
+const rr = (c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) => {
   r = Math.max(0, Math.min(r, w / 2, h / 2))
   c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r)
   c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath()
@@ -13,7 +13,7 @@ const rgb = (h: string): [number, number, number] => {
 export const rgba = (h: string, a: number) => { const [r, g, b] = rgb(h); return `rgba(${r},${g},${b},${a})` }
 
 interface FrameDef { hdr: number; bez: number; base?: boolean; device?: boolean }
-export const FRAMES: Record<FrameId, FrameDef> = {
+const FRAMES: Record<FrameId, FrameDef> = {
   none: { hdr: 0, bez: 0 }, win: { hdr: 32, bez: 0 }, mac: { hdr: 38, bez: 0 }, browser: { hdr: 44, bez: 0 },
   glass: { hdr: 0, bez: 14 }, phone: { hdr: 0, bez: 16, device: true }, tablet: { hdr: 0, bez: 20, device: true },
   laptop: { hdr: 0, bez: 16, device: true, base: true },
@@ -140,7 +140,7 @@ function header(c: CanvasRenderingContext2D, id: FrameId, h0: number, x: number,
 
 /* ---------- annotations ---------- */
 let mctx: CanvasRenderingContext2D | null = null
-export function textSize(a: { s: string; size: number }, font: string) {
+function textSize(a: { s: string; size: number }, font: string) {
   mctx ??= document.createElement('canvas').getContext('2d')!
   mctx.font = `600 ${a.size}px ${font}`
   return { w: mctx.measureText(a.s).width, h: a.size * 1.2 }

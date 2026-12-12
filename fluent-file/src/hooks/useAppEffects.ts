@@ -3,8 +3,8 @@ import { Effect, EffectState } from '@tauri-apps/api/window';
 import { loadHandlers, refreshApps } from '../lib/apps';
 import { extOf } from '../lib/paths';
 import { api, appWindow, IS_TAURI, listen, onFileDrop } from '../lib/api';
-import { applyTheme, AUTO_SEED, onSystemSchemeChange, setSystemAccent } from '../lib/theme';
-import { useSettings } from '../store/settings';
+import { applyTheme, AUTO_SEED, onSystemSchemeChange, setSystemAccent, type WindowEffect } from '../lib/theme';
+import { flushSettings, useSettings } from '../store/settings';
 import { t } from '../lib/i18n';
 import { type FileOpEvent, newTab, onFileOp, pruneMissing, refresh, runPaste, toggleTreeRefresh, useExplorer, openNewWindow } from '../store/explorer';
 import { useUI, toast } from '../store/ui';
@@ -14,10 +14,18 @@ import { restoreWindow, snapshotWindow } from '../lib/windowState';
 import type { PaneId } from '../lib/types';
 
 let fxSeq = 0; let fxChain: Promise<void> = Promise.resolve();
+/** how each window effect is asked from Windows 11 (system backdrop) and, when that is not available, the older Tauri effect */
+const BACKDROP: Record<WindowEffect, { kind: string; legacy: Effect | null }> = {
+  mica: { kind: 'mica', legacy: Effect.Mica },
+  micaAlt: { kind: 'tabbed', legacy: Effect.Tabbed },
+  acrylic: { kind: 'acrylic', legacy: Effect.Acrylic },
+  smoke: { kind: 'none', legacy: null }
+};
+let legacyOn = false;
 
 /** Theme, language, window effect, window title/size, watcher events, native file drops and tray. */
 export function useAppEffects() {
-  const theme = useSettings((s) => s.theme); const seed = useSettings((s) => s.seed); const font = useSettings((s) => s.font);
+  const theme = useSettings((s) => s.theme); const seed = useSettings((s) => s.seed); const font = useSettings((s) => s.font); const effect = useSettings((s) => s.effect);
   const uiFont = useSettings((s) => s.uiFont); const density = useSettings((s) => s.density); const lang = useSettings((s) => s.lang);
 
   // "Automatic" accent: follow the Windows accent colour (re-read when the window regains focus)
@@ -32,9 +40,9 @@ export function useAppEffects() {
   }, [seed]);
 
   useEffect(() => {
-    const apply = () => { const dark = applyTheme({ theme, seed, font, uiFont, density }); if (appWindow) void appWindow.setTheme(theme === 'system' ? null : dark ? 'dark' : 'light').catch(() => {}); };
+    const apply = () => { const dark = applyTheme({ theme, seed, font, effect, uiFont, density }); if (appWindow) void appWindow.setTheme(effect === 'smoke' ? 'dark' : theme === 'system' ? null : dark ? 'dark' : 'light').catch(() => {}); };
     apply(); return onSystemSchemeChange(() => { if (theme === 'system') apply(); });
-  }, [theme, seed, font, uiFont, density, accentTick]);
+  }, [theme, seed, font, effect, uiFont, density, accentTick]);
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
 
   // programs for the "Open with" / TortoiseSVN menu entries: look again at start, when the window gets focus (a program may have been
@@ -53,22 +61,28 @@ export function useAppEffects() {
     const sel = p.entries.find((e) => p.selected.has(e.path)); if (sel && !sel.isDir) loadHandlers(extOf(sel.name));
   }), []);
 
-  // Mica behind the window (Windows 11). Clear whatever effect is active first, then ask Windows for the Mica system backdrop; if that is not
-  // available the legacy Mica effect is tried, and without any support the window stays solid (data-fx = none).
+  // Material behind the window (Mica by default; Mica Alt, Acrylic and Smoke are options). Windows 11 draws Mica / Mica Alt / Acrylic itself
+  // (system backdrop); older builds get the legacy Tauri effect, and without any support the window stays solid (data-fx = none).
+  // Smoke needs no backdrop: the window is see-through and the page paints a dark translucent layer.
   useEffect(() => {
     const root = document.documentElement; const win = appWindow;
     if (!win) { root.dataset.fx = 'none'; return; }
-    const dark = theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-    const seq = ++fxSeq;
-    fxChain = fxChain.then(async () => {
-      if (seq !== fxSeq) return;
-      try {
-        await win.clearEffects();
-        try { await api.setBackdrop('mica', dark); } catch { await win.setEffects({ effects: [Effect.Mica], state: EffectState.Active }); }
-        if (seq === fxSeq) root.dataset.fx = 'mica';
-      } catch { if (seq === fxSeq) root.dataset.fx = 'none'; }
-    });
-  }, [theme]);
+    const run = () => {
+      const dark = effect === 'smoke' || theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      const seq = ++fxSeq; const def = BACKDROP[effect];
+      fxChain = fxChain.then(async () => {
+        if (seq !== fxSeq) return;
+        let ok = false;
+        try {
+          try { if (legacyOn) { await win.clearEffects(); legacyOn = false; } await api.setBackdrop(def.kind, dark); ok = true; }
+          catch { await win.clearEffects(); legacyOn = false; if (def.legacy) { await win.setEffects({ effects: [def.legacy], state: EffectState.Active }); legacyOn = true; ok = true; } }
+        } catch { /* no support */ }
+        if (seq === fxSeq) root.dataset.fx = ok || effect === 'smoke' ? effect : 'none';
+      });
+    };
+    run(); // the system backdrop follows light / dark, so look again when Windows switches
+    return onSystemSchemeChange(() => { if (theme === 'system') run(); });
+  }, [theme, effect]);
 
   // window title follows the active folder
   const path = useExplorer((s) => s.panes[s.activePane].path);
@@ -87,12 +101,13 @@ export function useAppEffects() {
     let timer = 0; const offs: (() => void)[] = []; let off = false;
     const save = () => {
       if (!isMain || useSettings.getState().windowMode !== 'remember') return;
-      void snapshotWindow(win, useSettings.getState().winState).then((st) => { if (st) useSettings.getState().set({ winState: st }); });
+      void snapshotWindow(win, useSettings.getState().winState).then((st) => { if (st) { useSettings.getState().set({ winState: st }); flushSettings(); } });
     };
-    const later = () => { window.clearTimeout(timer); timer = window.setTimeout(save, 300); };
+    const later = () => { window.clearTimeout(timer); timer = window.setTimeout(save, 150); };
     void (async () => {
       const s = useSettings.getState();
       try { await restoreWindow(win, s.windowMode === 'remember' || s.windowMode === 'maximized' ? s.winState : null, s.windowMode === 'maximized', isMain); } catch { /* ignore */ }
+      await Promise.race([fxChain, new Promise((r) => window.setTimeout(r, 800))]); // show the window once its material is in place (no flash of the wrong one)
       await win.show().catch(() => {});
       if (off) return;
       for (const reg of [win.onResized(later), win.onMoved(later)]) void reg.then((u) => { if (off) u(); else offs.push(u); });

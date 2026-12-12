@@ -122,81 +122,87 @@
 }
 
 /* ---------- Window materials ----------
-   mica, mica-alt, acrylic, acrylic-alt, frosted and liquid all draw on a transparent window; Windows paints the backdrop
-   (Mica, Mica Alt or Acrylic) and the interface adds its own layers. Each one has its own signature:
-     mica         flat content sheet attached to the window, calm and neutral
-     mica-alt     darker navigation strip + a more solid sheet ("tabbed" look)
-     acrylic      see-through layers with a fine grain and a lit edge
-     acrylic-alt  thick, smooth acrylic: heavier tint, no grain, hairline-separated panes
-     frosted      milky glass: grain, floating rounded panel with a soft shadow
-     liquid       clear glossy glass: capsule controls, bright rims, large radii            */
-:root[data-material="mica"], :root[data-material="mica-alt"], :root[data-material="acrylic"], :root[data-material="acrylic-alt"], :root[data-material="frosted"], :root[data-material="liquid"] { --app-bg: transparent; }
-:root {
-  --noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.16'/%3E%3C/svg%3E");
-  --noise-soft: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.07'/%3E%3C/svg%3E");
-  --c-nav: transparent;
-}
+   Every material draws on a transparent window. Windows paints Mica, Mica Alt or Acrylic behind the page;
+   Smoke has no system backdrop, the page itself paints a dark translucent layer.
+     mica      flat content sheet attached to the window, calm and neutral
+     mica-alt  deeper tint: the title bar and sidebar read as a separate plane, the sheet is more solid
+     acrylic   see-through layers over a blurred backdrop, with a lit edge
+     smoke     dark translucent layer in light and dark mode (the dark colors are always used)           */
+:root[data-material="mica"], :root[data-material="mica-alt"], :root[data-material="acrylic"], :root[data-material="smoke"] { --app-bg: transparent; }
+:root { --c-nav: transparent; --tb-h: 32px; }
 
-/* Mica: neutral and flat. The content sheet is attached to the window with a rounded top-left corner. */
 :root[data-material="mica"] { --c-layer: rgb(255 255 255 / 0.5); }
 :root.dark[data-material="mica"] { --c-layer: rgb(58 58 58 / 0.3); }
 
-/* Mica Alt: the navigation strip is tinted darker and the sheet is more solid, so the two read as separate planes. */
 :root[data-material="mica-alt"] { --c-layer: rgb(255 255 255 / 0.78); --c-nav: rgb(0 0 0 / 0.045); }
 :root.dark[data-material="mica-alt"] { --c-layer: rgb(52 52 52 / 0.62); --c-nav: rgb(0 0 0 / 0.26); }
 :root[data-material="mica-alt"] [data-layer] { box-shadow: 0 0 0 1px var(--c-stroke), 0 2px 10px rgb(0 0 0 / 0.06); }
 
-/* Acrylic: see-through layers with grain; the layer has a lit edge like a glass pane. */
 :root[data-material="acrylic"] { --c-layer: rgb(255 255 255 / 0.3); --c-card: rgb(255 255 255 / 0.45); }
 :root.dark[data-material="acrylic"] { --c-layer: rgb(255 255 255 / 0.04); --c-card: rgb(255 255 255 / 0.07); }
-:root[data-material="acrylic"] body { background-image: var(--noise-soft); }
 :root[data-material="acrylic"] [data-layer] { box-shadow: inset 1px 1px 0 rgb(255 255 255 / 0.5); border-color: rgb(255 255 255 / 0.35); }
 :root.dark[data-material="acrylic"] [data-layer] { box-shadow: inset 1px 1px 0 rgb(255 255 255 / 0.1); border-color: rgb(255 255 255 / 0.08); }
 
-/* Acrylic Alt: thicker and calmer. Heavier tint, no grain, panes separated by a hairline. */
-:root[data-material="acrylic-alt"] { --app-bg: rgb(243 243 243 / 0.66); --c-layer: rgb(255 255 255 / 0.55); }
-:root.dark[data-material="acrylic-alt"] { --app-bg: rgb(32 32 32 / 0.7); --c-layer: rgb(255 255 255 / 0.05); }
-:root[data-material="acrylic-alt"] [data-nav] { border-right: 1px solid var(--c-stroke); }
-:root[data-material="acrylic-alt"] [data-layer] { border-left-width: 0; border-radius: 0; }
+/* Smoke: always dark (the theme switch still changes the accent shades, but never the surface) */
+:root[data-material="smoke"] { --app-bg: rgb(10 13 18 / 0.8); --c-layer: rgb(255 255 255 / 0.045); --c-card: rgb(255 255 255 / 0.06); --c-dialog: #262a30; --c-flyout: rgb(36 40 46 / 0.97); }
+:root[data-material="smoke"] [data-layer] { border-color: rgb(255 255 255 / 0.08); }
 
 /* the picture area follows the material instead of being a black box: tinted, never see-through to the desktop */
 :root[data-material="mica"], :root[data-material="mica-alt"] { --c-stage: rgb(0 0 0 / 0.05); }
 :root.dark[data-material="mica"], :root.dark[data-material="mica-alt"] { --c-stage: rgb(0 0 0 / 0.3); }
-:root[data-material="acrylic"], :root[data-material="acrylic-alt"], :root[data-material="frosted"], :root[data-material="liquid"] { --c-stage: rgb(0 0 0 / 0.08); }
-:root.dark[data-material="acrylic"], :root.dark[data-material="acrylic-alt"], :root.dark[data-material="frosted"], :root.dark[data-material="liquid"] { --c-stage: rgb(0 0 0 / 0.38); }
+:root[data-material="acrylic"] { --c-stage: rgb(0 0 0 / 0.08); }
+:root.dark[data-material="acrylic"], :root[data-material="smoke"] { --c-stage: rgb(0 0 0 / 0.38); }
 [data-nav] { background: var(--c-nav); }
 
-/* Frosted glass: milky tint with grain on top of the system acrylic; the content is a floating rounded panel. */
-:root[data-material="frosted"] { --app-bg: rgb(246 247 251 / 0.52); --c-layer: rgb(255 255 255 / 0.42); --c-card: rgb(255 255 255 / 0.58); --c-control: rgb(255 255 255 / 0.65); --c-control-hover: rgb(255 255 255 / 0.85); --c-flyout: rgb(250 251 254 / 0.95); --c-dialog: rgb(249 250 253 / 0.95); --c-seg-on: #fff; }
-:root.dark[data-material="frosted"] { --app-bg: rgb(24 25 32 / 0.55); --c-layer: rgb(255 255 255 / 0.05); --c-card: rgb(255 255 255 / 0.07); --c-control: rgb(255 255 255 / 0.09); --c-control-hover: rgb(255 255 255 / 0.13); --c-flyout: rgb(38 39 48 / 0.96); --c-dialog: rgb(34 35 44 / 0.95); --c-seg-on: rgb(255 255 255 / 0.2); }
-:root[data-material="frosted"] body { background-image: var(--noise); }
-:root[data-material="frosted"] [data-layer] { border-radius: 16px; margin: 0 8px 8px 0; border: 1px solid rgb(255 255 255 / 0.5); box-shadow: 0 6px 24px rgb(0 0 0 / 0.08); }
-:root.dark[data-material="frosted"] [data-layer] { border-color: rgb(255 255 255 / 0.1); box-shadow: 0 6px 24px rgb(0 0 0 / 0.3); }
-:root[data-material="frosted"] .nav-item { border-radius: 10px; }
-:root[data-material="frosted"] [role="dialog"] { border-radius: 14px; }
+/* ---------- Title bar (Fluent: 32 px, icon + title, three caption buttons) ---------- */
+.titlebar { position: relative; z-index: 120; display: flex; align-items: center; flex-shrink: 0; height: 32px; padding-left: 12px; background: var(--c-nav); }
+.titlebar-icon { width: 16px; height: 16px; margin-right: 10px; pointer-events: none; flex-shrink: 0; }
+.titlebar-title { flex: 1; min-width: 0; font-size: .75rem; line-height: 16px; color: var(--c-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.caption { display: flex; align-self: stretch; margin-left: auto; }
+.caption button { display: grid; place-items: center; width: 46px; height: 100%; color: var(--c-text); transition: background-color .083s linear; }
+.caption button:hover { background: var(--c-subtle-hover); }
+.caption button:active { background: var(--c-subtle-press); color: var(--c-text-2); }
+.caption button.close:hover { background: #c42b1c; color: #fff; }
+.caption button.close:active { background: #b22a1b; color: rgb(255 255 255 / 0.7); }
+.caption button:focus-visible { outline-offset: -2px; }
 
-/* Liquid glass: clear, bright, rounded; light rims and soft sheen; capsule controls */
-:root[data-material="liquid"] { --app-bg: transparent; --c-layer: rgb(255 255 255 / 0.3); --c-card: rgb(255 255 255 / 0.4); --c-control: rgb(255 255 255 / 0.5); --c-control-hover: rgb(255 255 255 / 0.7); --c-dialog: rgb(250 252 255 / 0.93); --c-flyout: rgb(250 252 255 / 0.9); }
-:root.dark[data-material="liquid"] { --c-layer: rgb(255 255 255 / 0.06); --c-card: rgb(255 255 255 / 0.07); --c-control: rgb(255 255 255 / 0.1); --c-control-hover: rgb(255 255 255 / 0.15); --c-dialog: rgb(34 36 48 / 0.94); --c-flyout: rgb(38 40 54 / 0.92); --c-seg-on: rgb(255 255 255 / 0.2); }
-:root[data-material="liquid"] body { background-image: radial-gradient(900px 520px at 8% -8%, rgb(255 255 255 / 0.5), transparent 65%), radial-gradient(800px 480px at 100% 110%, rgb(130 190 255 / 0.28), transparent 65%); }
-:root.dark[data-material="liquid"] body { background-image: radial-gradient(900px 520px at 8% -8%, rgb(255 255 255 / 0.1), transparent 65%), radial-gradient(800px 480px at 100% 110%, rgb(90 150 255 / 0.16), transparent 65%); }
-:root[data-material="liquid"] [data-layer] { border-radius: 24px; margin: 8px 8px 8px 0; border: 1px solid rgb(255 255 255 / 0.65); background-image: linear-gradient(135deg, rgb(255 255 255 / 0.35), rgb(255 255 255 / 0) 45%); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.8), inset 0 -1px 0 rgb(255 255 255 / 0.15), 0 12px 40px rgb(0 0 0 / 0.1); }
-:root.dark[data-material="liquid"] [data-layer] { border-color: rgb(255 255 255 / 0.16); background-image: linear-gradient(135deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0) 45%); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), inset 0 -1px 0 rgb(255 255 255 / 0.04), 0 12px 40px rgb(0 0 0 / 0.35); }
-:root[data-material="liquid"] .btn, :root[data-material="liquid"] .chip, :root[data-material="liquid"] .seg, :root[data-material="liquid"] .seg > button { border-radius: 9999px; }
-:root[data-material="liquid"] .btn-icon { border-radius: 9999px; }
-:root[data-material="liquid"] .field { border-radius: 9999px; }
-:root[data-material="liquid"] .nav-item, :root[data-material="liquid"] .tile { border-radius: 14px; }
-:root[data-material="liquid"] .scard { border-radius: 16px; border-color: rgb(255 255 255 / 0.5); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5); }
-:root.dark[data-material="liquid"] .scard { border-color: rgb(255 255 255 / 0.1); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12); }
-:root[data-material="liquid"] .btn-tonal, :root[data-material="liquid"] .btn-outlined, :root[data-material="liquid"] .chip, :root[data-material="liquid"] .btn-icon.tonal { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55), 0 1px 3px rgb(0 0 0 / 0.08); }
-:root[data-material="liquid"] .btn-filled { background-image: linear-gradient(180deg, rgb(255 255 255 / 0.28), rgb(255 255 255 / 0) 55%); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 4px 14px color-mix(in srgb, var(--c-accent) 35%, transparent); }
-:root[data-material="liquid"] [role="dialog"], :root[data-material="liquid"] [role="menu"] { border-radius: 24px; border-color: rgb(255 255 255 / 0.6); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.7), var(--shadow-e4); }
-:root.dark[data-material="liquid"] [role="dialog"], :root.dark[data-material="liquid"] [role="menu"] { border-color: rgb(255 255 255 / 0.16); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), var(--shadow-e4); }
-:root[data-material="frosted"] [role="dialog"] { border-radius: 14px; }
-:root[data-material="liquid"] [role="menu"], :root[data-material="frosted"] [role="menu"] { backdrop-filter: blur(24px) saturate(1.5); -webkit-backdrop-filter: blur(24px) saturate(1.5); }
-
-/* the flyouts, menus and dialogs are Fluent "in-app acrylic" */
-.acrylic { /* blur is only applied by the frosted and liquid materials (below): menus and dialogs are near-opaque otherwise */ }
+/* ---------- Window effect cards (Settings) ---------- */
+.mat-card { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 12px; text-align: left; border-radius: 4px; background: var(--c-control); border: 1px solid var(--c-stroke); transition: background-color .083s linear, border-color .083s linear; }
+.mat-card:hover { background: var(--c-control-hover); }
+.mat-card.on { border-color: var(--c-accent); box-shadow: inset 0 0 0 1px var(--c-accent); }
+.mat-check { position: absolute; top: 18px; right: 18px; width: 20px; height: 20px; border-radius: 9999px; display: grid; place-items: center; background: var(--c-accent); color: var(--c-on-accent); box-shadow: 0 1px 3px rgb(0 0 0 / 0.35); animation: fade-in .167s both; }
+.mat-name { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-weight: 600; font-size: .875rem; }
+.mat-badge { height: 20px; padding: 0 8px; display: inline-flex; align-items: center; border-radius: 9999px; font-size: .6875rem; font-weight: 600; color: var(--c-accent-text); background: var(--c-accent-subtle); }
+.mat-desc { font-size: .75rem; line-height: 1.35; color: var(--c-text-2); }
+.mat-prev { position: relative; display: block; width: 100%; height: 104px; overflow: hidden; border-radius: 4px; background: linear-gradient(115deg, #2f6fe0 0%, #7b4fc8 52%, #ee8a62 100%); }
+.mat-blob { position: absolute; display: none; width: 28px; height: 28px; border-radius: 9999px; filter: blur(6px); }
+.mat-blob.a { left: 20%; top: 38%; background: #f2b620; }
+.mat-blob.b { right: 12%; top: 52%; background: #12b886; }
+.mat-win { position: absolute; left: 13%; top: 16%; right: 0; bottom: -2px; border-radius: 6px 0 0 0; overflow: hidden; background: rgb(244 244 244 / 0.78); border: 1px solid rgb(255 255 255 / 0.5); }
+:root.dark .mat-win { background: rgb(40 40 42 / 0.82); border-color: rgb(255 255 255 / 0.1); }
+.mat-bar { position: absolute; left: 0; right: 0; top: 0; height: 12px; background: rgb(0 0 0 / 0.06); }
+.mat-side { position: absolute; left: 7px; top: 20px; width: 3px; height: 9px; border-radius: 2px; background: var(--c-accent); }
+.mat-lines { position: absolute; left: 20px; top: 20px; right: 20px; display: flex; flex-direction: column; gap: 6px; }
+.mat-lines i { display: block; height: 5px; border-radius: 2px; background: rgb(0 0 0 / 0.16); }
+.mat-lines i:nth-child(2) { width: 62%; } .mat-lines i:nth-child(3) { width: 76%; }
+:root.dark .mat-lines i { background: rgb(255 255 255 / 0.2); }
+:root.dark .mat-bar { background: rgb(255 255 255 / 0.05); }
+/* Mica Alt: deeper, more solid window with a darker title strip */
+.mat-mica-alt .mat-win { background: rgb(72 62 118 / 0.55); }
+.mat-mica-alt .mat-bar { background: rgb(0 0 0 / 0.22); }
+:root.dark .mat-mica-alt .mat-win { background: rgb(44 38 78 / 0.7); }
+/* Acrylic: blurred colour behind a see-through window */
+.mat-acrylic .mat-blob { display: block; }
+.mat-acrylic .mat-win { background: rgb(255 255 255 / 0.16); border-color: rgb(255 255 255 / 0.4); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+:root.dark .mat-acrylic .mat-win { background: rgb(0 0 0 / 0.18); border-color: rgb(255 255 255 / 0.18); }
+.mat-acrylic .mat-lines i { background: rgb(255 255 255 / 0.4); }
+/* Smoke: the wallpaper is dimmed by a dark layer and the window floats on it */
+.mat-smoke { background: linear-gradient(rgb(8 12 22 / 0.8), rgb(8 12 22 / 0.8)), linear-gradient(115deg, #2f6fe0 0%, #7b4fc8 52%, #ee8a62 100%); }
+.mat-smoke .mat-win, :root.dark .mat-smoke .mat-win { left: 12%; right: 12%; top: 22%; bottom: 22%; border-radius: 6px; background: #2b2b2d; border-color: rgb(255 255 255 / 0.08); box-shadow: 0 8px 20px rgb(0 0 0 / 0.5); }
+.mat-smoke .mat-bar { display: none; }
+.mat-smoke .mat-side { display: none; }
+.mat-smoke .mat-lines { top: 10px; left: 12px; right: 12px; }
+.mat-smoke .mat-lines i, :root.dark .mat-smoke .mat-lines i { background: rgb(255 255 255 / 0.18); }
 
 html, body, #root { height: 100%; }
 html { background: transparent; }
@@ -208,6 +214,7 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 img { -webkit-user-drag: none; }
 @layer base { button { font: inherit; color: inherit; cursor: default; background: none; border: 0; padding: 0; } }
 :focus-visible { outline: 2px solid var(--c-text); outline-offset: 1px; border-radius: 4px; }
+[role="dialog"]:focus-visible { outline: none; }
 ::selection { background: color-mix(in srgb, var(--c-accent) 35%, transparent); }
 
 /* Fluent scrollbars: a thin line that grows on hover */

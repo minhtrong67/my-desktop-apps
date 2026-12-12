@@ -91,7 +91,7 @@
    - Acrylic   glassy: translucent layers, a soft accent glow and fine grain
    ------------------------------------------------------------------ */
 :root[data-backdrop='mica-alt'] {
-  --overlay: rgb(0 0 0 / 0.045);
+  --overlay: linear-gradient(to bottom, rgb(0 0 0 / 0.04) 32px, transparent 32px), linear-gradient(rgb(0 0 0 / 0.045), rgb(0 0 0 / 0.045));
   --layer: rgb(255 255 255 / 0.82);
   --card: rgb(255 255 255 / 0.92);
   --card-hover: rgb(250 250 250 / 0.96);
@@ -101,7 +101,7 @@
   --nav-shadow: 0 0 0 1px rgb(0 0 0 / 0.06), 0 -2px 14px rgb(0 0 0 / 0.07);
 }
 :root.dark[data-backdrop='mica-alt'] {
-  --overlay: rgb(0 0 0 / 0.42);
+  --overlay: linear-gradient(to bottom, rgb(0 0 0 / 0.26) 32px, transparent 32px), linear-gradient(rgb(0 0 0 / 0.42), rgb(0 0 0 / 0.42));
   --layer: rgb(36 36 36 / 0.78);
   --card: rgb(255 255 255 / 0.055);
   --card-hover: rgb(255 255 255 / 0.085);
@@ -135,6 +135,19 @@
   --control-hover: rgb(255 255 255 / 0.12);
   --stroke-card: rgb(255 255 255 / 0.14);
   --nav-shadow: inset 1px 1px 0 rgb(255 255 255 / 0.12);
+}
+/* Smoke: no blur, a dark translucent layer over the desktop (always the dark theme) */
+:root.dark[data-backdrop='smoke'] {
+  --overlay:
+    radial-gradient(1000px 560px at 50% 0%, rgb(var(--accent) / 0.07), transparent 70%),
+    linear-gradient(rgb(8 12 14 / 0.74), rgb(8 12 14 / 0.74));
+  --layer: rgb(255 255 255 / 0.035);
+  --card: rgb(255 255 255 / 0.055);
+  --card-hover: rgb(255 255 255 / 0.085);
+  --control: rgb(255 255 255 / 0.07);
+  --control-hover: rgb(255 255 255 / 0.1);
+  --stroke-card: rgb(255 255 255 / 0.1);
+  --nav-shadow: none;
 }
 /* tint layer drawn over the window material, below the app content */
 body::before { content: ''; position: fixed; inset: 0; z-index: 0; pointer-events: none; background: var(--overlay); }

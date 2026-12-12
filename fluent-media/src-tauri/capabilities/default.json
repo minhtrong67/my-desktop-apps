@@ -22,6 +22,7 @@
     "core:window:allow-set-title",
     "core:window:allow-set-theme",
     "core:webview:default",
+    "core:webview:allow-set-webview-zoom",
     "dialog:default"
   ]
 }

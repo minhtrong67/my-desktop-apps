@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowLeft, Crop, History, Redo2, SlidersHorizontal, Sparkles, Pencil, Type, Smile, Droplets, Download, Undo2, Save, Eye, RotateCcw, Check, ChevronDown, Copy, X, FilePenLine, Lock,
 } from "lucide-react";
@@ -148,7 +148,7 @@ export function Editor() {
         const target = await api.pickSavePath(`${stem(baseName(path))}-edited.${outExt}`, dirName(path));
         if (!target) { setSaving(false); return; }
         await api.writeImage(target, bytes, exifFrom);
-        await refresh(true);
+        await refresh();
         toast("success", t("toast.savedAs", { name: baseName(target) }), { action: { label: t("open"), run: () => openPath(target) } });
         app.set({ editorDirty: false });
       }
@@ -349,7 +349,7 @@ export function Editor() {
 
       <div className="flex-1 min-h-0 flex flex-col md:flex-row">
         {/* stage */}
-        <div ref={stage} className="relative flex-1 min-h-[40%] md:min-h-0 min-w-0 grid place-items-center overflow-hidden bg-surface-dim md:rounded-tl-[32px] md:mr-0 md:ml-3 mb-0 mx-2 md:mx-0 rounded-lg md:rounded-b-none">
+        <div ref={stage} className="relative flex-1 min-h-[40%] md:min-h-0 min-w-0 grid place-items-center overflow-hidden bg-surface-dim md:rounded-tl-lg md:mr-0 md:ml-3 mb-0 mx-2 md:mx-0 rounded-lg md:rounded-b-none">
           {!engine && !error && <div className="flex flex-col items-center gap-3 text-on-surface-variant"><Spinner size={34} /><span className="text-sm font-medium">{tt("ed.loading")}</span></div>}
           {error && <p className="text-on-surface-variant">{tt("view.loadFail")}</p>}
           {engine && (
@@ -397,7 +397,7 @@ export function Editor() {
             ))}
           </nav>
           <div key={tab} className="flex-1 min-h-0 overflow-y-auto px-4 pb-6 pt-1 anim-float"><h2 className="text-base font-semibold mb-3">{tt((TABS.find((x) => x.id === tab)?.label ?? "ed.crop") as never)}</h2>
-            {!engine ? <div className="space-y-3">{[...Array(5)].map((_, i) => <div key={i} className="skeleton h-12 rounded-2xl" />)}</div> : <>
+            {!engine ? <div className="space-y-3">{[...Array(5)].map((_, i) => <div key={i} className="skeleton h-12 rounded-lg" />)}</div> : <>
               {tab === "crop" && <CropPanel {...panelProps} />}
               {tab === "adjust" && <AdjustPanel {...panelProps} />}
               {tab === "filters" && <FiltersPanel {...panelProps} />}
@@ -416,7 +416,7 @@ export function Editor() {
         <ol className="space-y-1.5 pt-1">
           {histList.slice().reverse().map((h) => (
             <li key={h.i}><button onClick={() => { setHi(h.i); setDraft(null); draftRef.current = null; setHistOpen(false); }}
-              className={cx("w-full flex items-center gap-3 h-12 px-4 rounded-2xl text-left font-semibold transition-colors", h.i === hi ? "bg-secondary-container text-on-secondary-container" : "hover:bg-on-surface/[.06]")}>
+              className={cx("w-full flex items-center gap-3 h-12 px-4 rounded-lg text-left font-semibold transition-colors", h.i === hi ? "bg-secondary-container text-on-secondary-container" : "hover:bg-on-surface/[.06]")}>
               <span className="size-7 grid place-items-center rounded bg-surface-high text-xs">{h.i}</span><span className="flex-1 truncate">{h.label}</span>{h.i === hi && <Check size={18} />}
             </button></li>
           ))}

@@ -1,15 +1,14 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { FolderOpen, Settings as Gear, Search, Sun, Moon, Monitor, Palette, Type, Languages, AppWindow, Library, Eye, Info, Keyboard, RotateCcw, Check, Maximize2, SquareDashed, Heart, Layers, TriangleAlert, UserRound, Sparkles, Scale } from "lucide-react";
-import { DEFAULTS, app, settings, setSetting, toast, useApp, useSettings, useT, t } from "../lib/store";
-import type { Material } from "../lib/types";
+import { FolderOpen, Settings as Gear, Search, Sun, Moon, Monitor, Palette, Type, Languages, AppWindow, Library, Eye, Info, Keyboard, RotateCcw, Check, Maximize2, SquareDashed, Layers, UserRound, Sparkles, Scale } from "lucide-react";
+import { DEFAULTS, app, settings, setSetting, useApp, useSettings, useT } from "../lib/store";
 import { ACCENTS, resolveAccent } from "../lib/theme";
 import { resolveLang } from "../lib/i18n";
 import { api, isTauri, pickFolder } from "../lib/tauri";
 import { Modal } from "../components/Overlays";
-import { Select } from "../components/Select";
+import { MaterialPicker } from "./MaterialPicker";
 import { Btn, Kbd, Segmented, SliderRow, Switch } from "../components/ui";
 import { cx } from "../lib/utils";
-import { refresh, loadLibrary } from "../lib/actions";
+import { loadLibrary } from "../lib/actions";
 
 interface Row { label: string; desc?: string; icon?: typeof Gear; control: ReactNode; stack?: boolean; note?: ReactNode; aside?: string }
 interface Sec { id: string; title: string; icon: typeof Gear; rows: Row[] }
@@ -21,19 +20,11 @@ export const SHORTCUTS: [string, string[]][] = [
   ["key.refresh", ["F5"]], ["key.settings", ["Ctrl+,"]], ["key.esc", ["Esc"]],
 ];
 
-import type { Key } from "../lib/i18n";
-const MATERIALS: [Material, Key, Key][] = [
-  ["mica", "set.mat.mica", "set.mat.mica.d"], ["mica-alt", "set.mat.micaAlt", "set.mat.micaAlt.d"], ["acrylic", "set.mat.acrylic", "set.mat.acrylic.d"],
-  ["acrylic-alt", "set.mat.acrylicAlt", "set.mat.acrylicAlt.d"],
-  ["frosted", "set.mat.frosted", "set.mat.frosted.d"], ["liquid", "set.mat.liquid", "set.mat.liquid.d"], ["none", "set.mat.none", "set.mat.none.d"],
-];
-
 export function SettingsDialog() {
   const tt = useT();
   const open = useApp((s) => s.settingsOpen);
   const s = useSettings((x) => x);
-  const materialOk = useApp((x) => x.materialOk);
-  const [q, setQ] = useState("");
+    const [q, setQ] = useState("");
   const [tab, setTab] = useState("look");
   const [winMode, setWinMode] = useState<"remember" | "maximized">("remember");
   useEffect(() => { if (open && isTauri) api.getWindowMode().then((m) => setWinMode(m === "maximized" ? "maximized" : "remember")).catch(() => {}); if (!open) setQ(""); }, [open]);
@@ -49,13 +40,7 @@ export function SettingsDialog() {
     { id: "look", title: tt("set.appearance"), icon: Palette, rows: [
       { label: tt("set.theme"), icon: Sun, control: <Segmented value={s.theme} onChange={(v) => setSetting("theme", v)}
         options={[{ value: "system", label: tt("set.theme.system"), icon: Monitor }, { value: "light", label: tt("set.theme.light"), icon: Sun }, { value: "dark", label: tt("set.theme.dark"), icon: Moon }]} /> },
-      { label: tt("set.material"), desc: tt("set.material.d"), icon: Layers,
-        control: <Select className="w-48" value={s.material} onChange={(v) => setSetting("material", v as Material)} options={MATERIALS.map(([v, l]) => ({ value: v, label: tt(l) }))} />,
-        note: (<>
-          <p>{tt(MATERIALS.find((m) => m[0] === s.material)![2])}</p>
-          {!materialOk && s.material !== "none" && <p className="flex items-start gap-2"><TriangleAlert size={14} className="shrink-0 mt-0.5 text-[#9d5d00] dark:text-[#fce100]" />{tt("set.material.unsupported")}</p>}
-          {(s.material === "acrylic" || s.material === "acrylic-alt" || s.material === "frosted" || s.material === "liquid") && <p>{tt("set.material.perf")}</p>}
-        </>) },
+      { label: tt("set.material"), desc: tt("set.material.d"), icon: Layers, stack: true, control: <MaterialPicker value={s.material} onChange={(v) => setSetting("material", v)} /> },
       { label: tt("set.color"), icon: Palette, stack: true, aside: accentName, control: (
         <div className="grid grid-cols-8 gap-2 w-full">
           <button aria-label={tt("set.color.auto")} title={tt("set.color.auto.d")} onClick={() => setSetting("accent", "auto")} style={{ background: resolveAccent("auto") }}
@@ -105,7 +90,7 @@ export function SettingsDialog() {
         <div className="grid sm:grid-cols-2 gap-x-8 gap-y-0.5">{SHORTCUTS.map(([k, keys]) => (
           <div key={k} className="flex items-center justify-between gap-3 py-1.5 border-b border-outline-variant/60"><span className="text-sm">{tt(k as never)}</span><span className="flex gap-1 shrink-0">{keys.map((x) => <Kbd key={x}>{x}</Kbd>)}</span></div>))}</div>) },
     ] },
-  ], [s, winMode, lang, materialOk, accentName]); // eslint-disable-line react-hooks/exhaustive-deps
+  ], [s, winMode, lang, accentName]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const ql = q.trim().toLowerCase();
   const shown = ql
@@ -165,7 +150,7 @@ export function SettingsDialog() {
                   <img src="/icon.svg" alt="" className="relative size-20 drop-shadow-lg" draggable={false} />
                   <h4 className="relative mt-3 text-2xl font-semibold leading-8">Fluent Photos</h4>
                   <p className="relative text-sm text-on-surface-variant mt-0.5">{tt("about.tagline")}</p>
-                  <span className="relative mt-3 h-6 px-2.5 inline-flex items-center rounded-full bg-primary-container text-accent text-xs">{tt("about.version", { v: "2.0.0" })}</span>
+                  <span className="relative mt-3 h-6 px-2.5 inline-flex items-center rounded-full bg-primary-container text-accent text-xs">{tt("about.version", { v: __APP_VERSION__ })}</span>
                 </div>
                 <div className="flex flex-col gap-0.5">
                   {([[UserRound, tt("about.author"), "minhtrong67"], [Sparkles, tt("about.ai"), "Claude Sonnet 5.5"], [Scale, tt("about.license"), "MIT"]] as const).map(([Ic, k, v]) => (

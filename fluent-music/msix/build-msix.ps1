@@ -1,8 +1,8 @@
 <#
 .SYNOPSIS  Packs the release build of Fluent Music into an .msix (Microsoft Store / sideload).
 
-.EXAMPLE   .\msix\build-msix.ps1 -Version 2.3.0.0 -SkipBuild -Pfx .\msix\test-cert.pfx -PfxPassword test1234   # signed test package
-.EXAMPLE   .\msix\build-msix.ps1 -Version 2.3.0.0 -SkipBuild                                                    # unsigned, for the Store
+.EXAMPLE   .\msix\build-msix.ps1 -Version 2.3.1.0 -SkipBuild -Pfx .\msix\test-cert.pfx -PfxPassword test1234   # signed test package
+.EXAMPLE   .\msix\build-msix.ps1 -Version 2.3.1.0 -SkipBuild                                                    # unsigned, for the Store
 
 .PARAMETER Version      4-part version (1.2.3.0). Defaults to the app version from package.json + ".0". The Store reserves the last part: keep it 0.
 .PARAMETER SkipBuild    Use the exe that is already built (pnpm build --no-bundle). Without it the script runs that command first.
@@ -27,7 +27,7 @@ function Fail($m) { Write-Host "`n[msix] $m`n" -ForegroundColor Red; exit 1 }
 # -- version --
 $pkg = Get-Content (Join-Path $root 'package.json') -Raw | ConvertFrom-Json
 if (-not $Version) { $Version = "$($pkg.version).0" }
-if ($Version -notmatch '^\d+\.\d+\.\d+\.\d+$') { Fail "Version must have 4 parts, e.g. 2.3.0.0 (got '$Version')." }
+if ($Version -notmatch '^\d+\.\d+\.\d+\.\d+$') { Fail "Version must have 4 parts, e.g. 2.3.1.0 (got '$Version')." }
 if (-not $Version.EndsWith('.0')) { Write-Host "[msix] Warning: the Store reserves the last version part - use x.y.z.0" -ForegroundColor Yellow }
 
 # -- Windows SDK tools --

@@ -1,0 +1,9 @@
+{
+  "DisplayName": "Fluent File: File Manager",
+  "IdentityName": "minhtrong67.FluentFileFileManager",
+  "Publisher": "CN=9DAF801F-35C3-437E-878F-CECBC6840B6F",
+  "PublisherDisplayName": "minhtrong67",
+  "Description": "A fast, simple file manager with Microsoft Fluent Design.",
+  "Executable": "fluent-file.exe",
+  "OutputPrefix": "FluentFile"
+}

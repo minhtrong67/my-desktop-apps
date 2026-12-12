@@ -10,7 +10,7 @@ export const en = {
   emptyT: 'Make your screenshots look great', emptyH: 'Capture, paste, drop or open an image to start.', sample: 'Try a sample image',
   tipDrop: 'or drop files here', dropHere: 'Drop images here', recent: 'Recent files',
   // zoom / status
-  zoom: 'Zoom', pan: 'Pan', zoomIn: 'Zoom in', zoomOut: 'Zoom out', zoomFit: 'Fit to window', zoomActual: 'Actual size (100%)', fitActual: 'Fit / 100%', original: 'Original',
+  zoom: 'Zoom', pan: 'Pan', zoomIn: 'Zoom in', zoomOut: 'Zoom out', zoomFit: 'Fit to window', zoomActual: 'Actual size (100%)', fitActual: 'Fit / 100%', original: 'Show original',
   // crop
   cropHint: 'Drag on the image to select the area to keep', apply: 'Apply', reset: 'Reset', cancel: 'Cancel',
   // panel tabs
@@ -54,7 +54,7 @@ export const en = {
   c_red: 'Red', c_pink: 'Pink', c_purple: 'Purple', c_dpurple: 'Deep purple', c_indigo: 'Indigo', c_blue: 'Blue', c_lblue: 'Light blue', c_cyan: 'Cyan', c_teal: 'Teal', c_green: 'Green',
   c_lgreen: 'Light green', c_lime: 'Lime', c_yellow: 'Yellow', c_amber: 'Amber', c_orange: 'Orange', c_dorange: 'Deep orange', c_brown: 'Brown', c_grey: 'Blue grey',
   tabAppearance: 'Appearance', tabGeneral: 'General', tabSave: 'Save & capture', tabAbout: 'About', autoColor: 'Material You', autoColorHint: 'Follow the Windows accent color', currentColor: 'Current color', sysFont: 'System font', sysFontHint: 'Use the system font instead of Roboto Flex', reduceMotionHint: 'Fewer, shorter animations', loading: 'Loading…', busyCapture: 'Capturing…', busySave: 'Saving…', busyExport: 'Exporting…', busyOpen: 'Opening…', showFile: 'Show', builtWith: 'Built with', version: 'Version', langEn: 'English', langVi: 'Tiếng Việt', sTextSize: 'Text size', sOther: 'Accessibility', sLangT: 'Language',
-  hidePanel: 'Hide panel', showPanel: 'Show panel', togglePanel: 'Show / hide panel', collapseNav: 'Collapse menu', expandNav: 'Expand menu',
+  glass: 'Frosted glass', glassHint: 'Translucent blur on menus and dialogs', hidePanel: 'Hide panel', showPanel: 'Show panel', togglePanel: 'Show / hide panel', collapseNav: 'Collapse menu', expandNav: 'Expand menu',
 } as const
 
 export type K = keyof typeof en
@@ -66,7 +66,7 @@ const vi: Record<K, string> = {
   compare: 'So sánh', compareHint: 'Xem ảnh gốc', settings: 'Cài đặt', about: 'Giới thiệu', options: 'Tùy chọn', shortcuts: 'Phím tắt',
   emptyT: 'Làm đẹp ảnh chụp màn hình', emptyH: 'Chụp, dán, kéo thả hoặc mở ảnh để bắt đầu.', sample: 'Dùng thử với ảnh mẫu',
   tipDrop: 'hoặc kéo thả tệp vào đây', dropHere: 'Thả ảnh vào đây', recent: 'Tệp gần đây',
-  zoom: 'Thu phóng', pan: 'Kéo ảnh', zoomIn: 'Phóng to', zoomOut: 'Thu nhỏ', zoomFit: 'Vừa khung nhìn', zoomActual: 'Kích thước thật (100%)', fitActual: 'Vừa khung / 100%', original: 'Ảnh gốc',
+  zoom: 'Thu phóng', pan: 'Kéo ảnh', zoomIn: 'Phóng to', zoomOut: 'Thu nhỏ', zoomFit: 'Vừa khung nhìn', zoomActual: 'Kích thước thật (100%)', fitActual: 'Vừa khung / 100%', original: 'Xem ảnh gốc',
   cropHint: 'Kéo trên ảnh để chọn vùng cần giữ', apply: 'Áp dụng', reset: 'Đặt lại', cancel: 'Hủy',
   tabLooks: 'Kiểu có sẵn', tabBg: 'Nền', tabLayout: 'Bố cục', tabFrame: 'Khung', tabText: 'Chữ', tabAnnotate: 'Chú thích', tabExport: 'Xuất ảnh',
   resetStyle: 'Đặt lại kiểu', myStyles: 'Kiểu của tôi', noPresets: 'Lưu một kiểu để dùng lại chỉ với một cú nhấp.', saveStyle: 'Lưu kiểu hiện tại', styleName: 'Tên kiểu',
@@ -98,7 +98,7 @@ const vi: Record<K, string> = {
   scrollTop: 'Cuộn lên đầu',
   c_red: 'Đỏ', c_pink: 'Hồng', c_purple: 'Tím', c_dpurple: 'Tím đậm', c_indigo: 'Chàm', c_blue: 'Xanh dương', c_lblue: 'Xanh da trời', c_cyan: 'Lơ', c_teal: 'Xanh mòng két', c_green: 'Xanh lá',
   c_lgreen: 'Xanh lá nhạt', c_lime: 'Chanh', c_yellow: 'Vàng', c_amber: 'Hổ phách', c_orange: 'Cam', c_dorange: 'Cam đậm', c_brown: 'Nâu', c_grey: 'Xám xanh',
-  tabAppearance: 'Giao diện', tabGeneral: 'Chung', tabSave: 'Lưu & chụp', tabAbout: 'Giới thiệu', autoColor: 'Material You', autoColorHint: 'Theo màu nhấn của Windows', currentColor: 'Màu hiện tại', sysFont: 'Phông chữ hệ thống', sysFontHint: 'Dùng phông hệ thống thay cho Roboto Flex', reduceMotionHint: 'Ít hiệu ứng, ngắn hơn', loading: 'Đang tải…', busyCapture: 'Đang chụp…', busySave: 'Đang lưu…', busyExport: 'Đang xuất…', busyOpen: 'Đang mở…', showFile: 'Hiện', builtWith: 'Xây dựng với', version: 'Phiên bản', langEn: 'English', langVi: 'Tiếng Việt', sTextSize: 'Cỡ chữ', sOther: 'Trợ năng', sLangT: 'Ngôn ngữ',  hidePanel: 'Ẩn bảng tùy chọn', showPanel: 'Hiện bảng tùy chọn', togglePanel: 'Ẩn / hiện bảng tùy chọn', collapseNav: 'Thu gọn menu', expandNav: 'Mở rộng menu',
+  tabAppearance: 'Giao diện', tabGeneral: 'Chung', tabSave: 'Lưu & chụp', tabAbout: 'Giới thiệu', autoColor: 'Material You', autoColorHint: 'Theo màu nhấn của Windows', currentColor: 'Màu hiện tại', sysFont: 'Phông chữ hệ thống', sysFontHint: 'Dùng phông hệ thống thay cho Roboto Flex', reduceMotionHint: 'Ít hiệu ứng, ngắn hơn', loading: 'Đang tải…', busyCapture: 'Đang chụp…', busySave: 'Đang lưu…', busyExport: 'Đang xuất…', busyOpen: 'Đang mở…', showFile: 'Hiện', builtWith: 'Xây dựng với', version: 'Phiên bản', langEn: 'English', langVi: 'Tiếng Việt', sTextSize: 'Cỡ chữ', sOther: 'Trợ năng', sLangT: 'Ngôn ngữ',  glass: 'Kính mờ', glassHint: 'Làm mờ trong suốt cho menu và hộp thoại', hidePanel: 'Ẩn bảng tùy chọn', showPanel: 'Hiện bảng tùy chọn', togglePanel: 'Ẩn / hiện bảng tùy chọn', collapseNav: 'Thu gọn menu', expandNav: 'Mở rộng menu',
 
 }
 

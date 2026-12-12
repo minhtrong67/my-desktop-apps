@@ -1,41 +1,58 @@
 <div align="center">
 
+<img src="assets/icon-512.png" alt="Fluent File logo" width="112">
+
+# Fluent File
+
+**A fast, simple file manager for Windows, in Microsoft Fluent Design.**
+
 <img src="assets/banner.svg" alt="Fluent File" width="100%">
 
-<br>
+[![Get it from Microsoft Store](https://img.shields.io/badge/Microsoft%20Store-Get%20it-0078D4?style=for-the-badge&logo=microsoftstore&logoColor=white)](https://apps.microsoft.com/detail/9MXJT3LSR34W)
+[![Releases](https://img.shields.io/badge/Download-Releases-2EA043?style=for-the-badge&logo=github&logoColor=white)](https://github.com/minhtrong67/my-tauri-apps/releases)
 
-![Version](https://img.shields.io/badge/version-1.2.0-0067C0)
+![Version](https://img.shields.io/badge/version-1.3.0-0067C0)
 ![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?logo=windows&logoColor=white)
-![Tauri](https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white)
-![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)
-![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
-![Rust](https://img.shields.io/badge/Rust-stable-DEA584?logo=rust&logoColor=black)
 ![License](https://img.shields.io/badge/license-MIT-2EA043)
-![Open source](https://img.shields.io/badge/open%20source-yes-2EA043)
+![Open source](https://img.shields.io/badge/open%20source-100%25-2EA043)
 
-**[Download](https://github.com/minhtrong67/my-tauri-apps/releases)** · **[Report a bug](https://github.com/minhtrong67/my-tauri-apps/issues)** · **[Contribute](CONTRIBUTING.md)**
+[Features](#features) · [Screenshots](#screenshots) · [Install](#install) · [Build](#build-from-source) · [Contribute](CONTRIBUTING.md)
 
 </div>
 
 ---
 
-Fluent File is a **free and open source** file manager for Windows with Microsoft Fluent Design. It keeps what you use in File Explorer every day and adds what Explorer lacks, in a small native app built with Tauri.
+Fluent File is a **free and fully open source** file manager for Windows. It keeps what you use in File Explorer every day and adds what Explorer lacks, in a small native app built with Tauri.
+
+## Tech stack
+
+<div align="center">
+
+<img src="https://skillicons.dev/icons?i=tauri,rust,react,ts,vite,tailwind,pnpm,windows&perline=8" alt="Tauri, Rust, React, TypeScript, Vite, Tailwind CSS, pnpm, Windows">
+
+| Layer | Tools |
+| :---: | :---: |
+| **Shell** | Tauri 2 · Rust · WebView2 |
+| **UI** | React 18 · TypeScript · Tailwind CSS 4 · Zustand |
+| **Build** | Vite · pnpm · MSIX (Microsoft Store) |
+
+</div>
 
 ## At a glance
 
 | | | |
 | :---: | :---: | :---: |
-| 🗂️<br>**Tabs and dual pane**<br>Several folders at once, drag between panes | ⚡<br>**Fast**<br>Virtual list, folders with 100,000 files stay smooth | ⌘<br>**Command palette**<br>`Ctrl+K` finds files, folders and commands |
-| 🪟<br>**Mica and Fluent**<br>Light, dark, system accent colour | 🗑️<br>**Own Recycle Bin**<br>Restore, delete, empty, in the file list | 📦<br>**Archives**<br>ZIP / RAR, extract many at once |
-| 🖱️<br>**Drag out to any app**<br>Chrome, Google Drive, chat apps | 🏷️<br>**Tags and folder icons**<br>Colour tags, custom folder looks | 🔍<br>**Quick look**<br>Images, video, PDF, CSV, JSON, fonts, code |
+| 🗂️<br>**Tabs and dual pane**<br>Several folders at once | ⚡<br>**Fast**<br>100,000 files stay smooth | ⌘<br>**Command palette**<br>`Ctrl+K` finds anything |
+| 🪟<br>**Mica, Mica Alt, Acrylic, Smoke**<br>Light, dark, system accent | 🗑️<br>**Own Recycle Bin**<br>Restore, delete, empty | 📦<br>**Archives**<br>ZIP / RAR, extract many |
+| 🖱️<br>**Drag out to any app**<br>Chrome, Drive, chat apps | 🏷️<br>**Tags and folder icons**<br>Colour tags, custom looks | 🔍<br>**Quick look**<br>Images, video, PDF, code |
 
 ## Screenshots
 
 | Home | Details view |
 | :---: | :---: |
 | ![Home](screenshots/image01.png) | ![Details](screenshots/image02.png) |
-| **Icon view and quick look** | **Dual pane and settings** |
-| ![Icon view](screenshots/image03.png) | ![Dual pane](screenshots/image04.png) |
+| **Dual pane (dark)** | **Settings: background effect** |
+| ![Dual pane](screenshots/image03.png) | ![Settings](screenshots/image04.png) |
 
 ## Features
 
@@ -75,11 +92,12 @@ Fluent File is a **free and open source** file manager for Windows with Microsof
 <details>
 <summary><b>Make it yours</b></summary>
 
-- Light, dark or system theme, Windows accent colour that follows the system (or your own), Mica
+- Light, dark or system theme, Windows accent colour that follows the system (or your own)
+- Background effect: **Mica** (default), **Mica Alt**, **Acrylic** or **Smoke**
 - Ten readable fonts including bundled Inter and Roboto; solid, outline or thin icons
 - English and Tiếng Việt, or follow Windows
 - Editable context menu with your own commands; keyboard shortcut list in Settings
-- Optional default file manager for folders and drives (reversible), tray mode, global shortcut `Ctrl+Alt+E`
+- Optional default file manager for folders and drives (reversible; installer version only), tray mode, global shortcut `Ctrl+Alt+E`
 
 </details>
 
@@ -102,6 +120,10 @@ The full list is in **Settings → General → Keyboard shortcuts**.
 
 ## Install
 
+**Microsoft Store (recommended):** [Fluent File: File Manager](https://apps.microsoft.com/detail/9MXJT3LSR34W).
+
+**Installer:**
+
 1. Download the installer from [Releases](https://github.com/minhtrong67/my-tauri-apps/releases).
 2. Run `Fluent-File-Setup.exe` (per user, no administrator rights).
 3. If SmartScreen warns about an unsigned app: **More info → Run anyway**.
@@ -117,6 +139,8 @@ pnpm install
 pnpm dev              # desktop app with hot reload
 pnpm build            # installer in target/release/bundle/nsis
 ```
+
+Microsoft Store package (MSIX): see [msix/README.md](msix/README.md).
 
 Prerequisites: [Node.js 20+](https://nodejs.org), [pnpm](https://pnpm.io), [Rust](https://rustup.rs) and the [Tauri prerequisites for Windows](https://tauri.app/start/prerequisites/).
 
@@ -143,6 +167,8 @@ flowchart LR
 fluent-file/
 ├─ src/            React app: components, store (Zustand), hooks, lib, i18n
 ├─ src-tauri/      Rust backend, capabilities, app / installer / Store icons
+├─ msix/           Microsoft Store (MSIX) packaging script and manifest
+├─ store-logos/    Store listing images (poster, box art, tile icons)
 ├─ tools/          icon, glyph and preset generators
 ├─ scripts/        clean and portable build helpers
 ├─ assets/         banner and web assets

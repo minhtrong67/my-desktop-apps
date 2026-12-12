@@ -1,9 +1,9 @@
 import { createStore } from './store'
 
-export type ThemeMode = 'system' | 'light' | 'dark'
+type ThemeMode = 'system' | 'light' | 'dark'
 export type FontSizeId = 'sm' | 'md' | 'lg'
-export type WinMode = 'remember' | 'maximized'
-export type LangPref = 'auto' | 'vi' | 'en'
+type WinMode = 'remember' | 'maximized'
+type LangPref = 'auto' | 'vi' | 'en'
 
 export interface Settings {
   lang: LangPref
@@ -22,11 +22,13 @@ export interface Settings {
   hotkey: boolean
   captureDelay: 0 | 3 | 5
   reduceMotion: boolean
+  /** Frosted glass (translucent blur) on menus, dialogs, toasts and floating bars. */
+  glass: boolean
 }
 
-export const SETTINGS_DEFAULTS: Settings = {
+const SETTINGS_DEFAULTS: Settings = {
   lang: 'auto', theme: 'system', autoColor: true, seed: '#2196F3', variant: 'tonal', contrast: 0, fontSize: 'md', sysFont: false,
-  winMode: 'remember', saveDir: '', askSave: false, hotkey: true, captureDelay: 0, reduceMotion: false,
+  winMode: 'remember', saveDir: '', askSave: false, hotkey: true, captureDelay: 0, reduceMotion: false, glass: true,
 }
 
 export const settingsStore = createStore<Settings>('ms2.settings', SETTINGS_DEFAULTS)

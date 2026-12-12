@@ -46,6 +46,9 @@ fn allow_dir(app: &tauri::AppHandle, dir: &Path, recursive: bool) {
     let _ = app.asset_protocol_scope().allow_directory(dir, recursive);
 }
 
+/// Set once the thumbnail cache folder has been added to the asset scope.
+static CACHE_ALLOWED: AtomicBool = AtomicBool::new(false);
+
 /// Runs blocking file work on a worker thread so the window never freezes.
 async fn blocking<T: Send + 'static>(f: impl FnOnce() -> Result<T, String> + Send + 'static) -> Result<T, String> {
     tauri::async_runtime::spawn_blocking(f).await.map_err(|e| e.to_string())?
@@ -73,8 +76,12 @@ fn load_settings(app: &tauri::AppHandle) -> Settings {
         .unwrap_or_default()
 }
 
+/// Only one writer at a time: the window geometry thread and the commands both update settings.json.
+static SETTINGS_LOCK: Mutex<()> = Mutex::new(());
+
 /// Loads the settings, lets `f` change them and writes them back (so one setting never wipes another).
 fn update_settings(app: &tauri::AppHandle, f: impl FnOnce(&mut Settings)) -> Result<(), String> {
+    let _guard = SETTINGS_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let path = settings_path(app).ok_or("no config dir")?;
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
@@ -82,7 +89,10 @@ fn update_settings(app: &tauri::AppHandle, f: impl FnOnce(&mut Settings)) -> Res
     let mut s = load_settings(app);
     f(&mut s);
     let json = serde_json::to_string_pretty(&s).map_err(|e| e.to_string())?;
-    std::fs::write(path, json).map_err(|e| e.to_string())
+    // write next to the file first, then swap it in, so a crash never leaves a half written settings.json
+    let tmp = path.with_extension("json.tmp");
+    std::fs::write(&tmp, json).map_err(|e| e.to_string())?;
+    std::fs::rename(&tmp, &path).map_err(|e| e.to_string())
 }
 
 /// Returns the startup window mode: "remember" or "maximized".
@@ -324,6 +334,14 @@ fn startup_path() -> Option<String> {
 async fn thumb(app: tauri::AppHandle, path: String, size: u32) -> Result<String, String> {
     let dir = app.path().app_cache_dir().map_err(|e| e.to_string())?.join("thumbs");
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    // Allow the cache folder by its real path too. In a Store (MSIX) install Windows redirects this folder into the
+    // package, so the webview request resolves to a different path than the one Tauri's static scope expects.
+    if !CACHE_ALLOWED.swap(true, Ordering::Relaxed) {
+        allow_dir(&app, &dir, true);
+        if let Ok(real) = std::fs::canonicalize(&dir) {
+            allow_dir(&app, &real, true);
+        }
+    }
     let meta = std::fs::metadata(&path).map_err(|e| e.to_string())?;
     let mut h = std::collections::hash_map::DefaultHasher::new();
     (&path, meta.len(), ms(&meta), size, 2u8).hash(&mut h);
@@ -683,7 +701,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             thumb, library, open_target, startup_path, stat_paths, exif_info, write_image, pick_save_path, rotate_file,
-            delete_file, restore_file, transfer_files, rename_file, find_duplicates, set_wallpaper, 
+            delete_file, restore_file, transfer_files, rename_file, find_duplicates, set_wallpaper,
             get_window_mode, set_window_mode, show_window, system_accent
         ])
         .run(tauri::generate_context!())

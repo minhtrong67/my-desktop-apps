@@ -135,5 +135,4 @@ export function applyThemeAnimated(accentHex: string, mode: ThemeMode) {
 }
 
 /** The three window materials offered in Settings (Mica is the default) */
-export const BACKDROPS: Backdrop[] = ['mica', 'acrylic', 'mica-alt'];
 export const DEFAULT_BACKDROP: Backdrop = 'mica';

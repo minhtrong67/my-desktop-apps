@@ -1,6 +1,6 @@
 import { Effect, getCurrentWindow } from "@tauri-apps/api/window";
 import { api, isTauri } from "./tauri";
-import type { FontSize, Material, ThemeMode } from "./types";
+import type { EffectiveMaterial, FontSize, Material, ThemeMode } from "./types";
 
 /** Windows accent colours (the same palette Windows 11 offers). The first one is the default. */
 export const ACCENTS: { id: string; hex: string; vi: string; en: string }[] = [
@@ -22,6 +22,8 @@ export const ACCENTS: { id: string; hex: string; vi: string; en: string }[] = [
 
 export const prefersDark = () => window.matchMedia("(prefers-color-scheme: dark)").matches;
 export const isDarkMode = (m: ThemeMode) => (m === "system" ? prefersDark() : m === "dark");
+/** Smoke is a dark layer in every theme, so it always uses the dark colors. */
+export const isDark = (m: ThemeMode, material: Material) => material === "smoke" || isDarkMode(m);
 
 /* ---------- colour maths (HSL) ---------- */
 function hexToHsl(hex: string): [number, number, number] {
@@ -58,7 +60,7 @@ export function accentShades(hex: string, dark: boolean) {
   return { fill, hover, press, text, on: onAccent(fill) };
 }
 
-/* ---------- window material (Mica / Acrylic) ---------- */
+/* ---------- window material (Mica / Mica Alt / Acrylic / Smoke) ---------- */
 let materialRun = 0;
 let markReady: () => void = () => {};
 /** Resolves once the first window material is in place, so the window is not shown before its backdrop exists. */
@@ -70,19 +72,22 @@ export const themeReady = new Promise<void>((res) => { markReady = res; });
 export async function applyMaterial(mode: ThemeMode, material: Material, dark: boolean): Promise<boolean> {
   const root = document.documentElement;
   const run = ++materialRun;
-  const finish = (effective: Material, ok: boolean) => { if (run === materialRun) root.dataset.material = effective; markReady(); return ok; };
-  if (!isTauri || material === "none") {
-    if (isTauri) { try { await getCurrentWindow().clearEffects(); } catch { /* ignore */ } }
-    return finish("none", true);
-  }
+  const finish = (effective: EffectiveMaterial, ok: boolean) => { if (run === materialRun) root.dataset.material = effective; markReady(); return ok; };
+  if (!isTauri) return finish(material, true);
   const win = getCurrentWindow();
   try {
+    if (material === "smoke") {
+      // no system backdrop: the window is transparent and the page paints a dark translucent layer
+      await win.setTheme("dark");
+      await win.clearEffects();
+      return finish("smoke", true);
+    }
     // Mica / Mica Alt follow the window theme, so keep the window theme equal to the app theme.
     await win.setTheme(mode === "system" ? null : dark ? "dark" : "light");
     const tint: [number, number, number, number] = dark ? [32, 32, 32, 70] : [243, 243, 243, 70];
     if (material === "mica") await win.setEffects({ effects: [Effect.Mica] });
     else if (material === "mica-alt") await win.setEffects({ effects: [dark ? Effect.TabbedDark : Effect.TabbedLight] });
-    else await win.setEffects({ effects: [Effect.Acrylic], color: tint }); // acrylic, acrylic-alt, frosted and liquid all sit on the system Acrylic
+    else await win.setEffects({ effects: [Effect.Acrylic], color: tint });
     return finish(material, true);
   } catch {
     try { await win.clearEffects(); } catch { /* ignore */ }
@@ -116,8 +121,8 @@ function cssAccent(): string | null {
 /** "auto" follows the device, anything else is a #RRGGBB value. */
 export const resolveAccent = (accent: string) => (accent === "auto" ? systemAccent ?? FALLBACK_ACCENT : accent);
 
-export function applyTheme(mode: ThemeMode, accent: string, fontSize: FontSize) {
-  const dark = isDarkMode(mode);
+export function applyTheme(mode: ThemeMode, material: Material, accent: string, fontSize: FontSize) {
+  const dark = isDark(mode, material);
   const root = document.documentElement;
   const a = accentShades(resolveAccent(accent), dark);
   root.style.setProperty("--c-accent", a.fill);

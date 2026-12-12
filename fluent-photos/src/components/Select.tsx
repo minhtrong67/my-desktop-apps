@@ -58,7 +58,7 @@ export function Select<T extends string | number>({ value, options, onChange, cl
         <>
           <div className="fixed inset-0 z-[170]" onMouseDown={() => setOpen(false)} />
           <div ref={list} role="listbox" style={{ left: pos?.x ?? 0, top: pos?.y ?? 0, width: pos?.w, maxHeight: maxHeight + 8, opacity: pos ? 1 : 0, transformOrigin: pos?.up ? "bottom" : "top" }}
-            className="fixed z-[180] overflow-y-auto p-1 rounded-lg acrylic bg-surface-container shadow-e3 border border-outline-variant anim-scale">
+            className="fixed z-[180] overflow-y-auto p-1 rounded-lg bg-surface-container shadow-e3 border border-outline-variant anim-scale">
             {options.map((o, i) => (
               <button key={String(o.value)} data-i={i} role="option" aria-selected={o.value === value} onMouseEnter={() => setActive(i)}
                 onClick={() => { onChange(o.value); setOpen(false); btn.current?.focus(); }}

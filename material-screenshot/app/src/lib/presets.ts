@@ -45,4 +45,3 @@ export const SOCIALS: Social[] = [
   { id: 'igsq', w: 1080, h: 1080 }, { id: 'igst', w: 1080, h: 1920 }, { id: 'ph', w: 1270, h: 760 }, { id: 'yt', w: 1280, h: 720 },
 ]
 
-export const FRAME_LIST = ['none', 'win', 'mac', 'browser', 'glass', 'phone', 'tablet', 'laptop'] as const

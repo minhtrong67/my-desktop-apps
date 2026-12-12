@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { Check, ChevronDown } from 'lucide-react'
 import { cn } from '../../lib/cn'
 
-export interface Opt<T extends string> { value: T; label: string; style?: CSSProperties; hint?: string }
+interface Opt<T extends string> { value: T; label: string; style?: CSSProperties; hint?: string }
 interface Props<T extends string> { value: T; onChange: (v: T) => void; options: Opt<T>[]; label?: string; className?: string; disabled?: boolean }
 
 /** Themed dropdown (replaces the native <select>): limited height, scrollable, keyboard friendly. */
@@ -55,7 +55,7 @@ export function Select<T extends string>({ value, onChange, options, label, clas
       </button>
       {open && createPortal(
         <div ref={list} role="listbox" tabIndex={-1} onKeyDown={onKey}
-          className="anim-pop fixed z-[300] overflow-y-auto overscroll-contain rounded-2xl border border-outline-variant bg-surface-container-high p-1.5 elev-3"
+          className="anim-pop fixed z-[300] overflow-y-auto overscroll-contain rounded-2xl glass glass-pop p-1.5"
           style={{ left: box.left, width: box.width, maxHeight: box.max, [box.up ? 'bottom' : 'top']: box.up ? window.innerHeight - box.top : box.top, transformOrigin: box.up ? 'bottom' : 'top' } as CSSProperties}>
           {options.map((o, i) => (
             <button key={o.value} type="button" role="option" aria-selected={o.value === value} data-i={i} onMouseEnter={() => setActive(i)} onClick={() => pick(o.value)}

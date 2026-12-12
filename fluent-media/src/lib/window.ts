@@ -1,6 +1,14 @@
 import { invoke } from '@tauri-apps/api/core';
+import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { getCurrentWindow, LogicalSize } from '@tauri-apps/api/window';
-import type { Backdrop, ThemeMode } from './types';
+import type { Backdrop, TextSize, ThemeMode } from './types';
+
+export const TEXT_SCALE: Record<TextSize, number> = { small: 0.9, medium: 1, large: 1.15 };
+
+/** Interface scale (text size). Uses the WebView zoom, so layout, text and icons stay in proportion. */
+export async function applyTextSize(size: TextSize) {
+  try { await getCurrentWebview().setZoom(TEXT_SCALE[size] ?? 1); } catch { /* browser preview */ }
+}
 
 let saved: { w: number; h: number; maximized: boolean } | null = null;
 
@@ -14,12 +22,14 @@ export async function enterMini() {
   const s = (await w.innerSize()).toLogical(f);
   saved = { w: s.width, h: s.height, maximized };
   await w.setMinSize(new LogicalSize(320, 180));
+  await applyTextSize('medium'); // the mini player has no room for a larger interface
   await w.setSize(new LogicalSize(480, 270));
   await w.setAlwaysOnTop(true);
 }
 
-export async function exitMini(alwaysOnTop: boolean) {
+export async function exitMini(alwaysOnTop: boolean, textSize: TextSize = 'medium') {
   const w = win();
+  await applyTextSize(textSize);
   await w.setSize(new LogicalSize(saved?.w ?? 1280, saved?.h ?? 780));
   await w.setMinSize(new LogicalSize(800, 500));
   await w.setAlwaysOnTop(alwaysOnTop);

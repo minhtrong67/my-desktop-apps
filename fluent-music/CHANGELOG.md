@@ -2,6 +2,13 @@
 
 All notable changes to Fluent Music. The format follows [Keep a Changelog](https://keepachangelog.com/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.3.1] - 2026-12-12
+
+### Fixed
+- App icon looked small and blurry in File Explorer: the icon is now cropped tight, and audio files use their own sharp icon set (16 to 256 px).
+- Grey plate behind the icon in *Settings > Apps*: plated icons are now full-bleed.
+- The `.ico` now has 15 sizes for every Windows scale.
+
 ## [2.3.0] - 2026-12-11
 
 ### Added

@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { Copy, Rows3, Search, Trash2, X, Check, Files, Loader2 } from "lucide-react";
+import { Rows3, Search, Trash2, X, Check, Files } from "lucide-react";
 import { createStore } from "../lib/createStore";
 import { app, confirmDialog, t, toast, useApp, useT } from "../lib/store";
 import { api } from "../lib/tauri";
-import { batchRename, buildName, deleteFiles, findEntry, refresh } from "../lib/actions";
+import { batchRename, buildName, findEntry, refresh } from "../lib/actions";
 import { Modal } from "../components/Overlays";
 import { Btn, EmptyState, Spinner } from "../components/ui";
 import { baseName, fmtSize } from "../lib/utils";
@@ -38,7 +38,7 @@ export function BatchRenameDialog() {
           <label><span className="text-sm font-medium text-on-surface-variant">{tt("br.digits")}</span><input type="number" min={1} max={8} className="field mt-1.5" value={digits} onChange={(e) => setDigits(Math.min(8, Math.max(1, +e.target.value || 1)))} /></label>
         </div>
         <div><div className="text-sm font-semibold mb-2">{tt("br.preview")}</div>
-          <ul className="rounded-2xl bg-surface-low divide-y divide-outline-variant/40 text-sm overflow-hidden">{names.map(([a, b]) => <li key={a} className="px-4 py-2 flex items-center gap-2 min-w-0"><span className="truncate text-on-surface-variant flex-1">{a}</span><span>→</span><span className="truncate font-semibold flex-1 text-right">{b}</span></li>)}</ul></div>
+          <ul className="rounded-lg bg-surface-low divide-y divide-outline-variant/40 text-sm overflow-hidden">{names.map(([a, b]) => <li key={a} className="px-4 py-2 flex items-center gap-2 min-w-0"><span className="truncate text-on-surface-variant flex-1">{a}</span><span>→</span><span className="truncate font-semibold flex-1 text-right">{b}</span></li>)}</ul></div>
       </div>
     </Modal>
   );
@@ -64,7 +64,7 @@ export function DuplicatesDialog() {
         {extras.length > 0 && <Btn kind="danger" icon={Trash2} onClick={async () => {
           if (!(await confirmDialog({ title: tt("dup.trash"), desc: tt("dup.confirm", { n: extras.length }), confirm: tt("del.confirm"), kind: "danger", icon: Trash2 }))) return;
           for (const p of extras) { try { await api.remove(p); } catch { /* skip */ } }
-          toast("success", t("dup.moved", { n: extras.length })); close(); refresh(true);
+          toast("success", t("dup.moved", { n: extras.length })); close(); refresh();
         }}>{tt("dup.trash")}</Btn>}
       </>}>
       {groups === null ? <div className="py-16 grid place-items-center gap-3 text-on-surface-variant"><Spinner size={34} /><span className="text-sm font-medium">{tt("dup.scan")}</span></div>
@@ -72,7 +72,7 @@ export function DuplicatesDialog() {
         : (<div className="space-y-4 pt-1"><p className="text-sm text-on-surface-variant font-medium">{tt("dup.found", { n: groups.length })} · {tt("dup.recover", { size: fmtSize(saved) })}</p>
           {groups.map((g, i) => (
             <div key={i} className="rounded-lg bg-surface-low p-3"><div className="text-xs font-semibold text-accent mb-2 px-1">{tt("dup.group", { n: i + 1 })}</div>
-              <div className="flex gap-2 overflow-x-auto">{g.map((p, k) => (<div key={p} className="shrink-0 w-28"><div className={`aspect-square rounded-2xl overflow-hidden bg-surface-high ${k === 0 ? "ring-2 ring-primary" : "opacity-80"}`}><img src={src(p)} className="size-full object-cover" loading="lazy" alt="" /></div><div className="text-[.7rem] mt-1 truncate font-medium">{baseName(p)}</div>{k === 0 && <div className="text-[.65rem] font-semibold text-accent">{tt("dup.keepFirst")}</div>}</div>))}</div></div>
+              <div className="flex gap-2 overflow-x-auto">{g.map((p, k) => (<div key={p} className="shrink-0 w-28"><div className={`aspect-square rounded-lg overflow-hidden bg-surface-high ${k === 0 ? "ring-2 ring-primary" : "opacity-80"}`}><img src={src(p)} className="size-full object-cover" loading="lazy" alt="" /></div><div className="text-[.7rem] mt-1 truncate font-medium">{baseName(p)}</div>{k === 0 && <div className="text-[.65rem] font-semibold text-accent">{tt("dup.keepFirst")}</div>}</div>))}</div></div>
           ))}</div>)}
     </Modal>
   );

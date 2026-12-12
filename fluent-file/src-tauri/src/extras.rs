@@ -1032,6 +1032,15 @@ fn reg(args: &[&str]) -> Result<String, String> {
     }
 }
 
+/// True when the app runs from an installed MSIX / Microsoft Store package (its folder is under `WindowsApps`).
+/// Packaged apps write to a private copy of the registry, so shell settings such as "default file manager" cannot work there.
+#[tauri::command]
+pub fn is_packaged() -> bool {
+    std::env::current_exe()
+        .map(|p| p.to_string_lossy().to_lowercase().replace('/', "\\").contains("\\windowsapps\\"))
+        .unwrap_or(false)
+}
+
 /// True when opening a folder or drive in Windows launches this app.
 #[tauri::command]
 pub fn default_fm_status() -> bool {

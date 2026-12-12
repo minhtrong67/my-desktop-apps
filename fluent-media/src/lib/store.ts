@@ -683,7 +683,7 @@ export const useStore = create<State>((set, get) => {
     toggleMini: async () => {
       if (get().mini) {
         set({ mini: false });
-        await exitMini(get().settings.alwaysOnTop).catch(() => undefined);
+        await exitMini(get().settings.alwaysOnTop, get().settings.textSize).catch(() => undefined);
         window.clearTimeout(retrackTimer);
         retrackTimer = window.setTimeout(retrack, 700);
       } else {

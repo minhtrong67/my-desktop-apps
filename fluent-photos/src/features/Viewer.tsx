@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft, ChevronLeft, ChevronRight, Copy, Expand, FilePenLine, Files, FolderHeart, FolderSearch, Heart, ImageOff, Info, Maximize, Minimize, MapPin, Ellipsis, Pause, Pencil, Play,
-  Printer, RotateCcw, RotateCw, Shuffle, Repeat, SlidersHorizontal, Trash2, Wallpaper, X, ZoomIn, ZoomOut, ScanSearch, Camera, Film, Check, Timer,
+  Printer, RotateCcw, RotateCw, Shuffle, Repeat, SlidersHorizontal, Trash2, Wallpaper, X, ZoomIn, ZoomOut, ScanSearch, Camera, Film, Timer,
 } from "lucide-react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { app, setSetting, showMenu, t, useApp, userData, useSettings, useT, type MenuItem } from "../lib/store";
+import { app, setSetting, showMenu, useApp, userData, useSettings, useT, type MenuItem } from "../lib/store";
 import { api, isTauri, reveal, src } from "../lib/tauri";
-import { copyImage, copyText, deleteFiles, findEntry, goGallery, isFav, openEditor, printImage, renameDialog, rotateFile, setWallpaper, toggleFav } from "../lib/actions";
+import { copyImage, copyText, deleteFiles, findEntry, goGallery, openEditor, printImage, renameDialog, rotateFile, setWallpaper, toggleFav } from "../lib/actions";
 import type { ExifInfo } from "../lib/types";
 import { baseName, clamp, cx, dirName, fmtSize, isEditable, shuffle } from "../lib/utils";
 import { IconBtn, Spinner, Segmented, SliderRow, Switch, Tip, Btn } from "../components/ui";
@@ -34,7 +34,6 @@ export function Viewer() {
   const [smooth, setSmooth] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [err, setErr] = useState(false);
-  const [dir, setDir] = useState(1);
   const [info, setInfo] = useState(false);
   const [idleCursor, setIdleCursor] = useState(false);
   const [full, setFull] = useState(false);
@@ -74,16 +73,16 @@ export function Viewer() {
   }, [fit, clampPan]);
 
   /* ---- navigation ---- */
-  const go = useCallback((to: number, d: number) => {
+  const go = useCallback((to: number) => {
     const list = order.current ?? ctx;
     if (!list.length) return;
     const n = slide.loop || !playing ? (to + list.length) % list.length : to;
     if (n < 0 || n >= list.length) { setPlaying(false); return; }
-    setDir(d); setNat(null); setErr(false);
+    setNat(null); setErr(false);
     app.set({ current: list[n] });
   }, [ctx, slide.loop, playing]);
-  const next = useCallback(() => go(idx + 1, 1), [go, idx]);
-  const prev = useCallback(() => go(idx - 1, -1), [go, idx]);
+  const next = useCallback(() => go(idx + 1), [go, idx]);
+  const prev = useCallback(() => go(idx - 1), [go, idx]);
 
   /* No pre-loading of neighbours: a decoded full-size photo can take 50-100 MB, so only the picture on screen is kept in memory. */
 
@@ -94,7 +93,7 @@ export function Viewer() {
     const id = setTimeout(() => { setTick((x) => x + 1); }, slide.interval * 1000);
     return () => clearTimeout(id);
   }, [playing, current, slide.interval, slide.shuffle]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (playing && tick) { const list = order.current ?? ctx; const i = list.indexOf(current); go(i + 1, 1); } }, [tick]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (playing && tick) { const list = order.current ?? ctx; const i = list.indexOf(current); go(i + 1); } }, [tick]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!playing) order.current = null; }, [playing]);
 
   useEffect(() => { app.set({ viewerFull: full }); return () => app.set({ viewerFull: false }); }, [full]);
@@ -200,8 +199,8 @@ export function Viewer() {
       if (e.ctrlKey || e.altKey) return;
       if (key === "arrowright" || key === "pagedown") next();
       else if (key === "arrowleft" || key === "pageup") prev();
-      else if (key === "home") go(0, -1);
-      else if (key === "end") go(ctx.length - 1, 1);
+      else if (key === "home") go(0);
+      else if (key === "end") go(ctx.length - 1);
       else if (key === "+" || key === "=") zoomTo(tf.z * 1.3);
       else if (key === "-") zoomTo(tf.z / 1.3);
       else if (key === "0") resetView(true);
@@ -285,7 +284,7 @@ export function Viewer() {
       {/* bottom: filmstrip row, slideshow progress, zoom bar (all in their own rows, below the picture) */}
       {!full && (
         <>
-          {strip && ctx.length > 1 && <div className="shrink-0 h-[5.25rem] px-3 items-center justify-center hidden md:flex"><Filmstrip ctx={ctx} idx={idx} onPick={(i) => go(i, i > idx ? 1 : -1)} /></div>}
+          {strip && ctx.length > 1 && <div className="shrink-0 h-[5.25rem] px-3 items-center justify-center hidden md:flex"><Filmstrip ctx={ctx} idx={idx} onPick={(i) => go(i)} /></div>}
           {playing && <div className="shrink-0 h-0.5 bg-on-surface/10 overflow-hidden"><div key={current} className="h-full bg-primary origin-left" style={{ animation: `progress ${slide.interval}s linear both` }} /></div>}
           <footer className="shrink-0 h-14 relative flex items-center justify-center gap-0.5 px-3">
             {showMini && nat && <Minimap nat={nat} box={box} tf={tf} url={url} />}

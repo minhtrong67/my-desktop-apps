@@ -144,6 +144,22 @@ html[data-reduce] *, html[data-reduce] *::before, html[data-reduce] *::after { a
 
 /* ---------- dialogs & sheets ---------- */
 .scrim { background: color-mix(in srgb, var(--md-scrim) 40%, transparent); }
+/* Frosted glass (Android 17 style): a translucent tonal surface, a moderate background blur with a little extra saturation
+   and a hairline edge. The blur stays light so text keeps its contrast (unlike a heavy "liquid" glass). */
+.glass {
+  --g: var(--md-surface-container-high); --ga: 86%;
+  background: color-mix(in srgb, var(--g) var(--ga), transparent);
+  -webkit-backdrop-filter: blur(22px) saturate(1.6); backdrop-filter: blur(22px) saturate(1.6);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--md-on-surface) 9%, transparent), 0 6px 18px 2px rgb(0 0 0 / 0.16);
+}
+.glass-pop { --ga: 76%; }
+.glass-inverse { --g: var(--md-inverse-surface); --ga: 88%; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08), 0 4px 12px rgb(0 0 0 / 0.25); }
+.glass-bar { --g: var(--md-surface-container-highest); --ga: 74%; }
+.glass-success { --g: var(--x-success-container); --ga: 84%; }
+.glass-warning { --g: var(--x-warning-container); --ga: 84%; }
+.glass-error { --g: var(--md-error-container); --ga: 84%; }
+/* turned off in Settings: plain opaque surfaces */
+html[data-glass='off'] .glass { --ga: 100%; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .elev-1 { box-shadow: 0 1px 2px rgb(0 0 0 / 0.18), 0 1px 3px 1px rgb(0 0 0 / 0.1); }
 .elev-3 { box-shadow: 0 4px 8px 3px rgb(0 0 0 / 0.14), 0 1px 3px rgb(0 0 0 / 0.2); }
 .elev-5 { box-shadow: 0 8px 12px 6px rgb(0 0 0 / 0.14), 0 4px 4px rgb(0 0 0 / 0.2); }

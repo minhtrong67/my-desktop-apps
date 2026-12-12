@@ -1,10 +1,10 @@
 
 import {
-  ArrowUpRight, Bold, Check, Circle, Copy, Crop as CropIcon, Eraser, FlipHorizontal, FlipVertical, Highlighter, Italic, Lock, Minus, Pencil, Plus, RotateCcw, RotateCw, Save, Sparkles, Square,
-  Stamp, Trash2, Type, WandSparkles, Link2, Link2Off, Droplets, Grid3x3, X,
+  ArrowUpRight, Bold, Check, Circle, Copy, Eraser, FlipHorizontal, FlipVertical, Highlighter, Italic, Lock, Minus, Pencil, Plus, RotateCcw, RotateCw, Save, Square,
+  Stamp, Trash2, WandSparkles, Link2, Link2Off, Droplets, Grid3x3, X,
 } from "lucide-react";
 import { FILTERS, ZERO_ADJ, isMovable, type Adj, type EditState, type Engine, type Item, type TextItem } from "../lib/editorEngine";
-import { promptDialog, t, toast, useT, userData } from "../lib/store";
+import { promptDialog, t, useT, userData } from "../lib/store";
 import { Btn, IconBtn, Segmented, SliderRow, Switch, Chip } from "../components/ui";
 import { Select } from "../components/Select";
 import { cx, uid } from "../lib/utils";
@@ -64,7 +64,7 @@ export function CropPanel({ st, commit, tool, setTool, dims, live, commitDraft }
   };
   return (
     <div className="space-y-6">
-      <Section title={tt("ed.crop")} action={<Btn size="sm" kind="text" icon={RotateCcw} onClick={() => { setTool({ aspect: null }); commit(tt("reset"), (s) => ({ ...s, crop: { x: 0, y: 0, w: 1, h: 1 } })); }}>{tt("reset")}</Btn>}>
+      <Section title={tt("ed.ratio")} action={<Btn size="sm" kind="text" icon={RotateCcw} onClick={() => { setTool({ aspect: null }); commit(tt("reset"), (s) => ({ ...s, crop: { x: 0, y: 0, w: 1, h: 1 } })); }}>{tt("reset")}</Btn>}>
         <div className="flex flex-wrap gap-2">
           {ASPECTS.map((a) => {
             const on = a.v === "orig" ? !!tool.aspect && Math.abs(tool.aspect - dims.w / dims.h) < 0.001 : a.v === tool.aspect;

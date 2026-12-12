@@ -2,17 +2,17 @@ import { resolveLang } from "../lib/i18n";
 import { ScrollTimeline, type TimelineMark } from "./ScrollTimeline";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  AlertCircle, ArrowLeft, Check, CheckSquare, Copy, FolderInput, FolderOpen, FolderPlus, Heart, Images, Layers, Library, ListChecks, Pencil, RefreshCw, Search, Trash2, X, ImagePlus,
+  ArrowLeft, Check, CheckSquare, Copy, FolderInput, FolderOpen, FolderPlus, Heart, Images, Layers, Library, ListChecks, Pencil, RefreshCw, Search, Trash2, X, ImagePlus,
   Eye, FolderSearch, FilePenLine, MoveRight, Files, FolderHeart, SquareStack, ArrowUpDown, FileType, Folder, Rows3,
 } from "lucide-react";
-import { app, settings, setSetting, showMenu, t, useApp, userData, useSettings, useT, type MenuItem } from "../lib/store";
+import { app, setSetting, showMenu, t, useApp, userData, useSettings, useT, type MenuItem } from "../lib/store";
 import { api, isTauri, pickImages, reveal, src } from "../lib/tauri";
 import {
   addToAlbum, chooseFolder, copyImage, copyText, createAlbum, deleteAlbum, deleteFiles, loadLibrary, loadScopeEntries, openEditor, openPath, openViewer, refresh,
   removeFromAlbum, renameAlbum, renameDialog, setFavs, setScope, sortList, toggleFav, transferTo, isFav,
 } from "../lib/actions";
 import type { Entry, SortKey } from "../lib/types";
-import { clamp, cx, extOf, fmtSize } from "../lib/utils";
+import { cx, extOf } from "../lib/utils";
 import { Btn, Chip, EmptyState, IconBtn, Spinner, Tip } from "../components/ui";
 import { Select } from "../components/Select";
 
@@ -55,7 +55,7 @@ const Tile = memo(function Tile({ e, size, sel, fav, onClick, onCtx, onToggle, o
     <div className={cx("tile", sel && "sel")} style={{ width: w, height: h, animationDelay: `${(i % 24) * 18}ms` }}
       onClick={(ev) => onClick(e, ev)} onContextMenu={(ev) => onCtx(e, ev)} role="button" tabIndex={0}
       onKeyDown={(ev) => { if (ev.key === "Enter") onClick(e, ev as unknown as React.MouseEvent); if (ev.key === " ") { ev.preventDefault(); onToggle(e, ev.shiftKey); } }}>
-      {url ? <img src={url} alt={e.name} loading="lazy" decoding="async" draggable={false} onLoad={(ev) => (ev.currentTarget.style.opacity = "1")} style={{ opacity: 0 }} /> : <div className="skeleton absolute inset-0" />}
+      {url ? <img src={url} alt={e.name} loading="lazy" decoding="async" draggable={false} onLoad={(ev) => (ev.currentTarget.style.opacity = "1")} onError={(ev) => { const im = ev.currentTarget; if (!im.dataset.fb) { im.dataset.fb = "1"; im.src = src(e.path, e.mtime); } }} style={{ opacity: 0 }} /> : <div className="skeleton absolute inset-0" />}
       <button className="check" aria-label="select" onClick={(ev) => { ev.stopPropagation(); onToggle(e, ev.shiftKey); }}><Check size={16} strokeWidth={3} /></button>
       <button className={cx("fav", fav && "on")} aria-label={tt(fav ? "fav.remove" : "fav.add")} onClick={(ev) => { ev.stopPropagation(); onFav(e); }}><Heart size={16} fill={fav ? "currentColor" : "none"} /></button>
       <div className="cap">{e.name}</div>

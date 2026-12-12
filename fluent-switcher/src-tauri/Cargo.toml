@@ -1,0 +1,27 @@
+[package]
+name = "fluent-switcher"
+version = "0.1.0"
+description = "Tự động đổi wallpaper theo giao diện Sáng / Tối của Windows"
+authors = ["you"]
+edition = "2021"
+
+# Profiles are defined once in the workspace root Cargo.toml.
+
+[lib]
+name = "fluent_switcher_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon", "protocol-asset"] }
+tauri-plugin-dialog = "2"
+tauri-plugin-autostart = "2"
+tauri-plugin-single-instance = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[target.'cfg(windows)'.dependencies]
+winreg = "0.55"
+windows-sys = { version = "0.59", features = ["Win32_UI_WindowsAndMessaging"] }

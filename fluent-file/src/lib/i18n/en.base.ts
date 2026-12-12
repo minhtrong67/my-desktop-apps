@@ -240,7 +240,7 @@ export const enBase: Record<string, string> = {
   "settings.d.nav": "Show the folder tree on the left",
   "settings.d.details": "Show a preview and details of the selected item",
   "settings.autoTree": "Auto-expand the folder tree",
-  "settings.d.autoTree": "Open the sidebar tree down to the folder you are viewing. Off: the tree opens only when you click its arrows",
+  "settings.d.autoTree": "Expand the sidebar tree to the current folder",
   "cmd.newWindow": "New window",
   "cmd.openNewWindow": "Open in new window",
   "cmd.setWallpaper": "Set as desktop background",

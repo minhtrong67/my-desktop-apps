@@ -19,9 +19,9 @@ import { Tooltip } from './ui/Tooltip'
 import { ClaudeMark } from './ui/ClaudeMark'
 import type { K } from '../lib/dict'
 
-export const AUTHOR = 'minhtrong67'
-export const AI_NAME = 'Claude Sonnet 5.5'
-export const VERSION = __APP_VERSION__
+const AUTHOR = 'minhtrong67'
+const AI_NAME = 'Claude Sonnet 5.5'
+const VERSION = __APP_VERSION__
 
 export type SettingsTab = 'appearance' | 'general' | 'save' | 'about'
 const TABS: { id: SettingsTab; icon: LucideIcon; label: 'tabAppearance' | 'tabGeneral' | 'tabSave' | 'tabAbout' }[] = [
@@ -129,6 +129,9 @@ export function SettingsDialog({ open, tab, onTab, onClose, s, downloads, onRese
         <Row label={t('sContrast')}>
           <Segmented value={s.contrast} onChange={(v) => set({ contrast: v })} options={[{ value: 0, label: t('cStd') }, { value: 0.5, label: t('cMed') }, { value: 1, label: t('cHigh') }]} />
         </Row>
+      </Group>
+      <Group>
+        <div className="py-1.5"><Switch checked={s.glass} onChange={(v) => set({ glass: v })} label={t('glass')} hint={t('glassHint')} /></div>
       </Group>
     </>
   )

@@ -48,7 +48,8 @@ export type ViewMode = 'list' | 'grid';
 export type Lang = 'auto' | 'en' | 'vi';
 export type ThemeMode = 'system' | 'light' | 'dark';
 /** Window material: Mica (default), Acrylic or Mica Alt */
-export type Backdrop = 'mica' | 'acrylic' | 'mica-alt';
+export type Backdrop = 'mica' | 'mica-alt' | 'acrylic' | 'smoke';
+export type TextSize = 'small' | 'medium' | 'large';
 export type RepeatMode = 'off' | 'all' | 'one';
 export type Fit = 'contain' | 'cover' | 'fill';
 export type Screen = 'home' | 'player' | 'settings';
@@ -69,6 +70,8 @@ export interface Settings {
   /** Follow the accent color of the device (on by default) */
   accentAuto: boolean;
   backdrop: Backdrop;
+  /** Interface scale: small 90 %, medium 100 %, large 115 % */
+  textSize: TextSize;
   sidebarCollapsed: boolean;
   resume: boolean;
   autoQueue: boolean;
@@ -95,6 +98,7 @@ export const defaultSettings: Settings = {
   accentColor: '#0078D4',
   accentAuto: true,
   backdrop: 'mica',
+  textSize: 'medium',
   sidebarCollapsed: false,
   resume: true,
   autoQueue: true,

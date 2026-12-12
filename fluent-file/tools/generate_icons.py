@@ -78,14 +78,18 @@ def shadow(img, box, r, dy, blur, alpha):
 
 
 def fit_to_canvas(img, fill=0.96):
-    """Windows icons use (almost) the whole canvas: crop to the artwork and scale it to ~96% of the width, centred."""
+    """Windows icons use (almost) the whole canvas: scale the artwork to ~96% of the width, centred.
+    The soft shadow around the folder is kept (cropped with a margin) so it fades out instead of ending in a hard edge."""
     alpha = img.getchannel("A").point(lambda v: 255 if v > 70 else 0)
-    box = alpha.getbbox()
+    core = alpha.getbbox()
+    pad = round(max(core[2] - core[0], core[3] - core[1]) * 0.14)
+    box = (max(0, core[0] - pad), max(0, core[1] - pad), min(img.width, core[2] + pad), min(img.height, core[3] + pad))
     art = img.crop(box)
-    scale = DESIGN * fill / max(art.size)
+    scale = DESIGN * fill / max(core[2] - core[0], core[3] - core[1])
     art = art.resize((max(1, round(art.width * scale)), max(1, round(art.height * scale))), Image.LANCZOS)
     out = Image.new("RGBA", (DESIGN, DESIGN), (0, 0, 0, 0))
-    out.alpha_composite(art, ((DESIGN - art.width) // 2, (DESIGN - art.height) // 2))
+    cx, cy = (core[0] + core[2]) / 2, (core[1] + core[3]) / 2
+    out.alpha_composite(art, (round(DESIGN / 2 - (cx - box[0]) * scale), round(DESIGN / 2 - (cy - box[1]) * scale)))
     return out
 
 
@@ -273,12 +277,11 @@ card.save(WEB / "og-image.png")
 # The artwork is cropped to what is drawn, scaled to a share of the tile and centred, so it keeps its own proportions and sits in the
 # middle of every tile (square, wide, splash) instead of floating in a padded square.
 STORE = ICONS / "store"
-LISTING = STORE / "listing"
-for d in (STORE, LISTING):
-    d.mkdir(parents=True, exist_ok=True)
+
+STORE.mkdir(parents=True, exist_ok=True)
 _art = master("app", True)
 # crop to what is visibly drawn: the soft shadow below alpha 8 is ignored, so no hard edge of it is left at the border of the crop
-_art = _art.crop(_art.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox())
+_art = _art.crop(_art.getchannel("A").point(lambda v: 255 if v > 0 else 0).getbbox())
 
 
 def tile(w, h, fill_w=None, fill_h=None, bg=(0, 0, 0, 0)):
@@ -308,16 +311,42 @@ for px in (16, 24, 32, 48, 256):
     img.save(STORE / f"Square44x44Logo.targetsize-{px}.png")
     img.save(STORE / f"Square44x44Logo.targetsize-{px}_altform-unplated.png")
     img.save(STORE / f"Square44x44Logo.targetsize-{px}_altform-lightunplated.png")
-# Store listing: 1:1 app icon (300 and 1080 px) and the 2:3 poster (720 x 1080), on the brand surface colour
-tile(300, 300, 0.80).save(LISTING / "Icon_300x300.png")
-tile(1080, 1080, 0.80).save(LISTING / "Icon_1080x1080.png")
-poster = Image.new("RGBA", (720, 1080), SURFACE + (255,))
-pd = ImageDraw.Draw(poster)
-pd.ellipse((-220, -260, 640, 600), fill=(214, 232, 250, 255))
-pd.ellipse((180, 520, 940, 1280), fill=(188, 214, 244, 255))
-poster.alpha_composite(tile(720, 720, 0.74), (0, 150))
-pd.text((360, 880), "Fluent File", font=font(64, True), fill=(26, 26, 26), anchor="mm")
-pd.text((360, 950), "A fast, simple file manager", font=font(30), fill=(92, 92, 92), anchor="mm")
-poster.convert("RGB").save(LISTING / "Poster_720x1080.png")
+# Store listing images for Partner Center (folder store-logos/ at the project root), on the brand surface colour
+STORE_LOGOS = ROOT / "store-logos"
+STORE_LOGOS.mkdir(exist_ok=True)
+for old_file in STORE_LOGOS.glob("*.png"):
+    old_file.unlink()
+# 1:1 app tile icons: 300, 150 and 71 px (transparent)
+for px, fillw in ((300, 0.80), (150, 0.80), (71, 0.86)):
+    tile(px, px, fillw).save(STORE_LOGOS / f"AppTileIcon_{px}x{px}.png")
+
+
+def backdrop(w, h):
+    """soft blue circles on the surface colour, drawn at 2160-high scale and resized so every size looks the same"""
+    k = h / 2160
+    img = Image.new("RGBA", (round(w), round(h)), SURFACE + (255,))
+    d = ImageDraw.Draw(img)
+    if w < h:   # poster
+        d.ellipse((-440 * k, -520 * k, 1280 * k, 1200 * k), fill=(214, 232, 250, 255))
+        d.ellipse((360 * k, 1040 * k, 1880 * k, 2560 * k), fill=(188, 214, 244, 255))
+    else:       # box art
+        d.ellipse((-420 * k, -520 * k, 1300 * k, 1200 * k), fill=(214, 232, 250, 255))
+        d.ellipse((1000 * k, 1020 * k, 2520 * k, 2540 * k), fill=(188, 214, 244, 255))
+    return img
+
+
+# 1:1 box art: 1080 and 2160 px
+for px in (1080, 2160):
+    box_art = backdrop(px, px)
+    box_art.alpha_composite(tile(px, px, 0.70))
+    box_art.convert("RGB").save(STORE_LOGOS / f"BoxArt_{px}x{px}.png")
+# 2:3 poster art (Partner Center calls it 9:16): 720 x 1080 and 1440 x 2160 px, drawn once at the large size
+big = backdrop(1440, 2160)
+big.alpha_composite(tile(1440, 1440, 0.74), (0, 300))
+bd = ImageDraw.Draw(big)
+bd.text((720, 1760), "Fluent File", font=font(128, True), fill=(26, 26, 26), anchor="mm")
+bd.text((720, 1900), "A fast, simple file manager", font=font(60), fill=(92, 92, 92), anchor="mm")
+big.convert("RGB").save(STORE_LOGOS / "PosterArt_1440x2160.png")
+big.convert("RGB").resize((720, 1080), Image.LANCZOS).save(STORE_LOGOS / "PosterArt_720x1080.png")
 
 print("Icons generated in", ICONS)

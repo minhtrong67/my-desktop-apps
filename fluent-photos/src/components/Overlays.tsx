@@ -24,7 +24,7 @@ export function TooltipHost() {
   if (!tip) return null;
   return createPortal(
     <div ref={ref} role="tooltip" key={tip.label} style={{ left: pos?.x ?? 0, top: pos?.y ?? 0, opacity: pos ? 1 : 0 }}
-      className="fixed z-[200] pointer-events-none flex items-center gap-2 px-3 py-1.5 rounded-md acrylic bg-surface-container text-on-surface border border-outline-variant text-xs shadow-e3 max-w-[18rem] anim-pop">
+      className="fixed z-[200] pointer-events-none flex items-center gap-2 px-3 py-1.5 rounded-md bg-surface-container text-on-surface border border-outline-variant text-xs shadow-e3 max-w-[18rem] anim-pop">
       <span>{tip.label}</span>
       {tip.kbd && <kbd className="px-1.5 h-5 inline-flex items-center rounded bg-on-surface/10 text-[.68rem] font-sans text-on-surface-variant">{tip.kbd}</kbd>}
     </div>, document.body);
@@ -58,7 +58,7 @@ export function MenuHost() {
     <>
       <div className="fixed inset-0 z-[150]" onMouseDown={hideMenu} onContextMenu={(e) => { e.preventDefault(); hideMenu(); }} />
       <div ref={ref} role="menu" style={{ left: pos?.x ?? 0, top: pos?.y ?? 0, opacity: pos ? 1 : 0, transformOrigin: pos?.origin }}
-        className="fixed z-[160] min-w-[12rem] max-w-[min(22rem,calc(100vw-16px))] max-h-[calc(100vh-16px)] overflow-y-auto p-1 rounded-lg acrylic bg-surface-container shadow-e3 border border-outline-variant anim-scale">
+        className="fixed z-[160] min-w-[12rem] max-w-[min(22rem,calc(100vw-16px))] max-h-[calc(100vh-16px)] overflow-y-auto p-1 rounded-lg bg-surface-container shadow-e3 border border-outline-variant anim-scale">
         {m.items.map((it, i) => it.divider ? <div key={i} className="divider my-1 mx-[-4px]" /> : (
           <button key={i} role="menuitem" disabled={it.disabled} onClick={() => { hideMenu(); it.run?.(); }}
             className={cx("w-full flex items-center gap-3 h-9 px-3 rounded-md text-sm text-left transition-colors disabled:opacity-40",
@@ -139,10 +139,10 @@ export function Modal({ open, onClose, title, icon: Icon, children, actions, wid
   }, [open, onClose]);
   if (!mounted) return null;
   return createPortal(
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6">
+    <div className="fixed inset-x-0 bottom-0 z-[100] flex items-center justify-center p-4 sm:p-6" style={{ top: "var(--tb-h, 0px)" }}>
       <div className={cx("absolute inset-0 scrim-bg", closing ? "opacity-0 transition-opacity duration-150" : "anim-fade")} onMouseDown={onClose} />
       <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} style={{ ["--w" as string]: `${width}px` }}
-        className={cx("relative w-[min(var(--w),100%)] outline-none acrylic bg-[var(--c-dialog)] text-on-surface shadow-e4 border border-outline-variant flex flex-col overflow-hidden rounded-lg max-h-[92vh]",
+        className={cx("relative w-[min(var(--w),100%)] outline-none bg-[var(--c-dialog)] text-on-surface shadow-e4 border border-outline-variant flex flex-col overflow-hidden rounded-lg max-h-[92vh]",
           tall && "h-[min(46rem,92vh)]", closing ? "opacity-0 scale-[.97] transition-[opacity,transform] duration-150" : "anim-dialog")}>
         <header className="flex items-center gap-3 pl-6 pr-3 pt-4 pb-3 shrink-0">
           {Icon && <Icon size={20} strokeWidth={1.75} className="text-accent shrink-0" />}

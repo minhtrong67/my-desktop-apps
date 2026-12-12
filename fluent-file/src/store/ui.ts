@@ -48,17 +48,26 @@ const get = useUI.getState;
 
 let toastSeq = 1;
 const toastTimers = new Map<number, number[]>();
-/** A toast; repeating the same message just bumps a counter on the visible one instead of stacking another card. */
-export function toast(msg: string, kind: ToastKind = 'info', ms = 3600) {
-  const same = get().toasts.find((t) => t.msg === msg && t.kind === kind && !t.leaving);
-  const id = same ? same.id : toastSeq++;
-  if (same) { (toastTimers.get(id) ?? []).forEach((h) => window.clearTimeout(h)); set((s) => ({ toasts: s.toasts.map((t) => (t.id === id ? { ...t, count: (t.count ?? 1) + 1 } : t)) })); }
-  else set((s) => ({ toasts: [...s.toasts.slice(-3), { id, kind, msg }] }));
+/** how long a toast stays: short for good news, longer for warnings and errors, a little more for longer text; never more than 8 s */
+const toastMs = (msg: string, kind: ToastKind) => Math.min(8000, ({ info: 3000, success: 2800, warning: 4500, error: 5500 }[kind]) + Math.max(0, msg.length - 50) * 45);
+function armToast(id: number, ms: number) {
+  (toastTimers.get(id) ?? []).forEach((h) => window.clearTimeout(h));
   const hide = window.setTimeout(() => set((s) => ({ toasts: s.toasts.map((t) => (t.id === id ? { ...t, leaving: true } : t)) })), ms);
   const rm = window.setTimeout(() => { toastTimers.delete(id); set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })); }, ms + 260);
   toastTimers.set(id, [hide, rm]);
 }
+/** A toast; repeating the same message just bumps a counter on the visible one instead of stacking another card. */
+export function toast(msg: string, kind: ToastKind = 'info', ms = toastMs(msg, kind)) {
+  const same = get().toasts.find((t) => t.msg === msg && t.kind === kind && !t.leaving);
+  const id = same ? same.id : toastSeq++;
+  if (same) set((s) => ({ toasts: s.toasts.map((t) => (t.id === id ? { ...t, count: (t.count ?? 1) + 1 } : t)) }));
+  else set((s) => ({ toasts: [...s.toasts.slice(-2), { id, kind, msg }] }));
+  armToast(id, ms);
+}
+/** hovering a toast keeps it on screen; it leaves shortly after the pointer does */
+export const holdToast = (id: number, on: boolean) => { if (on) (toastTimers.get(id) ?? []).forEach((h) => window.clearTimeout(h)); else armToast(id, 1500); };
 export const dismissToast = (id: number) => {
+  (toastTimers.get(id) ?? []).forEach((h) => window.clearTimeout(h)); toastTimers.delete(id);
   set((s) => ({ toasts: s.toasts.map((t) => (t.id === id ? { ...t, leaving: true } : t)) }));
   window.setTimeout(() => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })), 240);
 };

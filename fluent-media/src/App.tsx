@@ -10,6 +10,8 @@ import { SettingsView } from './views/Settings';
 import { useCurrent, useStore } from './lib/store';
 import { engine } from './lib/engine';
 import { applyTheme, applyThemeAnimated, effectiveAccent, isDarkMode } from './lib/theme';
+import type { ThemeMode } from './lib/types';
+import { applyTextSize } from './lib/window';
 import { launchArgs } from './lib/tauri';
 import { resolveLang, tr } from './lib/i18n';
 import { useT } from './lib/useT';
@@ -24,9 +26,12 @@ export default function App() {
   const accentManual = useStore((s) => s.settings.accentColor);
   const systemAccent = useStore((s) => s.systemAccent);
   const backdrop = useStore((s) => s.settings.backdrop);
+  const textSize = useStore((s) => s.settings.textSize);
   const language = useStore((s) => s.settings.language);
   const alwaysOnTop = useStore((s) => s.settings.alwaysOnTop);
   const accent = effectiveAccent(accentAuto, accentManual, systemAccent);
+  // Smoke is a dark translucent layer in both modes, so it always uses the dark theme
+  const mode: ThemeMode = backdrop === 'smoke' ? 'dark' : themeMode;
   const dragOver = useStore((s) => s.dragOver);
   const cur = useCurrent();
 
@@ -57,30 +62,32 @@ export default function App() {
     // the device color arriving for the first time is part of startup, not a user change: no cross-fade
     const systemArrived = prevSystem.current === null && systemAccent !== null;
     prevSystem.current = systemAccent;
-    if (firstTheme.current || systemArrived) { firstTheme.current = false; applyTheme(accent, themeMode); }
-    else applyThemeAnimated(accent, themeMode);
-  }, [accent, themeMode, systemAccent]);
+    if (firstTheme.current || systemArrived) { firstTheme.current = false; applyTheme(accent, mode); }
+    else applyThemeAnimated(accent, mode);
+  }, [accent, mode, systemAccent]);
 
   // window material (Mica / Acrylic / Mica Alt), tinted to match light / dark; follows the OS theme in "System" mode
   useEffect(() => {
     let alive = true;
-    const apply = () => applyBackdrop(backdrop, isDarkMode(themeMode), themeMode).then((r) => alive && useStore.setState({ backdropApplied: r }));
+    const apply = () => applyBackdrop(backdrop, isDarkMode(mode), mode).then((r) => alive && useStore.setState({ backdropApplied: r }));
     void apply();
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
     const onChange = () => {
-      if (themeMode !== 'system') return;
+      if (mode !== 'system') return;
       applyTheme(accent, 'system');
       void apply();
     };
     mq.addEventListener('change', onChange);
     return () => { alive = false; mq.removeEventListener('change', onChange); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [backdrop, themeMode]);
+  }, [backdrop, mode]);
 
   // remembered for the next launch so the first paint already has the right colors
   useEffect(() => {
-    try { localStorage.setItem('app-theme', JSON.stringify({ accent, mode: themeMode, backdrop })); } catch { /* ignore */ }
-  }, [accent, themeMode, backdrop]);
+    try { localStorage.setItem('app-theme', JSON.stringify({ accent, mode, backdrop, textSize })); } catch { /* ignore */ }
+  }, [accent, mode, backdrop, textSize]);
+
+  useEffect(() => { void applyTextSize(textSize); }, [textSize]);
 
   useEffect(() => { document.documentElement.lang = resolveLang(language); }, [language]);
 

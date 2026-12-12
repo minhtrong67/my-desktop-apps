@@ -1,14 +1,24 @@
 <div align="center">
 
-<img src="icon-512.png" alt="Fluent Photos" width="120" />
+<img src="src-tauri/icons/icon.png" alt="Fluent Photos" width="128" />
 
 # Fluent Photos
 
-**A fast, modern photo viewer and editor for Windows, built with Microsoft Fluent Design.**
+**A fast, modern photo viewer and editor for Windows, built with Fluent Design.**
 
-Tauri 2 · React 18 · TypeScript · Tailwind CSS 4 · Rust
+[![Get it from Microsoft Store](https://img.shields.io/badge/Microsoft%20Store-Get%20it-0078D4?logo=microsoft&logoColor=white)](https://apps.microsoft.com/detail/9NM8XJ3RL0NT)
+![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?logo=windows11&logoColor=white)
+![Version](https://img.shields.io/badge/version-2.1.0-2ea44f)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+![Open source](https://img.shields.io/badge/open%20source-100%25-brightgreen)
+
+<br />
+
+<img src="https://skillicons.dev/icons?i=tauri,rust,react,ts,vite,tailwind,pnpm&perline=7" alt="Tauri, Rust, React, TypeScript, Vite, Tailwind CSS, pnpm" />
 
 </div>
+
+<br />
 
 <p align="center">
   <img src="screenshots/image01.png" alt="Library" width="49%" />
@@ -19,135 +29,152 @@ Tauri 2 · React 18 · TypeScript · Tailwind CSS 4 · Rust
   <img src="screenshots/image04.png" alt="Settings" width="49%" />
 </p>
 
-## Highlights
+## ✨ Highlights
 
-- **Fluent Design.** Windows 11 look and feel with a system font, Lucide icons and your Windows accent color.
-- **Window effects.** Mica, Mica Alt, Acrylic, Acrylic Alt, Frosted glass, Liquid glass, or solid colors. Each has its own style.
-- **A viewer that stays out of the way.** No toolbar, button or panel is ever drawn on top of a picture. Full screen hides every control.
-- **Built for large libraries.** Virtualized grid, cached thumbnails and recursive folder scanning stay smooth with thousands of pictures.
-- **Light on resources.** Only the picture on screen is kept in memory; heavy screens load on demand.
-- **Local and private.** Everything stays on your PC. No account, no cloud, no tracking.
-- **English and Vietnamese.** Follows your system language, or choose one.
+| | |
+|---|---|
+| 🎨 **Fluent Design** | Windows 11 look with real Mica, a built-in title bar, the system font and your Windows accent color. |
+| 🪟 **Window effects** | Mica (default), Mica Alt, Acrylic and Smoke, with a live preview for each. |
+| 🖼️ **Calm viewer** | Nothing is ever drawn on top of a picture. Full screen hides every control. |
+| ⚡ **Fast and light** | Virtualized grid, cached thumbnails and lazy loaded screens keep memory low. |
+| 🔒 **Private** | Everything stays on your PC. No account, no cloud, no tracking. |
+| 🌐 **English and Vietnamese** | Follows your system language, or choose one. |
 
-## Features
+## 📸 Features
 
 **Library**
-- Scans a folder and all of its sub folders (default: your Pictures folder, or any folder you choose).
-- Group by day, sort, filter by folder or format, and search by name.
-- A timeline scroll bar with month and year markers: drag it to jump through thousands of pictures.
-- Favorites, albums, duplicate finder, batch rename, copy or move to a folder, and move to the Recycle Bin with undo.
-- Drag and drop pictures or folders, or open them from Explorer.
+- Scans a folder and its sub folders (default: Pictures).
+- Group by day, sort, filter by folder or format, search by name.
+- Timeline scroll bar with month and year markers.
+- Favorites, albums, duplicate finder, batch rename, copy or move, Recycle Bin with undo.
+- Drag and drop, or open pictures from Explorer.
 
 **Viewer**
-- Smooth zoom and pan, fit or 100%, rotate, full screen and slideshow (fade, slide or zoom).
-- Details panel with EXIF data, histogram and map link. Optional picture strip.
-- Copy the image, copy its path, set as wallpaper, show in Explorer.
+- Smooth zoom and pan, rotate, full screen, slideshow (fade, slide, zoom).
+- Details panel with EXIF, histogram and map link. Optional picture strip.
+- Copy image or path, set as wallpaper, show in Explorer.
 
 **Editor**
-- Crop with aspect ratios, rotate, flip and straighten.
-- Brightness, contrast, saturation, warmth, tint, highlights, shadows, sharpness, vignette and more, with auto enhance and presets.
+- Crop, rotate, flip and straighten.
+- Brightness, contrast, saturation, warmth, tint, highlights, shadows, sharpness, vignette, auto enhance.
 - Filters, drawing, shapes, text, stickers and blur.
-- Undo and redo, before/after compare, save, save as, and export with quality control. EXIF data is kept when saving JPEGs.
+- Undo and redo, before/after, save, save as, export. EXIF is kept when saving JPEG.
 
-**Formats:** JPG, PNG, GIF, WebP, BMP, ICO, AVIF and SVG.
+**Formats:** JPG, PNG, GIF, WebP, BMP, ICO, AVIF.
 
-## Settings
+## ⚙️ Settings
 
 | Section | Options |
 |---|---|
-| Appearance | Theme, window effect, accent color (automatic, preset or custom), text size, language, reduce motion |
-| Sidebar | Drag its edge to resize (double-click to reset) |
-| Window | Remember size and position, or always open maximized |
+| Appearance | Language, theme (system, light, dark), accent color (automatic by default), text size, background effect |
+| Window | Remember size and position, or always start maximized |
 | Library | Library folder, scan on startup |
-| Viewer | JPEG quality, keep EXIF data, confirm before deleting |
+| Viewer | JPEG quality, keep EXIF, confirm before deleting |
 
-**Window effects:** Mica and Mica Alt need Windows 11. Acrylic works on Windows 10 and 11 and can slow down resizing on some PCs. Frosted glass and Liquid glass are drawn by the app on top of Acrylic. If an effect is not supported, the app falls back to solid colors.
+**Background effects**
 
-## Keyboard shortcuts
+| Effect | Look | Notes |
+|---|---|---|
+| Mica *(default)* | Soft tint from your wallpaper | Light on resources. Windows 11 |
+| Mica Alt | Deeper tint that sets the title bar apart | Windows 11 22H2 or later |
+| Acrylic | Frosted glass that blurs what is behind | Uses more resources |
+| Smoke | Dark translucent layer, always dark | Windows 10 and 11 |
 
-| Key | Action |
-|---|---|
-| `←` `→` | Previous / next picture |
-| `+` `-` `Ctrl + Wheel` | Zoom |
-| `0` `1` | Fit / actual size |
-| `F` | Full screen |
-| `I` | Details |
-| `H` | Favorite |
-| `S` | Slideshow |
-| `R` `Shift+R` | Rotate right / left |
-| `E` | Edit |
-| `Ctrl+C` | Copy image |
-| `Del` | Delete |
-| `Ctrl+A` | Select all |
-| `Ctrl+Z` `Ctrl+Y` | Undo / redo |
-| `Ctrl+S` | Save |
-| `Ctrl+F` | Search |
-| `Ctrl+O` | Open folder |
-| `F5` | Refresh |
-| `Ctrl+,` | Settings |
-| `Esc` | Back / close |
+If an effect is not supported, the app uses solid colors.
 
-## Getting started
+## ⌨️ Keyboard shortcuts
 
-### Requirements
+| Key | Action | Key | Action |
+|---|---|---|---|
+| `←` `→` | Previous / next | `E` | Edit |
+| `+` `-` `Ctrl+Wheel` | Zoom | `Ctrl+C` | Copy image |
+| `0` `1` | Fit / actual size | `Del` | Delete |
+| `F` | Full screen | `Ctrl+A` | Select all |
+| `I` | Details | `Ctrl+Z` `Ctrl+Y` | Undo / redo |
+| `H` | Favorite | `Ctrl+S` | Save |
+| `S` | Slideshow | `Ctrl+F` | Search |
+| `R` `Shift+R` | Rotate right / left | `Ctrl+O` | Open folder |
+| `F5` | Refresh | `Ctrl+,` | Settings |
+| `Esc` | Back / close | | |
 
-- Windows 10 (1809 or later) or Windows 11 with the [WebView2 runtime](https://developer.microsoft.com/microsoft-edge/webview2/) (included in Windows 11)
-- [Node.js](https://nodejs.org) 20 or later and [pnpm](https://pnpm.io)
-- [Rust](https://www.rust-lang.org/tools/install) (stable) with the MSVC build tools, see the [Tauri prerequisites](https://tauri.app/start/prerequisites/)
+## 🚀 Getting started
 
-### Run
+**Requirements:** Windows 10 (1809+) or 11 with [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/), [Node.js](https://nodejs.org) 20+, [pnpm](https://pnpm.io), and [Rust](https://www.rust-lang.org/tools/install) with the MSVC build tools ([Tauri prerequisites](https://tauri.app/start/prerequisites/)).
 
-```bash
+```powershell
 pnpm install
-pnpm dev        # run the app (Tauri + Vite) with hot reload
+pnpm dev                 # run the app with hot reload
+pnpm build               # release build and NSIS installer
+pnpm build --no-bundle   # release exe only
 ```
 
-### Build the installer
+### Package for the Microsoft Store (MSIX)
 
-```bash
-pnpm build
+Needs the Windows 10/11 SDK. Run in PowerShell from the project folder:
+
+```powershell
+pnpm install
+pnpm build --no-bundle
+
+# once, as Administrator: create and trust a test certificate
+Unblock-File .\msix\build-msix.ps1
+.\msix\build-msix.ps1 -NewTestCert
+
+# 1. signed test package, then install it
+.\msix\build-msix.ps1 -Version 2.1.0.0 -SkipBuild -Pfx .\msix\test-cert.pfx -PfxPassword test1234
+Add-AppxPackage .\msix\out\FluentPhotos_2.1.0.0_x64.msix
+
+# 2. remove the test package
+Get-AppxPackage minhtrong67.FluentPhotos | Remove-AppxPackage
+
+# 3. package for the Store (unsigned, Microsoft signs it)
+.\msix\build-msix.ps1 -Version 2.1.0.0 -SkipBuild
 ```
 
-The NSIS installer is written to `target/release/bundle/nsis/` (or `src-tauri/target/release/bundle/nsis/` when the project is built on its own).
+Other commands: `pnpm web` (interface only, in a browser), `pnpm typecheck`, `cargo test` (in `src-tauri`).
 
-### Other commands
-
-| Command | Description |
-|---|---|
-| `pnpm web` | Run only the interface in a browser |
-| `pnpm typecheck` | Type-check the TypeScript code |
-| `cargo test` (in `src-tauri`) | Run the Rust unit tests |
-
-## Project structure
+## 🗂️ Project structure
 
 ```
 fluent-photos/
-├── src/                  Interface (React + Vite)
-│   ├── components/       Buttons, menus, dialogs, toasts, select
-│   ├── features/         Gallery, Viewer, Editor, Settings, Dialogs
-│   ├── lib/              State, translations, theme and window effects, actions, editor engine
-│   └── public/           App icon
-├── src-tauri/            Desktop app (Rust)
-│   ├── src/lib.rs        Commands: scanning, thumbnails, EXIF, saving, Recycle Bin, window handling
-│   ├── src/winstate.rs   Window size and position memory (unit tested)
-│   ├── icons/            App icons (ICO 16-256 px, PNG)
-│   └── installer/        Installer and uninstaller icons and images
+├── src/                   React + Vite interface
+│   ├── components/        TitleBar, buttons, menus, dialogs, toasts, select
+│   ├── features/          Gallery, Viewer, Editor, Settings, Dialogs
+│   └── lib/               State, translations, theme and effects, actions, editor engine
+├── src-tauri/             Rust app (Tauri 2)
+│   ├── src/lib.rs         Scanning, thumbnails, EXIF, saving, Recycle Bin, window handling
+│   ├── src/winstate.rs    Window size and position memory (unit tested)
+│   ├── capabilities/      Window permissions
+│   ├── icons/             App icons (ICO 16 to 256 px, PNG)
+│   └── installer/         NSIS installer images
+├── msix/                  Microsoft Store package: manifest, assets, build script
 └── screenshots/
 ```
 
-## Tech stack
+## 🧰 Tech stack
 
-| Area | Technology |
-|---|---|
-| Shell | [Tauri 2](https://tauri.app) (Rust, WebView2) |
-| Interface | React 18, TypeScript, Vite 6, Tailwind CSS 4 |
-| Icons | [Lucide](https://lucide.dev) |
-| Imaging | Canvas (editor), `image` and `kamadak-exif` crates (Rust) |
+<table>
+  <tr>
+    <td align="center" width="110"><a href="https://tauri.app"><img src="https://skillicons.dev/icons?i=tauri" width="48" /></a><br />Tauri 2</td>
+    <td align="center" width="110"><a href="https://www.rust-lang.org"><img src="https://skillicons.dev/icons?i=rust" width="48" /></a><br />Rust</td>
+    <td align="center" width="110"><a href="https://react.dev"><img src="https://skillicons.dev/icons?i=react" width="48" /></a><br />React 18</td>
+    <td align="center" width="110"><a href="https://www.typescriptlang.org"><img src="https://skillicons.dev/icons?i=ts" width="48" /></a><br />TypeScript</td>
+    <td align="center" width="110"><a href="https://vite.dev"><img src="https://skillicons.dev/icons?i=vite" width="48" /></a><br />Vite 6</td>
+    <td align="center" width="110"><a href="https://tailwindcss.com"><img src="https://skillicons.dev/icons?i=tailwind" width="48" /></a><br />Tailwind 4</td>
+  </tr>
+</table>
 
-## Credits
+Icons by [Lucide](https://lucide.dev). Imaging with Canvas (editor) and the `image` and `kamadak-exif` crates.
 
-Created by **minhtrong67**. Built with the help of Claude Sonnet 5.5.
+## 🤝 Contributing
 
-## License
+Fluent Photos is fully open source. Issues and pull requests are welcome.
+
+## 👤 Credits
+
+- Author: **minhtrong67**
+- AI support: **Claude Sonnet 5.5**
+
+## 📄 License
 
 Released under the [MIT License](LICENSE).

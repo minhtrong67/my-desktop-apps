@@ -19,10 +19,14 @@ export const DEFAULTS: Settings = {
   slide: { interval: 4, transition: "fade", shuffle: false, loop: true }, windowMode: "remember",
 };
 const SKEY = "mp.settings.v2";
+const MATERIALS_OK: Material[] = ["mica", "mica-alt", "acrylic", "smoke"];
 function loadSettings(): Settings {
   try {
     const raw = JSON.parse(localStorage.getItem(SKEY) || "{}");
-    return { ...DEFAULTS, ...raw, slide: { ...DEFAULTS.slide, ...(raw.slide || {}) } };
+    const s = { ...DEFAULTS, ...raw, slide: { ...DEFAULTS.slide, ...(raw.slide || {}) } } as Settings;
+    // effects removed in 2.1 fall back: the old glass styles were Acrylic based, anything else becomes Mica
+    if (!MATERIALS_OK.includes(s.material)) s.material = ["acrylic-alt", "frosted", "liquid"].includes(s.material as string) ? "acrylic" : "mica";
+    return s;
   } catch { return DEFAULTS; }
 }
 export const settings = createStore<Settings>(loadSettings());
@@ -53,7 +57,7 @@ export interface AppState {
   dir: string; entries: Entry[]; scopeEntries: Entry[]; loading: boolean; loaded: boolean;
   current: string | null; ctx: string[]; selection: string[]; selecting: boolean;
   search: string; folder: string; format: string;
-  settingsOpen: boolean; aboutOpen: boolean; dupOpen: boolean; editorDirty: boolean; version: number;
+  settingsOpen: boolean; dupOpen: boolean; editorDirty: boolean; version: number;
   /** true while the viewer is full screen (the chrome is hidden, so toasts must not cover the picture) */
   viewerFull: boolean;
   /** false when the chosen window material is not supported by this Windows version */
@@ -62,7 +66,7 @@ export interface AppState {
 export const app = createStore<AppState>({
   view: "gallery", scope: { kind: "all" }, dir: "", entries: [], scopeEntries: [], loading: false, loaded: false,
   current: null, ctx: [], selection: [], selecting: false, search: "", folder: "", format: "",
-  settingsOpen: false, aboutOpen: false, dupOpen: false, editorDirty: false, version: 0, viewerFull: false, materialOk: true,
+  settingsOpen: false, dupOpen: false, editorDirty: false, version: 0, viewerFull: false, materialOk: true,
 });
 export const useApp = <R,>(sel: (s: AppState) => R) => app.use(sel);
 

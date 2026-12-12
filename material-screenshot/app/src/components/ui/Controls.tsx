@@ -38,7 +38,7 @@ export function Switch({ checked, onChange, label, hint, icon: Icon }: { checked
   )
 }
 
-export interface SegOpt<T extends string | number> { value: T; label?: string; icon?: LucideIcon; tip?: string }
+interface SegOpt<T extends string | number> { value: T; label?: string; icon?: LucideIcon; tip?: string }
 /** Connected button group; the selected item morphs to a rounder shape. */
 export function Segmented<T extends string | number>({ value, onChange, options, className, wrap }: { value: T; onChange: (v: T) => void; options: SegOpt<T>[]; className?: string; wrap?: boolean }) {
   return (

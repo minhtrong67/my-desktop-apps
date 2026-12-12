@@ -1,103 +1,118 @@
 <div align="center">
 
-<img src="public/icon.png" alt="Fluent Media" width="112" />
+<img src="public/icon.png" alt="Fluent Media" width="120" />
 
 # Fluent Media
 
-**A fast, lightweight video player for Windows, built with Fluent Design.**
+**A fast, lightweight video player for Windows with a native Fluent Design look.**
 
-![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D4)
-![Tauri](https://img.shields.io/badge/Tauri-2-24C8DB)
-![License](https://img.shields.io/badge/license-MIT-green)
-![AI assistant](https://img.shields.io/badge/AI%20assistant-Claude%20Sonnet%205.5-8764B8)
+[![Get it from Microsoft Store](https://img.shields.io/badge/Microsoft%20Store-Get%20it-0078D4?logo=microsoftstore&logoColor=white)](https://apps.microsoft.com/detail/9NB61FT0BWQV)
+![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?logo=windows11&logoColor=white)
+![License](https://img.shields.io/badge/license-MIT-2EA44F)
+![Open source](https://img.shields.io/badge/open%20source-100%25-8764B8)
+
+<img src="https://skillicons.dev/icons?i=tauri,rust,react,ts,vite,tailwind,pnpm" alt="Tauri, Rust, React, TypeScript, Vite, Tailwind CSS, pnpm" />
 
 </div>
 
-Fluent Media is a native-feeling video player with a Microsoft Fluent Design interface. It starts quickly, uses little memory and plays what you throw at it, using the hardware video decoding of the system WebView2 runtime.
+<br />
 
-## Features
+<p align="center">
+  <img src="screenshots/home.png" alt="Home" width="49%" />
+  <img src="screenshots/player.png" alt="Player" width="49%" />
+  <img src="screenshots/library.png" alt="Library" width="49%" />
+  <img src="screenshots/settings.png" alt="Settings" width="49%" />
+</p>
 
-**Playback**
-- Resume where you left off, playlist with shuffle and repeat, and automatic queueing of the other videos in a folder
-- Speed control, frame stepping, A-B loop, bookmarks, sleep timer and a mini player
-- Picture controls (brightness, contrast, saturation, hue, zoom, rotate, flip) and audio controls (volume boost, night mode)
-- Screenshots saved to `Pictures\Fluent Media`, or copied straight to the clipboard
+## ✨ Highlights
 
-**Subtitles**
-- Loads `.srt`, `.vtt` and `.ass` / `.ssa` files, with automatic detection of matching files next to the video
-- Adjustable delay, size, color, position and background
-
-**Library**
-- Scans your Videos folder and any extra folders, with grid and list views, search and sorting
-- Cached thumbnails and a "Continue watching" shelf
-
-**Design**
-- Mica, Mica Alt and Acrylic window effects, each with its own look
-- Light, dark or system theme; accent color follows Windows by default, or pick your own
-- English and Vietnamese interface (follows the system language by default)
-- Uses the system font, so text always matches the rest of Windows
-
-## Install
-
-Download the latest installer from the **Releases** page and run `Fluent Media_<version>_x64-setup.exe`. It installs per user and needs no administrator rights.
-
-Requirements: Windows 10 or later, 64-bit. The WebView2 runtime is included with Windows 11 and is installed automatically if it is missing.
-
-## Keyboard shortcuts
-
-| Key | Action |
+| | |
 | --- | --- |
-| `Space` / `K` | Play / pause |
-| `←` / `→` | Skip back / forward |
-| `J` / `L` | Skip 10 seconds |
-| `↑` / `↓` | Volume up / down |
-| `M` | Mute |
-| `[` / `]` | Slower / faster |
-| `,` / `.` | Previous / next frame |
-| `Shift+N` / `Shift+P` | Next / previous video |
-| `C` / `V` | Switch / toggle subtitles |
-| `G` / `H` | Subtitle delay − / + |
-| `S` | Screenshot |
-| `Q` | Playlist |
-| `R` | Rotate 90° |
-| `T` | Mini player (`Esc` to exit) |
-| `0` – `9` | Jump to 0 – 90 % |
-| `Ctrl+O` | Open a file (`Shift` for a folder) |
+| 🎬 **Playback** | Resume where you left off, playlists, speed control, frame stepping, A-B loop, bookmarks, sleep timer, mini player |
+| 🖼️ **Picture & sound** | Brightness, contrast, saturation, hue, zoom, rotate, flip, volume boost, night mode |
+| 💬 **Subtitles** | `.srt`, `.vtt`, `.ass` / `.ssa` with auto-detect, delay, size, color, position and background |
+| 📚 **Library** | Scans your Videos folder and extra folders, grid / list view, search, sort, cached thumbnails |
+| 🎨 **Fluent Design** | Mica, Mica Alt, Acrylic and Smoke effects, light / dark theme, accent color that follows Windows |
+| 🌍 **Personal** | English and Vietnamese, three text sizes, system font, custom screenshot folder |
+| ⚡ **Light** | Tauri + Rust backend, starts fast and keeps memory use low |
 
-Double-click the left or right side of the video to skip, and double-click the middle to maximize or restore the window.
+## 📦 Install
 
-## Development
+- **Microsoft Store:** [get Fluent Media](https://apps.microsoft.com/detail/9NB61FT0BWQV)
+- **From source:** see [Development](#-development)
 
-Prerequisites: [Node.js](https://nodejs.org) 18+, [pnpm](https://pnpm.io), [Rust](https://www.rust-lang.org/tools/install) (stable) and the [Tauri prerequisites for Windows](https://tauri.app/start/prerequisites/) (Microsoft C++ Build Tools and WebView2).
+Requires Windows 10 or later (64-bit). Mica and Mica Alt need Windows 11; Windows 10 falls back to the closest available effect.
+
+## ⌨️ Keyboard shortcuts
+
+| Key | Action | Key | Action |
+| --- | --- | --- | --- |
+| `Space` `K` | Play / pause | `S` | Screenshot |
+| `←` `→` | Skip back / forward | `Q` | Playlist |
+| `J` `L` | Skip 10 seconds | `R` | Rotate 90° |
+| `↑` `↓` | Volume | `T` | Mini player (`Esc` exits) |
+| `M` | Mute | `C` `V` | Switch / toggle subtitles |
+| `[` `]` | Slower / faster | `G` `H` | Subtitle delay − / + |
+| `,` `.` | Previous / next frame | `0`–`9` | Jump to 0–90 % |
+| `Shift+N` `Shift+P` | Next / previous video | `Ctrl+O` | Open file (`Shift`: folder) |
+
+Double-click the left or right side of the video to skip, and the middle to maximize or restore the window.
+
+## 🛠 Development
+
+Prerequisites: [Node.js](https://nodejs.org) 18+, [pnpm](https://pnpm.io), [Rust](https://www.rust-lang.org/tools/install) (stable) and the [Tauri prerequisites for Windows](https://tauri.app/start/prerequisites/).
 
 ```bash
-pnpm install        # install dependencies
-pnpm dev            # run the app in development mode
-pnpm build          # build the installer
-pnpm typecheck      # type-check the frontend
+pnpm install      # install dependencies
+pnpm dev          # run in development mode
+pnpm build        # build the app and the NSIS installer
+pnpm typecheck    # type-check the frontend
 ```
 
-The installer is written to `src-tauri/target/release/bundle/nsis/`.
+### Package for the Microsoft Store (MSIX)
 
-## Project structure
+Run in PowerShell from the project folder. Requires the Windows 10/11 SDK (`makeappx`, `signtool`).
+
+```powershell
+pnpm install
+pnpm build --no-bundle
+
+# Test package: signed, installable on this PC.
+# The first run creates a test certificate (run PowerShell as Administrator once).
+Unblock-File .\msix\build-msix.ps1
+.\msix\build-msix.ps1 -Version 1.2.0.0 -SkipBuild -Pfx .\msix\test-cert.pfx -PfxPassword test1234
+Add-AppxPackage .\msix\out\FluentMedia_1.2.0.0_x64.msix
+
+# Remove the test package
+Get-AppxPackage minhtrong67.FluentMedia | Remove-AppxPackage
+
+# Store package: unsigned, upload to Partner Center
+.\msix\build-msix.ps1 -Version 1.2.0.0 -SkipBuild
+```
+
+The package is written to `msix\out`. Store listing images are in [`store-assets`](store-assets).
+
+## 🗂 Project structure
 
 ```
-src/            React + TypeScript frontend
-  components/   Player, controls, dialogs and shared UI
-  views/        Home and Settings
-  lib/          State store, translations, theme and window helpers
-src-tauri/      Rust backend (window state, media scanning, thumbnails, window effects)
-public/         Static assets
+src/             React + TypeScript frontend
+  components/    Player, controls, dialogs, shared UI
+  views/         Home and Settings
+  lib/           State, translations, theme and window helpers
+src-tauri/       Rust backend: window state, media scanning, thumbnails, window effects
+msix/            MSIX manifest, assets and packaging script
+store-assets/    Microsoft Store logos and tiles
+screenshots/     Screenshots used in this README
 ```
 
-## Tech stack
+## 🧰 Built with
 
-[Tauri 2](https://tauri.app) · [React 18](https://react.dev) · TypeScript · [Vite](https://vitejs.dev) · [Tailwind CSS](https://tailwindcss.com) · [Zustand](https://zustand-demo.pmnd.rs) · [Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons)
+[Tauri 2](https://tauri.app) · [Rust](https://www.rust-lang.org) · [React 18](https://react.dev) · [TypeScript](https://www.typescriptlang.org) · [Vite](https://vitejs.dev) · [Tailwind CSS](https://tailwindcss.com) · [Zustand](https://zustand-demo.pmnd.rs) · [Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons)
 
-## Credits
+## 🤝 Credits
 
 Created by **minhtrong67**, with the support of the AI assistant **Claude Sonnet 5.5**.
 
-## License
+## 📄 License
 
-Released under the [MIT License](LICENSE).
+Fluent Media is free and open source software, released under the [MIT License](LICENSE).

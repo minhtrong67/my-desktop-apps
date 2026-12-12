@@ -2,5 +2,10 @@ node_modules/
 dist/
 src-tauri/target/
 src-tauri/gen/
+msix/out/
+msix/staging/
+msix/priconfig.xml
+msix/*.pfx
+msix/*.cer
 *.log
 .DS_Store

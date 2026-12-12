@@ -3,7 +3,7 @@ import { AlertTriangle, CheckCircle2, Info, X, XCircle, type LucideIcon } from '
 import { cn } from '../../lib/cn'
 
 type Kind = 'info' | 'success' | 'warning' | 'error'
-export interface ToastAction { label: string; onClick: () => void }
+interface ToastAction { label: string; onClick: () => void }
 interface Opts { dur?: number; action?: ToastAction }
 interface Item { id: number; kind: Kind; msg: string; dur: number; action?: ToastAction; leaving?: boolean }
 
@@ -39,10 +39,10 @@ const push = (kind: Kind) => (msg: string, o: Opts = {}) => {
 export const toast = { info: push('info'), success: push('success'), warning: push('warning'), error: push('error') }
 
 const STYLE: Record<Kind, { icon: LucideIcon; box: string }> = {
-  info: { icon: Info, box: 'bg-inverse-surface text-inverse-on-surface' },
-  success: { icon: CheckCircle2, box: 'bg-success-container text-on-success-container' },
-  warning: { icon: AlertTriangle, box: 'bg-warning-container text-on-warning-container' },
-  error: { icon: XCircle, box: 'bg-error-container text-on-error-container' },
+  info: { icon: Info, box: 'glass glass-inverse text-inverse-on-surface' },
+  success: { icon: CheckCircle2, box: 'glass glass-success text-on-success-container' },
+  warning: { icon: AlertTriangle, box: 'glass glass-warning text-on-warning-container' },
+  error: { icon: XCircle, box: 'glass glass-error text-on-error-container' },
 }
 
 function ToastItem({ it, closeLabel }: { it: Item; closeLabel: string }) {
@@ -55,7 +55,7 @@ function ToastItem({ it, closeLabel }: { it: Item; closeLabel: string }) {
   const s = STYLE[it.kind], Icon = s.icon, closable = it.kind === 'error' || it.kind === 'warning'
   return (
     <div role={it.kind === 'error' ? 'alert' : 'status'} onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}
-      className={cn('pointer-events-auto flex max-w-[min(92vw,26rem)] items-center gap-3 rounded-2xl py-2.5 pl-4 pr-2 elev-3', s.box)}
+      className={cn('pointer-events-auto flex max-w-[min(92vw,26rem)] items-center gap-3 rounded-2xl py-2.5 pl-4 pr-2', s.box)}
       style={{ animation: `${it.leaving ? 'toast-out' : 'toast-in'} ${it.leaving ? EXIT_MS : 380}ms ${it.leaving ? 'ease-in' : 'var(--ease-spring)'} both` }}>
       <Icon size={20} className="shrink-0" />
       <p className="min-w-0 flex-1 break-words py-0.5 text-[0.85rem] font-medium leading-snug">{it.msg}</p>

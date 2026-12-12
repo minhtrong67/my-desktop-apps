@@ -1,8 +1,7 @@
 import { Component, useRef, useCallback, useEffect, useState, type ReactNode, lazy, Suspense } from "react";
 import { Files, FolderHeart, Heart, Images, Settings as Gear, Image as ImageIcon, Upload, RefreshCw, PanelLeft } from "lucide-react";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
-import { getCurrentWindow } from "@tauri-apps/api/window";
-import { app, confirmDialog, settings, setSetting, useApp, useSettings, useT, t } from "./lib/store";
+import { app, confirmDialog, setSetting, useApp, useSettings, useT, t } from "./lib/store";
 import { applyMaterial, applyTheme, refreshSystemAccent, themeReady } from "./lib/theme";
 import { resolveLang } from "./lib/i18n";
 import { api, isTauri } from "./lib/tauri";
@@ -16,6 +15,7 @@ const BatchRenameDialog = lazy(() => import("./features/Dialogs").then((m) => ({
 const DuplicatesDialog = lazy(() => import("./features/Dialogs").then((m) => ({ default: m.DuplicatesDialog })));
 import { ConfirmHost, MenuHost, PromptHost, ToastHost, TooltipHost } from "./components/Overlays";
 import { Btn, Tip } from "./components/ui";
+import { TitleBar } from "./components/TitleBar";
 import type { Scope } from "./lib/types";
 
 class Boundary extends Component<{ children: ReactNode }, { err: string | null }> {
@@ -38,7 +38,7 @@ function useTheme() {
   const [sysTick, setSysTick] = useState(0);
   useEffect(() => {
     const run = () => {
-      const dark = applyTheme(theme, accent, size);
+      const dark = applyTheme(theme, material, accent, size);
       applyMaterial(theme, material, dark).then((ok) => app.set({ materialOk: ok }));
     };
     run();
@@ -128,7 +128,6 @@ function Nav() {
       <nav ref={navRef} data-nav className="relative hidden md:flex flex-col shrink-0 overflow-hidden pb-2 pt-1 gap-0.5 transition-[width] duration-200 ease-fluent" style={{ width: compact ? 48 : navWidth, paddingInline: 3 }} aria-label="main">
         <div className="flex items-center h-10 mb-1 gap-1 pl-[5px]">
           <Tip label={tt("nav.toggle")} side="right"><button onClick={toggleNav} aria-label={tt("nav.toggle")} disabled={w < 960} className="btn btn-icon shrink-0"><PanelLeft size={18} strokeWidth={1.75} /></button></Tip>
-          <img src="/icon.svg" alt="" className={cx("size-5 ml-1 shrink-0 transition-opacity duration-150", compact && "opacity-0")} draggable={false} /><span className={cx("font-semibold truncate whitespace-nowrap transition-opacity duration-150", compact && "opacity-0")}>{tt("app")}</span>
         </div>
         <div className="flex flex-col gap-0.5">{items.map((it) => <Item key={it.id} it={it} row />)}</div>
         <div className="flex-1" />
@@ -152,6 +151,7 @@ function Shell() {
   const tt = useT();
   const view = useApp((s) => s.view);
   const current = useApp((s) => s.current);
+  const full = useApp((s) => s.viewerFull);
   const [drop, setDrop] = useState(false);
   /* Settings, rename and duplicate dialogs and the editor are separate chunks: loaded when the app is idle (or on first use), never during start-up */
   const [late, setLate] = useState(false);
@@ -180,26 +180,25 @@ function Shell() {
     return () => { cancelAnimationFrame(raf); window.removeEventListener("contextmenu", noCtx); un?.(); };
   }, []);
 
-  useEffect(() => {
-    const title = view === "gallery" || !current ? tt("app") : `${current.split(/[\\/]/).pop()} - ${tt("app")}`;
-    document.title = title;
-    if (isTauri) getCurrentWindow().setTitle(title).catch(() => {}); // shown in the title bar and on the taskbar
-  }, [view, current, tt]);
+  // dialogs start below the title bar (full screen hides it)
+  useEffect(() => { document.documentElement.style.setProperty("--tb-h", full ? "0px" : "32px"); }, [full]);
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.ctrlKey && e.key === ",") { e.preventDefault(); app.set({ settingsOpen: true }); } };
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
   }, []);
-  void setSetting; void settings;
 
   return (
-    <div className="h-full flex flex-col md:flex-row bg-app text-on-surface" style={{ ["--toast-bottom" as string]: view === "viewer" ? "10px" : "24px" }}>
+    <div className="h-full flex flex-col bg-app text-on-surface" style={{ ["--toast-bottom" as string]: view === "viewer" ? "10px" : "24px" }}>
+      {!full && <TitleBar />}
+      <div className="flex-1 min-h-0 flex flex-col md:flex-row">
       {view === "gallery" && <Nav />}
       <main data-layer={view === "gallery" ? "" : undefined} className={cx("flex-1 min-w-0 min-h-0 relative", view === "gallery" ? "overflow-hidden bg-layer border-t border-outline-variant md:border-l md:rounded-tl-lg" : "")}>
         <div className={view === "gallery" ? "h-full anim-fade" : "absolute inset-0 invisible pointer-events-none"} aria-hidden={view !== "gallery"}><Gallery /></div>
         {view === "viewer" && current && <div key="v" className="h-full anim-fade"><Viewer /></div>}
         {view === "editor" && current && <div key="e" className="h-full anim-fade"><Suspense fallback={null}><Editor /></Suspense></div>}
       </main>
+      </div>
       {drop && <div className="dropzone"><div className="flex flex-col items-center gap-3 text-accent anim-pop"><Upload size={48} strokeWidth={1.5} /><div className="text-2xl font-semibold">{tt("gal.drop")}</div></div></div>}
       <Suspense fallback={null}>{dialogsMounted && <><SettingsDialog /><BatchRenameDialog /><DuplicatesDialog /></>}</Suspense><ConfirmHost /><PromptHost /><MenuHost /><TooltipHost /><ToastHost />
     </div>

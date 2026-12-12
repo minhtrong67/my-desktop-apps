@@ -3,7 +3,7 @@ import { fontStack } from './fonts'
 import { annBounds, cardMatrix, exportScale, layout, makePreviewSrc, paletteFrom, renderExport } from './render'
 import type { Ann, BoxAnn, Crop, Params, RenderState, Src, ToolId } from './types'
 
-export type Handle = 'tl' | 'tr' | 'bl' | 'br' | 'p0' | 'p1' | 'move'
+type Handle = 'tl' | 'tr' | 'bl' | 'br' | 'p0' | 'p1' | 'move'
 interface Drag { kind: 'resize' | 'move'; handle: Handle; id: number; sx: number; sy: number; orig: Ann; moved: boolean }
 
 const PKEY = 'ms2.params'

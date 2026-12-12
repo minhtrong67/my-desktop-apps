@@ -240,7 +240,7 @@ export const viBase: Record<string, string> = {
   "settings.d.nav": "Hiện cây thư mục ở bên trái",
   "settings.d.details": "Hiện bản xem trước và chi tiết của mục đang chọn",
   "settings.autoTree": "Tự mở rộng cây thư mục",
-  "settings.d.autoTree": "Mở cây ở thanh bên tới thư mục bạn đang xem. Tắt: cây chỉ mở khi bạn bấm mũi tên",
+  "settings.d.autoTree": "Mở cây thư mục ở thanh bên đến thư mục đang xem",
   "cmd.newWindow": "Cửa sổ mới",
   "cmd.openNewWindow": "Mở trong cửa sổ mới",
   "cmd.setWallpaper": "Đặt làm hình nền màn hình",

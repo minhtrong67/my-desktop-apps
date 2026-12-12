@@ -76,23 +76,39 @@ function Tile({ on, onClick, children, className = '' }: { on: boolean; onClick:
   );
 }
 
-/** Mini window drawn with the layering of each effect, so the choice is easy to judge */
-const PREVIEW: Record<Backdrop, { light: [string, string]; dark: [string, string]; blur: string; glow?: boolean }> = {
-  mica: { light: ['rgb(243 243 243 / .84)', 'rgb(255 255 255 / .5)'], dark: ['rgb(40 40 40 / .84)', 'rgb(70 70 70 / .3)'], blur: 'blur(18px)' },
-  'mica-alt': { light: ['rgb(228 228 228 / .96)', 'rgb(255 255 255 / .85)'], dark: ['rgb(14 14 14 / .96)', 'rgb(40 40 40 / .8)'], blur: 'blur(22px)' },
-  acrylic: { light: ['rgb(243 243 243 / .42)', 'rgb(255 255 255 / .3)'], dark: ['rgb(32 32 32 / .45)', 'rgb(255 255 255 / .05)'], blur: 'blur(6px) saturate(1.5)', glow: true },
-};
-
+/** Small window drawn the way each effect looks, over a colorful wallpaper, so the choice is easy to judge */
 function BackdropPreview({ kind, dark }: { kind: Backdrop; dark: boolean }) {
-  const p = PREVIEW[kind];
-  const [base, layer] = dark ? p.dark : p.light;
+  const d = kind === 'smoke' ? true : dark; // Smoke always uses the dark theme
+  const bar = d ? 'rgb(255 255 255 / .22)' : 'rgb(0 0 0 / .2)';
+  const line = d ? 'rgb(255 255 255 / .2)' : 'rgb(0 0 0 / .16)';
+  const win: Record<Backdrop, { bg: string; title?: string; blur?: string }> = {
+    mica: { bg: d ? 'rgb(44 44 44 / .88)' : 'rgb(243 243 243 / .88)' },
+    'mica-alt': { bg: d ? 'rgb(24 24 24 / .93)' : 'rgb(232 232 232 / .94)', title: d ? 'rgb(0 0 0 / .35)' : 'rgb(0 0 0 / .07)' },
+    acrylic: { bg: d ? 'rgb(48 40 72 / .4)' : 'rgb(255 255 255 / .42)', blur: 'blur(9px) saturate(1.4)' },
+    smoke: { bg: 'rgb(38 38 38 / .96)' },
+  };
+  const w = win[kind];
+  const smoke = kind === 'smoke';
   return (
-    <div className="relative h-[68px] rounded-[3px] overflow-hidden mb-3" style={{ background: 'linear-gradient(135deg,#4f86d0 0%,#9a78d0 55%,#e8869f 100%)' }} aria-hidden>
-      <div className="absolute inset-x-2 top-2 bottom-0 rounded-t overflow-hidden border border-b-0 border-white/40" style={{ background: base, backdropFilter: p.blur }}>
-        {p.glow && <div className="absolute inset-0" style={{ background: 'radial-gradient(120px 60px at 0% 0%, rgb(var(--accent) / .35), transparent 70%)' }} />}
-        <div className="relative h-3 flex items-center gap-1 px-1.5"><span className="w-1.5 h-1.5 rounded-full bg-fg-3" /><span className="h-1 w-8 rounded-full bg-fg-3" /></div>
-        <div className="absolute left-1.5 top-5 bottom-0 w-5 rounded-t bg-fg/10" />
-        <div className="absolute left-8 right-1.5 top-5 bottom-0 rounded-tl border-t border-l border-white/30" style={{ background: layer }} />
+    <div className="relative h-[86px] rounded-[3px] overflow-hidden mb-3" style={{ background: 'linear-gradient(115deg,#2f6fd8 0%,#8a58c8 52%,#ec8062 100%)' }} aria-hidden>
+      {kind === 'acrylic' && (
+        <>
+          <span className="absolute left-[22%] top-[28%] w-8 h-8 rounded-full bg-[#f2b620]" />
+          <span className="absolute right-[16%] top-[48%] w-7 h-7 rounded-full bg-[#10b878]" />
+        </>
+      )}
+      {smoke && <div className="absolute inset-0" style={{ background: 'rgb(6 10 14 / .66)' }} />}
+      <div
+        className={`absolute overflow-hidden border border-white/25 ${smoke ? 'inset-x-[18%] top-[22%] bottom-[16%] rounded shadow-[0_6px_16px_rgb(0_0_0/.5)]' : 'inset-x-2.5 top-2.5 bottom-0 rounded-t'}`}
+        style={{ background: w.bg, backdropFilter: w.blur }}
+      >
+        {w.title && <div className="absolute inset-x-0 top-0 h-3" style={{ background: w.title }} />}
+        <span className="absolute left-2 top-[5px] w-1.5 h-1.5 rounded-full" style={{ background: bar }} />
+        <span className="absolute left-5 top-[6px] h-1 w-9 rounded-full" style={{ background: bar }} />
+        <span className="absolute left-2 top-[18px] h-[18px] w-[2px] rounded-full bg-accent" />
+        <span className="absolute left-5 top-[19px] h-1 w-[46%] rounded-full" style={{ background: line }} />
+        <span className="absolute left-5 top-[27px] h-1 w-[30%] rounded-full" style={{ background: line }} />
+        <span className="absolute left-5 top-[35px] h-1 w-[38%] rounded-full" style={{ background: line }} />
       </div>
     </div>
   );
@@ -107,19 +123,23 @@ function BackdropSection() {
   const dark = isDarkMode(mode);
   const opts: { id: Backdrop; title: Key; desc: Key }[] = [
     { id: 'mica', title: 'backdropMica', desc: 'backdropMicaDesc' },
-    { id: 'acrylic', title: 'backdropAcrylic', desc: 'backdropAcrylicDesc' },
     { id: 'mica-alt', title: 'backdropMicaAlt', desc: 'backdropMicaAltDesc' },
+    { id: 'acrylic', title: 'backdropAcrylic', desc: 'backdropAcrylicDesc' },
+    { id: 'smoke', title: 'backdropSmoke', desc: 'backdropSmokeDesc' },
   ];
   const label = (k: Backdrop) => t(opts.find((o) => o.id === k)!.title);
   return (
     <div className={cardBase}>
       <div className="flex items-center gap-4 px-4 pt-3 pb-3 min-h-[60px]"><Heading icon="paint" title={t('backdrop')} desc={t('backdropDesc')} /></div>
       <div className="px-4 pb-4 space-y-3">
-        <div className="grid grid-cols-3 gap-3" role="radiogroup" aria-label={t('backdrop')}>
+        <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label={t('backdrop')}>
           {opts.map((o) => (
             <Tile key={o.id} on={kind === o.id} onClick={() => update({ backdrop: o.id })}>
               <BackdropPreview kind={o.id} dark={dark} />
-              <div className="text-body-strong">{t(o.title)}</div>
+              <div className="flex items-center gap-2">
+                <span className="text-body-strong">{t(o.title)}</span>
+                {o.id === 'mica' && <span className="px-2 h-5 inline-flex items-center rounded-full bg-accent/20 text-accent-text text-caption">{t('defaultBadge')}</span>}
+              </div>
               <div className="text-caption text-fg-2 mt-0.5">{t(o.desc)}</div>
             </Tile>
           ))}
@@ -208,6 +228,8 @@ function Appearance() {
   const t = useT();
   const language = useStore((x) => x.settings.language);
   const mode = useStore((x) => x.settings.themeMode);
+  const backdrop = useStore((x) => x.settings.backdrop);
+  const textSize = useStore((x) => x.settings.textSize);
   const update = useStore((x) => x.updateSettings);
   return (
     <>
@@ -215,8 +237,11 @@ function Appearance() {
         <Row icon="language" title={t('language')}>
           <Segmented value={language} onChange={(v) => update({ language: v })} options={[{ value: 'en', label: 'English' }, { value: 'vi', label: 'Tiếng Việt' }, { value: 'auto', label: t('langSystem') }]} />
         </Row>
-        <Row icon="dark_mode" title={t('theme')}>
+        <Row icon="dark_mode" title={t('theme')} desc={backdrop === 'smoke' ? t('smokeDarkNote') : undefined}>
           <Segmented value={mode} onChange={(v) => update({ themeMode: v })} options={[{ value: 'system', label: t('themeSystem'), icon: 'brightness_auto' }, { value: 'light', label: t('themeLight'), icon: 'light_mode' }, { value: 'dark', label: t('themeDark'), icon: 'dark_mode' }]} />
+        </Row>
+        <Row icon="text_fields" title={t('textSize')}>
+          <Segmented value={textSize} onChange={(v) => update({ textSize: v })} options={[{ value: 'small', label: t('textSmall') }, { value: 'medium', label: t('textMedium') }, { value: 'large', label: t('textLarge') }]} />
         </Row>
       </Group>
       <Group><BackdropSection /></Group>

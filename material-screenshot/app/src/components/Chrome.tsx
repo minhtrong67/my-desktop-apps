@@ -5,7 +5,7 @@ import {
 } from 'lucide-react'
 import type { Editor } from '../lib/editor'
 import { useT } from '../lib/i18n'
-import { appWindow, isTauri } from '../lib/tauri'
+import { appWindow } from '../lib/tauri'
 import { cn } from '../lib/cn'
 import { Button, IconButton } from './ui/Button'
 import { SplitButton } from './ui/Menu'
@@ -98,4 +98,3 @@ export function StatusBar({ ed, zoom, scale, onZoom, version, busy }: { ed: Edit
     </footer>
   )
 }
-export const hasTauri = isTauri

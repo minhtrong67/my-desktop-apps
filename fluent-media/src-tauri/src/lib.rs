@@ -261,11 +261,14 @@ fn set_window_tracking(tracker: State<WinTracker>, enabled: bool) {
 /// Applies one backdrop material to the window (Windows 11; Acrylic also works on Windows 10 1809+).
 #[cfg(windows)]
 fn apply_backdrop_kind(window: &tauri::WebviewWindow, kind: &str, dark: bool) -> Result<(), String> {
-    use window_vibrancy::{apply_acrylic, apply_mica, apply_tabbed, clear_acrylic, clear_mica};
+    use window_vibrancy::{apply_acrylic, apply_mica, apply_tabbed, clear_acrylic, clear_mica, clear_tabbed};
     // drop whatever was applied before so two materials never stack
     let _ = clear_mica(window);
+    let _ = clear_tabbed(window);
     let _ = clear_acrylic(window);
     match kind {
+        // Smoke: no system material, the window is transparent and the app draws a dark translucent layer itself
+        "smoke" => Ok(()),
         "mica" => apply_mica(window, Some(dark)).map_err(|e| e.to_string()),
         "mica-alt" => apply_tabbed(window, Some(dark)).map_err(|e| e.to_string()),
         "acrylic" => {
@@ -285,6 +288,7 @@ fn set_backdrop(window: tauri::WebviewWindow, kind: String, dark: bool) -> Resul
         let order: &[&str] = match kind.as_str() {
             "mica-alt" => &["mica-alt", "mica", "acrylic"],
             "acrylic" => &["acrylic"],
+            "smoke" => &["smoke"],
             _ => &["mica", "acrylic"],
         };
         for k in order {

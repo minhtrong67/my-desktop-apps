@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { Trash2, RotateCcw } from 'lucide-react'
 import { Editor } from './lib/editor'
 import { makeSample } from './lib/render'
@@ -20,8 +20,15 @@ import { StatusBar, TitleBar, Toolbar } from './components/Chrome'
 import { Stage, type Zoom } from './components/Stage'
 import { EmptyState } from './components/EmptyState'
 import { Panel, type Tab } from './components/Panel'
-import { SettingsDialog, type SettingsTab } from './components/SettingsDialog'
-import { BatchDialog, ConfirmDialog, PresetIODialog, SavePresetDialog, ShortcutsDialog } from './components/Dialogs'
+import type { SettingsTab } from './components/SettingsDialog'
+
+// Dialogs are only needed after a click, so they load on demand: faster start and less memory at launch.
+const SettingsDialog = lazy(() => import('./components/SettingsDialog').then((m) => ({ default: m.SettingsDialog })))
+const BatchDialog = lazy(() => import('./components/Dialogs').then((m) => ({ default: m.BatchDialog })))
+const ConfirmDialog = lazy(() => import('./components/Dialogs').then((m) => ({ default: m.ConfirmDialog })))
+const PresetIODialog = lazy(() => import('./components/Dialogs').then((m) => ({ default: m.PresetIODialog })))
+const SavePresetDialog = lazy(() => import('./components/Dialogs').then((m) => ({ default: m.SavePresetDialog })))
+const ShortcutsDialog = lazy(() => import('./components/Dialogs').then((m) => ({ default: m.ShortcutsDialog })))
 import { ImageDown } from 'lucide-react'
 
 const FS = { sm: '13.5px', md: '15px', lg: '17px' } as const
@@ -78,7 +85,7 @@ export function App() {
     return () => window.removeEventListener('focus', on)
   }, [tauri, s.autoColor])
   useEffect(() => { document.documentElement.style.setProperty('--fs', FS[s.fontSize]) }, [s.fontSize])
-  useEffect(() => { document.documentElement.toggleAttribute('data-reduce', s.reduceMotion); document.documentElement.lang = lang }, [s.reduceMotion, lang])
+  useEffect(() => { document.documentElement.toggleAttribute('data-reduce', s.reduceMotion); document.documentElement.dataset.glass = s.glass ? 'on' : 'off'; document.documentElement.lang = lang }, [s.reduceMotion, s.glass, lang])
   useEffect(() => {
     const stack = fontStack(s.sysFont)
     document.documentElement.style.setProperty('--app-font', stack)
@@ -291,7 +298,7 @@ export function App() {
       {narrow && (
         <div className={cn('fixed inset-0 z-[90]', panelOpen ? 'pointer-events-auto' : 'pointer-events-none')}>
           <div className={cn('scrim absolute inset-0 transition-opacity duration-300', panelOpen ? 'opacity-100' : 'opacity-0')} onClick={() => setPanelOpen(false)} />
-          <aside className={cn('absolute inset-y-2 right-2 w-[min(400px,calc(100%-1rem))] overflow-hidden rounded-[28px] bg-surface-container elev-5 transition-transform duration-500 ease-[var(--ease-out-expo)]', panelOpen ? 'translate-x-0' : 'translate-x-[110%]')}>{panel}</aside>
+          <aside className={cn('absolute inset-y-2 right-2 w-[min(400px,calc(100%-1rem))] overflow-hidden rounded-[28px] glass glass-pop transition-transform duration-500 ease-[var(--ease-out-expo)]', panelOpen ? 'translate-x-0' : 'translate-x-[110%]')}>{panel}</aside>
         </div>
       )}
 
@@ -307,6 +314,7 @@ export function App() {
         </div>
       )}
 
+      <Suspense fallback={null}>
       <SettingsDialog open={dlg === 'settings'} tab={settingsTab} onTab={setSettingsTab} onClose={() => setDlg(null)} s={s} downloads={downloads} onReset={() => setDlg('reset')} onShortcuts={() => setDlg('keys')} />
       <ShortcutsDialog open={dlg === 'keys'} onClose={() => setDlg(null)} />
       <SavePresetDialog open={dlg === 'savePreset'} onClose={() => setDlg(null)} ed={ed} />
@@ -316,6 +324,7 @@ export function App() {
         onConfirm={() => { settingsStore.reset(); setDlg('settings') }} />
       <ConfirmDialog open={!!delPreset} danger icon={Trash2} title={t('deleteStyle')} message={t('deleteStyleMsg', { name: delPreset?.name ?? '' })} confirmLabel={t('delete')} onClose={() => setDelPreset(null)}
         onConfirm={() => { presetStore.set((x) => ({ list: x.list.filter((p) => p.id !== delPreset?.id) })); setDelPreset(null) }} />
+      </Suspense>
       <ToastHost closeLabel={t('close')} />
     </LangCtx.Provider>
   )

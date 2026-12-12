@@ -9,7 +9,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-0078D4?style=flat-square)](LICENSE)
 ![Open source](https://img.shields.io/badge/open%20source-100%25-107C10?style=flat-square)
 ![Windows 10 | 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=flat-square&logo=windows11&logoColor=white)
-![Version](https://img.shields.io/badge/version-2.3.0-8764B8?style=flat-square)
+![Version](https://img.shields.io/badge/version-2.3.1-8764B8?style=flat-square)
 ![Microsoft Store](https://img.shields.io/badge/Microsoft%20Store-ready-0078D4?style=flat-square&logo=microsoftstore&logoColor=white)
 
 [English](README.md)
@@ -108,14 +108,14 @@ Unblock-File .\msix\build-msix.ps1
 Unblock-File .\msix\new-test-cert.ps1
 
 # 1. đóng gói bản test có ký, rồi cài thử
-.\msix\build-msix.ps1 -Version 2.3.0.0 -SkipBuild -Pfx .\msix\test-cert.pfx -PfxPassword test1234
-Add-AppxPackage .\msix\out\FluentMusic_2.3.0.0_x64.msix
+.\msix\build-msix.ps1 -Version 2.3.1.0 -SkipBuild -Pfx .\msix\test-cert.pfx -PfxPassword test1234
+Add-AppxPackage .\msix\out\FluentMusic_2.3.1.0_x64.msix
 
 # 2. gỡ bản test
 Get-AppxPackage minhtrong67.FluentMusic-OfflinePlayer | Remove-AppxPackage
 
 # 3. bản chính thức để up Store (không cần ký)
-.\msix\build-msix.ps1 -Version 2.3.0.0 -SkipBuild
+.\msix\build-msix.ps1 -Version 2.3.1.0 -SkipBuild
 ```
 
 Logo, tile, poster và box art cho Store được tạo trong `msix/Assets` và `msix/store-assets`.

@@ -6,7 +6,7 @@ import { cn } from '../../lib/cn'
 import { Button, type Variant } from './Button'
 import { Tooltip } from './Tooltip'
 
-export interface MenuItem { label: string; icon: LucideIcon; onClick: () => void; hint?: string; disabled?: boolean }
+interface MenuItem { label: string; icon: LucideIcon; onClick: () => void; hint?: string; disabled?: boolean }
 
 /** Split button: primary action + chevron that opens a menu of alternatives. */
 export function SplitButton({ label, icon, variant = 'filled', onMain, items, menuLabel, disabled, compact, tip, shortcut }: {
@@ -34,7 +34,7 @@ export function SplitButton({ label, icon, variant = 'filled', onMain, items, me
         </Tooltip>
       </div>
       {pos && createPortal(
-        <div ref={pop} role="menu" className="anim-pop fixed z-[300] min-w-[13rem] rounded-2xl border border-outline-variant bg-surface-container-high p-1.5 elev-3" style={{ right: pos.right, top: pos.top, transformOrigin: 'top right' }}>
+        <div ref={pop} role="menu" className="anim-pop fixed z-[300] min-w-[13rem] rounded-2xl glass glass-pop p-1.5" style={{ right: pos.right, top: pos.top, transformOrigin: 'top right' }}>
           {items.map((it) => (
             <button key={it.label} type="button" role="menuitem" disabled={it.disabled} onClick={() => { setPos(null); it.onClick() }}
               className="sl press flex w-full items-center gap-3 rounded-[14px] px-3 py-2.5 text-left text-[0.85rem] font-medium">

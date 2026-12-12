@@ -4,7 +4,7 @@ import { FolderOpen, Shuffle, Clock, ArrowLeftRight, AppWindow, Pin, HardDrive, 
 import { useSettings, resolveLang } from '../../store/settings';
 import { useUI, toast, openModal } from '../../store/ui';
 import { useT } from '../../lib/i18n';
-import { FONTS, PALETTE, validHex, LIGHT_SWATCH, AUTO_SEED, DEFAULT_SEED, type SwatchDef } from '../../lib/theme';
+import { FONTS, PALETTE, validHex, LIGHT_SWATCH, AUTO_SEED, DEFAULT_SEED, EFFECTS, type SwatchDef, type WindowEffect } from '../../lib/theme';
 import { Slider } from '../ui/Slider';
 import { MENU_DEFS, menuOn } from '../../lib/menuCatalog';
 import { BUILTIN_STYLES, expandPattern } from '../../lib/randomRename';
@@ -26,6 +26,34 @@ import { toggleDual, TAGS } from '../../lib/menus';
 import { APP_VERSION } from '../../lib/constants';
 
 type PanelId = 'appearance' | 'general' | 'files' | 'menu' | 'about';
+
+/** One tile of the background-effect picker: a miniature window drawn on a colourful wallpaper, so the difference is visible at a glance. */
+function EffectPicker() {
+  const t = useT(); const effect = useSettings((x) => x.effect); const set = useSettings((x) => x.set);
+  const names: Record<WindowEffect, string> = { mica: 'Mica', micaAlt: 'Mica Alt', acrylic: 'Acrylic', smoke: 'Smoke' };
+  return (
+    <div className="rounded-md border border-outline-variant bg-surface p-3">
+      <p className="mb-3 px-1 text-xs text-on-surface-variant">{t('settings.d.effect')}</p>
+      <div className="grid grid-cols-2 gap-3 max-[640px]:grid-cols-1" role="radiogroup" aria-label={t('settings.effect')}>
+        {EFFECTS.map((id) => {
+          const on = effect === id;
+          return (
+            <button key={id} type="button" role="radio" aria-checked={on} onClick={() => set({ effect: id })}
+              className={`group flex h-full flex-col justify-start rounded-lg border p-2 text-left transition-colors duration-100 ${on ? 'border-primary bg-primary/8 ring-1 ring-primary' : 'border-outline-variant bg-surface-container-low hover:bg-on-surface/5'}`}>
+              <div className="fxp w-full flex-none" data-e={id} aria-hidden>
+                <i className="fxp-blob fxp-b1" /><i className="fxp-blob fxp-b2" />
+                <div className="fxp-win"><div className="fxp-bar" /><div className="fxp-body"><b className="fxp-tick" /><span><s /><s /><s /></span></div></div>
+                {on && <span className="fxp-check"><Check className="size-3.5" strokeWidth={3} /></span>}
+              </div>
+              <div className="mt-2.5 flex items-center gap-2 px-1"><span className="font-semibold">{names[id]}</span>{id === 'mica' && <span className="rounded-full bg-primary/15 px-2 py-0.5 text-xs text-primary">{t('common.default')}</span>}</div>
+              <div className="px-1 pb-1 text-xs leading-4 text-on-surface-variant">{t('settings.d.effect.' + id)}</div>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 
 function Appearance() {
   const t = useT(); const S = useSettings();
@@ -67,6 +95,9 @@ function Appearance() {
           </div>
         </div>
       </SectionCard>
+      <SectionCard title={t('settings.effect')} reset={["effect"]}>
+        <EffectPicker />
+      </SectionCard>
       <SectionCard title={t('settings.iconStyle')} reset={["iconStyle", "colorIcons"]}>
         <SettingRow icon={Sparkles} title={t('settings.iconStyle')} desc={t('settings.d.iconStyle')}>
           <Segmented ariaLabel={t('settings.iconStyle')} value={S.iconStyle} onChange={(v) => S.set({ iconStyle: v })}
@@ -97,6 +128,9 @@ function Appearance() {
 
 function General() {
   const t = useT(); const S = useSettings();
+  // an MSIX / Store install writes to a private registry, so "default file manager" cannot work there: the option is hidden
+  const [packaged, setPackaged] = useState(true);
+  useEffect(() => { void api.isPackaged().then(setPackaged); }, []);
   return (
     <>
       <SectionCard title={t('settings.language')} reset={["langMode", "lang"]}>
@@ -112,9 +146,11 @@ function General() {
       <SectionCard title={t('kb.title')}>
         <SettingRow icon={Command} title={t('kb.title')} desc={t('kb.desc')}><Button tone="tonal" small icon={Command} label={t('kb.view')} onClick={() => openModal('shortcuts')} /></SettingRow>
       </SectionCard>
-      <SectionCard title={t('fm.title')}>
-        <DefaultFmRow />
-      </SectionCard>
+      {!packaged && (
+        <SectionCard title={t('fm.title')}>
+          <DefaultFmRow />
+        </SectionCard>
+      )}
       <SectionCard title={t('settings.startTab')} reset={["startTab", "startPath"]}>
         <StartTab />
       </SectionCard>

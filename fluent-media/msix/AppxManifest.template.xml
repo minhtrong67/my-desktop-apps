@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Filled in by build-msix.ps1 (only {{VERSION}} changes). Identity values come from Partner Center > Product identity. -->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap rescap">
+
+  <Identity
+    Name="minhtrong67.FluentMedia"
+    Publisher="CN=9DAF801F-35C3-437E-878F-CECBC6840B6F"
+    Version="{{VERSION}}"
+    ProcessorArchitecture="x64" />
+
+  <Properties>
+    <DisplayName>Fluent Media</DisplayName>
+    <PublisherDisplayName>minhtrong67</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+  </Properties>
+
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="en-us" />
+    <Resource Language="vi-vn" />
+  </Resources>
+
+  <Applications>
+    <Application Id="FluentMedia" Executable="fluent-media.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements
+        DisplayName="Fluent Media"
+        Description="A fast video player with a Fluent Design interface."
+        BackgroundColor="transparent"
+        Square150x150Logo="Assets\Square150x150Logo.png"
+        Square44x44Logo="Assets\Square44x44Logo.png">
+        <uap:DefaultTile
+          Wide310x150Logo="Assets\Wide310x150Logo.png"
+          Square71x71Logo="Assets\Square71x71Logo.png"
+          Square310x310Logo="Assets\Square310x310Logo.png" />
+      </uap:VisualElements>
+      <Extensions>
+        <uap:Extension Category="windows.fileTypeAssociation">
+          <uap:FileTypeAssociation Name="video">
+            <uap:SupportedFileTypes>
+            <uap:FileType>.mp4</uap:FileType>
+            <uap:FileType>.m4v</uap:FileType>
+            <uap:FileType>.mkv</uap:FileType>
+            <uap:FileType>.webm</uap:FileType>
+            <uap:FileType>.avi</uap:FileType>
+            <uap:FileType>.mov</uap:FileType>
+            <uap:FileType>.wmv</uap:FileType>
+            <uap:FileType>.flv</uap:FileType>
+            <uap:FileType>.ogv</uap:FileType>
+            <uap:FileType>.mpg</uap:FileType>
+            <uap:FileType>.mpeg</uap:FileType>
+            <uap:FileType>.3gp</uap:FileType>
+            <uap:FileType>.mts</uap:FileType>
+            <uap:FileType>.m2ts</uap:FileType>
+            </uap:SupportedFileTypes>
+            <uap:DisplayName>Fluent Media</uap:DisplayName>
+          </uap:FileTypeAssociation>
+        </uap:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>

@@ -284,25 +284,31 @@ kbd { font: inherit; font-size: .75rem; color: var(--on-surface-variant); }
 /* flat command bar */
 .toolbar-float { background: transparent; }
 
-/* ================================================================ Mica (the only window effect)
-   The window is transparent and Windows draws Mica behind it. The layers follow the WinUI 3 Mica recipe: title bar and sidebar stay
-   see-through, the content area is a "layer on Mica" (white 50% in light, #3A3A3A 30% in dark), cards are white 70% / white 5%, dividers are
-   black 8% / white 8%, flyouts are #F9F9F9 / #2C2C2C with a hairline and shadow, and dialogs use the solid base colours #F3F3F3 / #202020.
-   Where Mica is not available (older Windows) the same tokens are simply used as solid fills. */
+/* ================================================================ Window materials: Mica (default), Mica Alt, Acrylic, Smoke
+   The window is transparent. Windows draws Mica / Mica Alt / Acrylic behind it; Smoke has no backdrop and is a dark see-through layer in both
+   themes. The layers follow the WinUI 3 recipe: title bar and sidebar stay see-through, the content area is a "layer on Mica" (white 50% in light,
+   #3A3A3A 30% in dark), cards are white 70% / white 5%, dividers are black 8% / white 8%, flyouts are #F9F9F9 / #2C2C2C with a hairline and shadow,
+   and dialogs use the solid base colours #F3F3F3 / #202020. Where no material is available (data-fx = none) the same tokens are solid fills. */
 :root { --flyout: #F9F9F9; --dialog: #F3F3F3; }
 :root[data-scheme="dark"] { --flyout: #2C2C2C; --dialog: #202020; }
-:root[data-fx="mica"], :root[data-fx="mica"] body { background: transparent; }
-:root[data-fx="mica"] { --surface: rgb(255 255 255 / .5); --surface-container-low: rgb(255 255 255 / .7); --surface-container: transparent; --surface-container-high: var(--flyout); --surface-container-highest: rgb(128 128 128 / .22); --outline-variant: rgb(0 0 0 / .08); --control-hover: rgb(255 255 255 / .8); }
-:root[data-fx="mica"][data-scheme="dark"] { --surface: rgb(58 58 58 / .3); --surface-container-low: rgb(255 255 255 / .051); --outline-variant: rgb(255 255 255 / .084); --control-hover: rgb(255 255 255 / .084); }
+:root[data-fx]:not([data-fx="none"]), :root[data-fx]:not([data-fx="none"]) body { background: transparent; }
+/* Mica and Mica Alt share the layers; Windows makes Mica Alt's backdrop deeper */
+:root:is([data-fx="mica"], [data-fx="micaAlt"]) { --surface: rgb(255 255 255 / .5); --surface-container-low: rgb(255 255 255 / .7); --surface-container: transparent; --surface-container-high: var(--flyout); --surface-container-highest: rgb(128 128 128 / .22); --outline-variant: rgb(0 0 0 / .08); --control-hover: rgb(255 255 255 / .8); }
+:root:is([data-fx="mica"], [data-fx="micaAlt"])[data-scheme="dark"] { --surface: rgb(58 58 58 / .3); --surface-container-low: rgb(255 255 255 / .051); --outline-variant: rgb(255 255 255 / .084); --control-hover: rgb(255 255 255 / .084); }
+/* Acrylic: the system blurs the wallpaper, the page adds only a light layer on top */
+:root[data-fx="acrylic"] { --surface: rgb(255 255 255 / .34); --surface-container-low: rgb(255 255 255 / .55); --surface-container: transparent; --surface-container-high: var(--flyout); --surface-container-highest: rgb(128 128 128 / .22); --outline-variant: rgb(0 0 0 / .08); --control-hover: rgb(255 255 255 / .6); }
+:root[data-fx="acrylic"][data-scheme="dark"] { --surface: rgb(30 30 30 / .34); --surface-container-low: rgb(255 255 255 / .06); --outline-variant: rgb(255 255 255 / .09); --control-hover: rgb(255 255 255 / .09); }
+/* Smoke: dark and translucent, always (the page switches to the dark colours by itself) */
+:root[data-fx="smoke"] { --surface: rgb(255 255 255 / .05); --surface-container-low: rgb(255 255 255 / .07); --surface-container: rgb(22 22 22 / .76); --surface-container-high: var(--flyout); --surface-container-highest: rgb(255 255 255 / .12); --outline-variant: rgb(255 255 255 / .09); --control-hover: rgb(255 255 255 / .09); }
 /* menus, dropdowns, tooltips: flyout layer with a hairline edge and the Fluent flyout shadow */
-:root[data-fx="mica"] :is([role="menu"], [data-select-pop]) { border: 1px solid rgb(0 0 0 / .1); box-shadow: 0 8px 16px rgb(0 0 0 / .14), 0 0 2px rgb(0 0 0 / .12); }
-:root[data-fx="mica"][data-scheme="dark"] :is([role="menu"], [data-select-pop]) { border-color: rgb(255 255 255 / .08); box-shadow: 0 8px 16px rgb(0 0 0 / .26), 0 0 2px rgb(0 0 0 / .24); }
+:root[data-fx]:not([data-fx="none"]) :is([role="menu"], [data-select-pop]) { border: 1px solid rgb(0 0 0 / .1); box-shadow: 0 8px 16px rgb(0 0 0 / .14), 0 0 2px rgb(0 0 0 / .12); }
+:root[data-fx]:not([data-fx="none"])[data-scheme="dark"] :is([role="menu"], [data-select-pop]) { border-color: rgb(255 255 255 / .08); box-shadow: 0 8px 16px rgb(0 0 0 / .26), 0 0 2px rgb(0 0 0 / .24); }
 
 /* dialogs (settings, confirm, rename, customize ...): solid base colour, so text is always on a calm surface */
 .solid { --surface: #FBFBFB; --surface-container-low: #F7F7F7; --surface-container: #F3F3F3; --control-hover: #F7F7F7; }
 :root[data-scheme="dark"] .solid { --surface: #272727; --surface-container-low: #2D2C2C; --surface-container: #202020; --control-hover: rgb(255 255 255 / .084); }
-:root[data-fx="mica"] .solid { --outline-variant: rgb(0 0 0 / .08); border: 1px solid rgb(0 0 0 / .1); box-shadow: 0 32px 64px rgb(0 0 0 / .26), 0 0 8px rgb(0 0 0 / .18); }
-:root[data-fx="mica"][data-scheme="dark"] .solid { --outline-variant: rgb(255 255 255 / .084); border-color: rgb(255 255 255 / .1); box-shadow: 0 32px 64px rgb(0 0 0 / .5), 0 0 8px rgb(0 0 0 / .3); }
+:root[data-fx]:not([data-fx="none"]) .solid { --outline-variant: rgb(0 0 0 / .08); border: 1px solid rgb(0 0 0 / .1); box-shadow: 0 32px 64px rgb(0 0 0 / .26), 0 0 8px rgb(0 0 0 / .18); }
+:root[data-fx]:not([data-fx="none"])[data-scheme="dark"] .solid { --outline-variant: rgb(255 255 255 / .084); border-color: rgb(255 255 255 / .1); box-shadow: 0 32px 64px rgb(0 0 0 / .5), 0 0 8px rgb(0 0 0 / .3); }
 
 /* Fluent slider */
 .f-range { appearance: none; -webkit-appearance: none; background: transparent; height: 1.25rem; width: 100%; cursor: default; }
@@ -322,3 +328,41 @@ kbd { font: inherit; font-size: .75rem; color: var(--on-surface-variant); }
 /* document previews are always opaque so text stays crisp on every window material */
 :root { --preview-bg: #FFFFFF; --preview-fg: #1A1A1A; }
 :root[data-scheme="dark"] { --preview-bg: #1E1E1E; --preview-fg: #E8E8E8; }
+
+/* ================================================================ Settings > Background effect: miniature windows on a wallpaper */
+.fxp { position: relative; overflow: hidden; aspect-ratio: 16 / 6.6; border-radius: 6px; background: linear-gradient(115deg, #2f6fe0 0%, #7a4fc2 46%, #e9795a 100%); --fx-line: rgb(255 255 255 / .22); --fx-tick: var(--primary); }
+.fxp-blob { position: absolute; border-radius: 50%; filter: blur(3px); opacity: 0; }
+.fxp-b1 { left: 20%; top: 28%; width: 12%; aspect-ratio: 1; background: #f0b429; }
+.fxp-b2 { right: 14%; top: 42%; width: 9%; aspect-ratio: 1; background: #12b886; }
+.fxp-win { position: absolute; left: 7%; right: 7%; top: 12%; bottom: 0; display: flex; flex-direction: column; overflow: hidden; border-radius: 6px 6px 0 0; }
+.fxp-bar { flex: none; height: 15%; background: rgb(0 0 0 / .12); }
+.fxp-body { flex: 1; display: flex; gap: 6%; padding: 5% 6%; }
+.fxp-tick { flex: none; width: 2px; height: 14%; border-radius: 2px; background: var(--fx-tick); }
+.fxp-body > span { flex: 1; display: flex; flex-direction: column; gap: 9%; }
+.fxp-body s { display: block; height: 6px; border-radius: 2px; background: var(--fx-line); }
+.fxp-body s:nth-child(1) { width: 78%; } .fxp-body s:nth-child(2) { width: 52%; } .fxp-body s:nth-child(3) { width: 64%; }
+.fxp-check { position: absolute; right: 6px; top: 6px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--primary); color: var(--on-primary); box-shadow: 0 1px 3px rgb(0 0 0 / .3); }
+/* Mica: a soft tint of the wallpaper */
+.fxp[data-e="mica"] .fxp-win { background: rgb(243 243 243 / .86); }
+.fxp[data-e="mica"] .fxp-body s { background: rgb(0 0 0 / .14); }
+:root[data-scheme="dark"] .fxp[data-e="mica"] .fxp-win { background: rgb(44 40 46 / .82); }
+:root[data-scheme="dark"] .fxp[data-e="mica"] .fxp-body s { background: var(--fx-line); }
+/* Mica Alt: deeper tint, the title bar is set apart */
+.fxp[data-e="micaAlt"] .fxp-win { background: rgb(232 232 242 / .9); }
+.fxp[data-e="micaAlt"] .fxp-bar { background: rgb(0 0 0 / .1); }
+.fxp[data-e="micaAlt"] .fxp-body s { background: rgb(0 0 0 / .14); }
+:root[data-scheme="dark"] .fxp[data-e="micaAlt"] .fxp-win { background: rgb(30 27 48 / .9); }
+:root[data-scheme="dark"] .fxp[data-e="micaAlt"] .fxp-bar { background: rgb(0 0 0 / .34); }
+:root[data-scheme="dark"] .fxp[data-e="micaAlt"] .fxp-body s { background: var(--fx-line); }
+/* Acrylic: frosted glass; two coloured dots behind the window show the blur */
+.fxp[data-e="acrylic"] .fxp-blob { opacity: 1; }
+.fxp[data-e="acrylic"] .fxp-win { background: rgb(255 255 255 / .34); backdrop-filter: blur(9px); border: 1px solid rgb(255 255 255 / .35); border-bottom: 0; }
+.fxp[data-e="acrylic"] .fxp-bar { background: rgb(255 255 255 / .12); }
+.fxp[data-e="acrylic"] .fxp-body s { background: rgb(255 255 255 / .5); }
+:root[data-scheme="dark"] .fxp[data-e="acrylic"] .fxp-win { background: rgb(255 255 255 / .1); }
+:root[data-scheme="dark"] .fxp[data-e="acrylic"] .fxp-body s { background: rgb(255 255 255 / .3); }
+/* Smoke: a dark scene with a dark translucent window floating on it */
+.fxp[data-e="smoke"] { background: linear-gradient(115deg, #16284a 0%, #2a1a34 55%, #4a2b25 100%); }
+.fxp[data-e="smoke"] .fxp-win { left: 14%; right: 14%; top: 18%; bottom: 14%; border-radius: 6px; background: rgb(44 44 44 / .94); box-shadow: 0 8px 22px rgb(0 0 0 / .55); }
+.fxp[data-e="smoke"] .fxp-bar { background: rgb(255 255 255 / .05); }
+.fxp[data-e="smoke"] .fxp-body s { background: rgb(255 255 255 / .2); }

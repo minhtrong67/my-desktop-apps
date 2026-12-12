@@ -6,3 +6,9 @@ node_modules
 *.log
 .DS_Store
 
+
+# MSIX
+msix/out/
+msix/layout/
+msix/*.pfx
+msix/priconfig.xml

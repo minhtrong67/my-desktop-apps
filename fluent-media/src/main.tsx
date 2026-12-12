@@ -5,17 +5,17 @@ import App from './App';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { DEFAULT_ACCENT, DEFAULT_BACKDROP, applyTheme, isDarkMode } from './lib/theme';
 import { useStore } from './lib/store';
-import { applyBackdrop } from './lib/window';
+import { applyBackdrop, applyTextSize } from './lib/window';
 import { appReady } from './lib/tauri';
-import type { Backdrop, ThemeMode } from './lib/types';
+import type { Backdrop, TextSize, ThemeMode } from './lib/types';
 
 // Apply the last used colors + window material before the first paint (no light/dark flash, no un-tinted window)
 let backdropReady: Promise<unknown> = Promise.resolve();
 try {
-  const saved = JSON.parse(localStorage.getItem('app-theme') ?? 'null') as { accent?: string; mode?: ThemeMode; backdrop?: Backdrop } | null;
+  const saved = JSON.parse(localStorage.getItem('app-theme') ?? 'null') as { accent?: string; mode?: ThemeMode; backdrop?: Backdrop; textSize?: TextSize } | null;
   const mode = saved?.mode ?? 'system';
   applyTheme(saved?.accent ?? DEFAULT_ACCENT, mode);
-  backdropReady = applyBackdrop(saved?.backdrop ?? DEFAULT_BACKDROP, isDarkMode(mode), mode);
+  backdropReady = Promise.all([applyBackdrop(saved?.backdrop ?? DEFAULT_BACKDROP, isDarkMode(mode), mode), applyTextSize(saved?.textSize ?? 'medium')]);
 } catch {
   applyTheme(DEFAULT_ACCENT, 'system');
   backdropReady = applyBackdrop(DEFAULT_BACKDROP, isDarkMode('system'), 'system');

@@ -50,17 +50,46 @@ def raster(size, small=None):
     return _cache[key].copy()
 
 
+def _render(svg, size):
+    _page.set_viewport_size({'width': size, 'height': size})
+    _page.set_content(f'<style>html,body{{margin:0;background:transparent}}svg{{width:{size}px;height:{size}px;display:block}}</style>{svg}')
+    return Image.open(io.BytesIO(_page.screenshot(omit_background=True))).convert('RGBA')
+
+
+# the master keeps ~10% air and a drop shadow around the tile; Explorer and the taskbar add their own spacing, so the icon looked small
+TIGHT_VIEWBOX = '90 74 844 844'
+
+
+def raster_tight(size):
+    """Rounded tile cropped close to its edges (no wasted margin). Flat variant for small sizes."""
+    key = ('tight', size)
+    if key not in _cache:
+        svg = SMALL if size < SMALL_LIMIT else FULL.replace('viewBox="0 0 1024 1024"', f'viewBox="{TIGHT_VIEWBOX}"', 1)
+        _cache[key] = _render(svg, size)
+    return _cache[key].copy()
+
+
+def raster_square(size):
+    """Full-bleed square (no transparent corners): used where Windows puts its own plate behind the icon."""
+    key = ('square', size)
+    if key not in _cache:
+        svg = SMALL.replace('x="24" y="24" width="976" height="976" rx="230"', 'x="0" y="0" width="1024" height="1024" rx="0"', 1)
+        assert 'rx="0"' in svg
+        _cache[key] = _render(svg, size)
+    return _cache[key].copy()
+
+
 def save(img, *path):
     img.save(os.path.join(*path))
 
 
 # every size Windows asks for at 100 / 125 / 150 / 200 % display scaling (taskbar, title bar, Explorer, Start, installer)
-ICO_SIZES = (16, 20, 24, 32, 40, 48, 64, 96, 128, 256)
+ICO_SIZES = (16, 20, 24, 30, 32, 36, 40, 48, 60, 64, 72, 80, 96, 128, 256)
 
 
 def ico(path, sizes=ICO_SIZES, source=None):
     """PNG-compressed multi-size .ico; each entry is rendered natively, not downscaled."""
-    imgs = [(source(s) if source else raster(s)) for s in sizes]
+    imgs = [(source(s) if source else raster_tight(s)) for s in sizes]
     imgs[-1].save(path, format='ICO', sizes=[(s, s) for s in sizes], append_images=imgs[:-1])
 
 
@@ -114,18 +143,27 @@ def msix_assets():
     def out(name, img):
         img.save(os.path.join(ASSETS, name))
 
-    for base, (w, h), fill in [('Square44x44Logo', (44, 44), 1.0), ('Square71x71Logo', (71, 71), 0.82), ('Square150x150Logo', (150, 150), 0.82),
+    for base, (w, h), fill in [('Square71x71Logo', (71, 71), 0.82), ('Square150x150Logo', (150, 150), 0.82),
                                ('Wide310x150Logo', (310, 150), 0.82), ('Square310x310Logo', (310, 310), 0.82), ('StoreLogo', (50, 50), 1.0),
                                ('SplashScreen', (620, 300), 0.5)]:
         out(f'{base}.png', tile(w, h, fill))  # unqualified file: always found, whatever the scale
         for sc, f in SCALES.items():
             out(f'{base}.scale-{sc}.png', tile(round(w * f), round(h * f), fill))
-    # taskbar, title bar, Alt-Tab, file Explorer: exact pixel sizes; "unplated" = no tile plate behind the icon
+    # Square44x44: plain / scale files get a full-bleed square, because Windows draws its own plate behind them (Settings > Apps, Start list);
+    # "unplated" files get the rounded tile cropped tight (taskbar, title bar, Alt-Tab, Explorer).
+    for sc, f in SCALES.items():
+        out(f'Square44x44Logo.scale-{sc}.png', raster_square(round(44 * f)))
+    out('Square44x44Logo.png', raster_square(44))
     for t in (16, 20, 24, 30, 32, 36, 40, 44, 48, 60, 64, 72, 80, 96, 256):
-        img = raster(t) if t < 100 else tile(t, t, 1.0)
-        out(f'Square44x44Logo.targetsize-{t}.png', img)
-        out(f'Square44x44Logo.targetsize-{t}_altform-unplated.png', img)
-        out(f'Square44x44Logo.targetsize-{t}_altform-lightunplated.png', img)
+        out(f'Square44x44Logo.targetsize-{t}.png', raster_square(t))
+        out(f'Square44x44Logo.targetsize-{t}_altform-unplated.png', raster_tight(t))
+        out(f'Square44x44Logo.targetsize-{t}_altform-lightunplated.png', raster_tight(t))
+    # File icon for .mp3 / .flac ... in Explorer: its own asset, rendered natively up to 256 px so large views stay sharp
+    out('FileLogo.png', raster_tight(256))
+    for sc, f in SCALES.items():
+        out(f'FileLogo.scale-{sc}.png', raster_tight(min(256, round(48 * f))))
+    for t in (16, 20, 24, 30, 32, 36, 40, 48, 60, 64, 72, 80, 96, 128, 256):
+        out(f'FileLogo.targetsize-{t}.png', raster_tight(t))
 
 
 STORE_HTML = """<style>
@@ -169,13 +207,13 @@ def main():
 
         # app icons
         for name, s in [('32x32', 32), ('128x128', 128), ('128x128@2x', 256), ('icon', 512)]:
-            save(raster(s), ICONS, f'{name}.png')
+            save(raster_tight(s), ICONS, f'{name}.png')
         ico(os.path.join(ICONS, 'icon.ico'))
         raster(1024, False).save(os.path.join(ICONS, 'icon.icns'), format='ICNS')  # macOS / cross-platform bundles
 
         # installer / uninstaller (subtle badge on the large renders only)
         for kind in ('setup', 'uninstall'):
-            ico(os.path.join(ICONS, f'{kind}.ico'), source=lambda s, k=kind: badge(raster(s), k) if s >= 48 else raster(s))
+            ico(os.path.join(ICONS, f'{kind}.ico'), source=lambda s, k=kind: badge(raster_tight(s), k) if s >= 48 else raster_tight(s))
 
         # NSIS artwork, light Fluent surface (#F3F3F3) with a soft blue wash
         hdr = Image.new('RGB', (150, 57), (243, 243, 243))
