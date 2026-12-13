@@ -4,9 +4,8 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#f3f3f3" />
-  <title>Fluent Edits</title>
+  <title>Fluent Edit</title>
   <link rel="icon" type="image/png" href="assets/logo.png" />
-  <link rel="stylesheet" href="fonts/fonts.css" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -97,9 +96,18 @@
   </svg>
   <!-- icons:end -->
 
+  <div id="titlebar" data-tauri-drag-region>
+    <img class="tb-icon" src="assets/logo.png" alt="" width="16" height="16" draggable="false" data-tauri-drag-region />
+    <span class="tb-title" data-tauri-drag-region>Fluent Edit</span>
+    <div class="caption" id="caption">
+      <button type="button" id="cap-min" class="cap" tabindex="-1"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0 5.5h10"/></svg></button>
+      <button type="button" id="cap-max" class="cap" tabindex="-1"><svg viewBox="0 0 10 10" aria-hidden="true"><path id="cap-max-p" d="M.5.5h9v9h-9z"/></svg></button>
+      <button type="button" id="cap-close" class="cap close" tabindex="-1"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M.5.5l9 9M9.5.5l-9 9"/></svg></button>
+    </div>
+  </div>
+
   <div id="app">
     <header class="top-bar">
-      <img class="app-mark" src="assets/logo.png" alt="" width="22" height="22" draggable="false" />
       <button class="icon-btn" id="btn-menu" data-i18n-title="menu.file" aria-haspopup="menu"><svg class="i"><use href="#i-menu"/></svg></button>
       <button class="icon-btn" id="btn-home" data-i18n-title="tip.home"><svg class="i"><use href="#i-home"/></svg></button>
       <div class="doc-title">
@@ -216,22 +224,30 @@
           </div>
           <div class="set-card">
             <h3 data-i18n="settings.accent"></h3>
-            <div class="swatches" id="swatches"></div>
+            <label class="switch-row">
+              <span class="set-text"><strong data-i18n="settings.autoAccent"></strong><small data-i18n="settings.autoAccentHint"></small></span>
+              <span class="switch"><input type="checkbox" id="chk-auto" /><i></i></span>
+            </label>
+            <div class="swatches" id="swatches" role="radiogroup"></div>
             <label class="custom-color"><input type="color" id="inp-seed" value="#0078d4" /><span data-i18n="settings.customColor"></span><code id="seed-hex">#0078D4</code></label>
           </div>
+          <div class="set-card">
+            <h3 data-i18n="settings.size"></h3>
+            <div class="segmented" id="seg-size">
+              <button data-size="sm"><span class="sz sz-sm">Aa</span><span data-i18n="size.sm"></span></button>
+              <button data-size="md"><span class="sz sz-md">Aa</span><span data-i18n="size.md"></span></button>
+              <button data-size="lg"><span class="sz sz-lg">Aa</span><span data-i18n="size.lg"></span></button>
+            </div>
+          </div>
           <div class="set-card" id="sec-fx">
-            <h3 data-i18n="settings.fx"></h3>
-            <div class="segmented" id="seg-fx">
-              <button data-fx="mica"><span data-i18n="fx.mica"></span></button>
-              <button data-fx="acrylic"><span data-i18n="fx.acrylic"></span></button>
-              <button data-fx="alt"><span data-i18n="fx.alt"></span></button>
+            <div class="fx-head"><h3 data-i18n="settings.fx"></h3><p class="hint" data-i18n="settings.fxSub"></p></div>
+            <div class="fx-grid" id="seg-fx" role="radiogroup">
+              <button class="fx-opt" data-fx="mica" role="radio"><span class="fx-thumb"><i class="fx-win"><i class="fx-bar"></i><i class="fx-l fx-l1"></i><i class="fx-l fx-l2"></i><i class="fx-l fx-l3"></i></i></span><span class="fx-name"><strong data-i18n="fx.mica"></strong><em class="fx-badge" data-i18n="fx.default"></em><svg class="i fx-check"><use href="#i-check"/></svg></span><small data-i18n="fx.mica.desc"></small></button>
+              <button class="fx-opt" data-fx="alt" role="radio"><span class="fx-thumb"><i class="fx-win"><i class="fx-bar"></i><i class="fx-l fx-l1"></i><i class="fx-l fx-l2"></i><i class="fx-l fx-l3"></i></i></span><span class="fx-name"><strong data-i18n="fx.alt"></strong><svg class="i fx-check"><use href="#i-check"/></svg></span><small data-i18n="fx.alt.desc"></small></button>
+              <button class="fx-opt" data-fx="acrylic" role="radio"><span class="fx-thumb"><i class="fx-blob b1"></i><i class="fx-blob b2"></i><i class="fx-win"><i class="fx-bar"></i><i class="fx-l fx-l1"></i><i class="fx-l fx-l2"></i><i class="fx-l fx-l3"></i></i></span><span class="fx-name"><strong data-i18n="fx.acrylic"></strong><svg class="i fx-check"><use href="#i-check"/></svg></span><small data-i18n="fx.acrylic.desc"></small></button>
+              <button class="fx-opt" data-fx="smoke" role="radio"><span class="fx-thumb"><i class="fx-win"><i class="fx-bar"></i><i class="fx-l fx-l1"></i><i class="fx-l fx-l2"></i><i class="fx-l fx-l3"></i></i></span><span class="fx-name"><strong data-i18n="fx.smoke"></strong><svg class="i fx-check"><use href="#i-check"/></svg></span><small data-i18n="fx.smoke.desc"></small></button>
             </div>
             <p class="hint" data-i18n="settings.fxHint"></p>
-          </div>
-          <div class="set-card">
-            <h3 data-i18n="settings.font"></h3>
-            <div class="fonts" id="fonts"></div>
-            <p class="hint" data-i18n="settings.fontHint"></p>
           </div>
         </section>
 
@@ -283,15 +299,15 @@
         <section class="set-page" data-page="about" role="tabpanel" hidden>
           <div class="set-card about-card">
             <img class="about-logo" src="assets/logo.png" alt="" width="72" height="72" />
-            <div class="about-title">Fluent Edits</div>
-            <div class="about-ver">2.0.0</div>
+            <div class="about-title">Fluent Edit</div>
+            <div class="about-ver">2.1.0</div>
             <p data-i18n="about.credit"></p>
           </div>
           <div class="set-card about-list">
             <div><span data-i18n="about.author"></span><b>minhtrong67</b></div>
-            <div><span data-i18n="about.ai"></span><b>Claude · Anthropic</b></div>
+            <div><span data-i18n="about.ai"></span><b>Claude Sonnet 5.5</b></div>
             <div><span data-i18n="about.license"></span><b>MIT · Open source</b></div>
-            <div><span data-i18n="about.stack"></span><b>Tauri 2 · Fluent Design · Fluent System Icons</b></div>
+            <div><span data-i18n="about.stack"></span><b>Tauri 2 · Rust · JavaScript</b></div>
           </div>
         </section>
       </div>
@@ -318,8 +334,6 @@
 
   <div id="home" hidden>
     <header class="home-bar">
-      <img class="logo" src="assets/logo.png" alt="" width="36" height="36" />
-      <h1>Fluent Edits</h1>
       <div class="spacer"></div>
       <button class="icon-btn" id="home-theme" data-i18n-title="tip.theme"><svg class="i"><use id="home-theme-use" href="#i-auto"/></svg></button>
       <button class="icon-btn" id="home-shortcuts" data-i18n-title="tip.shortcuts"><svg class="i"><use href="#i-keyboard"/></svg></button>

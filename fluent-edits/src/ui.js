@@ -27,6 +27,10 @@ export const setToastLabels = (close) => { toastClose = close; };
 
 /** Shows one toast at a time. variant: info | success | warning | error. */
 export function toast(msg, ms = 3400, variant = 'info') {
+  msg = String(msg == null ? '' : msg);
+  if (msg.length > 140) msg = msg.slice(0, 137).trimEnd() + '…';
+  // duration follows the message length (reading time); long-running notices (>= 8 s) keep the caller's value
+  if (ms < 8000) ms = Math.round(Math.min(7000, Math.max(2800, 1800 + msg.length * 45)) * (variant === 'error' ? 1.3 : 1));
   if (!toastEl) {
     toastEl = $('#snackbar');
     toastEl.className = 'toast';
@@ -46,6 +50,8 @@ export function toast(msg, ms = 3400, variant = 'info') {
   toastTop.show();
   toastEl.classList.add('show');
   toastTimer = setTimeout(hideToast, ms);
+  toastEl.onpointerenter = () => clearTimeout(toastTimer);
+  toastEl.onpointerleave = () => { clearTimeout(toastTimer); toastTimer = setTimeout(hideToast, 1500); };
 }
 export function hideToast() {
   if (!toastEl) return;
@@ -65,15 +71,27 @@ function initTooltips() {
   const place = (target) => {
     const r = target.getBoundingClientRect();
     tip.style.left = '0px'; tip.style.top = '0px';
-    const w = tip.offsetWidth, h = tip.offsetHeight;
-    let x = r.left + r.width / 2 - w / 2;
-    let y = r.bottom + 10;
-    let below = true;
-    if (y + h > innerHeight - 8) { y = r.top - h - 10; below = false; }
-    x = Math.max(8, Math.min(innerWidth - w - 8, x));
-    tip.style.left = x + 'px'; tip.style.top = Math.max(8, y) + 'px';
-    tip.dataset.side = below ? 'bottom' : 'top';
-    tip.style.transformOrigin = `${r.left + r.width / 2 - x}px ${below ? '0' : '100%'}`;
+    const w = tip.offsetWidth, h = tip.offsetHeight, M = 8, G = 8;
+    const vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
+    const room = { bottom: vh - r.bottom - M, top: r.top - M, right: vw - r.right - M, left: r.left - M };
+    // preferred: below, then above, then beside the control; the first side with enough room wins
+    const need = { bottom: h + G, top: h + G, right: w + G, left: w + G };
+    let side = ['bottom', 'top', 'right', 'left'].find((s) => room[s] >= need[s]);
+    if (!side) side = room.bottom >= room.top ? 'bottom' : 'top';
+    let x, y;
+    if (side === 'bottom' || side === 'top') {
+      x = r.left + r.width / 2 - w / 2;
+      y = side === 'bottom' ? r.bottom + G : r.top - h - G;
+    } else {
+      y = r.top + r.height / 2 - h / 2;
+      x = side === 'right' ? r.right + G : r.left - w - G;
+    }
+    x = Math.max(M, Math.min(vw - w - M, x));
+    y = Math.max(M, Math.min(vh - h - M, y));
+    tip.style.left = Math.round(x) + 'px'; tip.style.top = Math.round(y) + 'px';
+    tip.dataset.side = side;
+    const ox = Math.max(0, Math.min(w, r.left + r.width / 2 - x)), oy = Math.max(0, Math.min(h, r.top + r.height / 2 - y));
+    tip.style.transformOrigin = side === 'bottom' ? `${ox}px 0` : side === 'top' ? `${ox}px 100%` : side === 'right' ? `0 ${oy}px` : `100% ${oy}px`;
   };
   const show = (target, text) => {
     current = target;

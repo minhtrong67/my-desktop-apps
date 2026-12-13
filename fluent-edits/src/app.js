@@ -1,5 +1,6 @@
-// Fluent Edits — application wiring.
-import { applyTheme, applyFont, watchSystemTheme, SWATCHES, FONTS } from './theme.js';
+// Fluent Edit — application wiring.
+import { applyTheme, watchSystemTheme, SWATCHES } from './theme.js';
+import { initTitlebar } from './titlebar.js';
 import { setLanguage, applyI18n, t, lang } from './i18n.js';
 import { settings, saveSettings, DEFAULTS } from './settings.js';
 import {
@@ -20,7 +21,7 @@ import { initShortcuts, renderShortcutsDialog } from './shortcuts.js';
 import { initHome, showHome, hideHome, isHomeOpen, renderHome, refreshHome } from './home.js';
 import {
   inTauri, pickDirectory, pickSavePath, pickOpenPath, pickMediaPaths, readText, writeText, currentWindow, onFileDrop,
-  libRead, libWrite, setWindowFullscreen, isWindowFullscreen,
+  libRead, libWrite, setWindowFullscreen, isWindowFullscreen, systemAccent, saveWindowState,
 } from './io.js';
 import { takeScreenshot } from './screenshot.js';
 import { openExport, setExportToast, setExportConfirm, warmExport } from './exporter.js';
@@ -103,18 +104,28 @@ $$('dialog.dialog').forEach((d) => d.addEventListener('mousedown', (e) => {
 /*  Theme, language, settings dialog                                  */
 /* ------------------------------------------------------------------ */
 const THEME_ICON = { light: '#i-sun', dark: '#i-moon', system: '#i-auto' };
-/** Keeps the native Windows title bar (and its caption buttons) in step with the app theme. */
+/** Smoke is always dark; every other material follows the chosen theme. */
+const themeMode = () => (inTauri && settings.fx === 'smoke' ? 'dark' : settings.theme);
+/** Accent: the Windows accent while "auto" is on, otherwise the chosen colour. */
+let sysAccent = null;
+const effSeed = () => (settings.auto && sysAccent) || settings.seed;
+async function pullAccent() {
+  const c = await systemAccent();
+  if (c && c !== sysAccent) { sysAccent = c; if (settings.auto) refreshTheme(); }
+}
+/** Keeps the native Windows theme (and its caption buttons) in step with the app theme. */
 function syncWindowTheme() {
   if (!inTauri) return Promise.resolve();
   try {
     const w = currentWindow();
-    if (w && w.setTheme) return Promise.resolve(w.setTheme(settings.theme === 'system' ? null : settings.theme)).catch(() => {});
+    const mode = themeMode();
+    if (w && w.setTheme) return Promise.resolve(w.setTheme(mode === 'system' ? null : mode)).catch(() => {});
   } catch { /* older runtimes */ }
   return Promise.resolve();
 }
 
 /** Window material: Mica / Acrylic / Mica Alt (Windows 11 backdrops). Falls back to Acrylic, then to a solid window. */
-const FX_EFFECT = { mica: 'mica', acrylic: 'acrylic', alt: 'tabbed' };
+const FX_EFFECT = { mica: 'mica', acrylic: 'acrylic', alt: 'tabbed', smoke: 'smoke' };
 let fxSeq = 0, fxKey = '';
 async function applyFx() {
   const root = document.documentElement;
@@ -126,15 +137,16 @@ async function applyFx() {
   if (!w || !w.setEffects) { delete root.dataset.fx; return; }
   const dark = root.dataset.theme === 'dark';
   const tryFx = async (kind) => {
+    if (w.clearEffects) await w.clearEffects();
+    if (kind === 'smoke') return kind; // no system backdrop: the page draws a dark translucent layer over the desktop
     const opts = { effects: [FX_EFFECT[kind]] };
     if (kind === 'acrylic') opts.color = dark ? [32, 32, 32, 150] : [243, 243, 243, 130];
-    if (w.clearEffects) await w.clearEffects();
     await w.setEffects(opts);
     return kind;
   };
   let used = null;
   try { used = await tryFx(FX_EFFECT[settings.fx] ? settings.fx : 'mica'); } catch {
-    if (settings.fx !== 'acrylic') { try { used = await tryFx('acrylic'); } catch { /* solid */ } }
+    if (settings.fx !== 'acrylic' && settings.fx !== 'smoke') { try { used = await tryFx('acrylic'); } catch { /* solid */ } }
   }
   if (seq !== fxSeq) return;
   if (used) root.dataset.fx = used; else delete root.dataset.fx;
@@ -149,33 +161,30 @@ function refreshTheme() {
     refreshTheme.t = setTimeout(() => root.classList.remove('theming'), 450);
   }
   themeFirst = false;
-  applyTheme(settings.theme, settings.seed);
+  applyTheme(themeMode(), effSeed());
   syncWindowTheme().then(applyFx);
   $('#theme-use').setAttribute('href', THEME_ICON[settings.theme]);
   $('#home-theme-use').setAttribute('href', THEME_ICON[settings.theme]);
   $$('#seg-theme button').forEach((b) => b.classList.toggle('on', b.dataset.mode === settings.theme));
-  $$('#seg-fx button').forEach((b) => b.classList.toggle('on', b.dataset.fx === settings.fx));
-  $$('#swatches .swatch').forEach((b) => b.classList.toggle('on', b.dataset.hex.toLowerCase() === settings.seed.toLowerCase()));
-  $('#inp-seed').value = settings.seed.toLowerCase();
-  $('#seed-hex').textContent = settings.seed.toUpperCase();
+  $$('#seg-fx button').forEach((b) => { const on = b.dataset.fx === settings.fx; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+  const seed = effSeed();
+  $$('#swatches .swatch').forEach((b) => { const on = !settings.auto && b.dataset.hex.toLowerCase() === settings.seed.toLowerCase(); b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+  $('#swatches').classList.toggle('off', !!settings.auto);
+  $('#chk-auto').checked = !!settings.auto;
+  $('#inp-seed').value = seed.toLowerCase();
+  $('#seed-hex').textContent = seed.toUpperCase();
 }
 function renderSwatches() {
-  const vi = lang() === 'vi';
-  $('#swatches').innerHTML = SWATCHES.map((s) => { const n = (vi && s.vi) || s.name; return `<button class="swatch" data-hex="${s.hex}" style="--c:${s.hex}" title="${n}" aria-label="${n}"><svg class="i"><use href="#i-check"/></svg></button>`; }).join('');
-  $$('#swatches .swatch').forEach((b) => b.classList.toggle('on', b.dataset.hex.toLowerCase() === settings.seed.toLowerCase()));
-}
-function renderFonts() {
-  $('#fonts').innerHTML = FONTS.map((f) => `<button class="font-opt${f.id === settings.font ? ' on' : ''}" data-font="${f.id}" style="font-family:${f.stack.replaceAll('"', "'")}"><span class="aa">Aa</span><span class="nm">${f.id === 'system' ? t('font.system') : f.name}</span><svg class="i"><use href="#i-check"/></svg></button>`).join('');
+  $('#swatches').innerHTML = SWATCHES.map((s) => `<button class="swatch" role="radio" data-hex="${s.hex}" style="--c:${s.hex}" data-tip="${s.name}" aria-label="${s.name}"><svg class="i"><use href="#i-check"/></svg></button>`).join('');
+  $$('#swatches .swatch').forEach((b) => b.classList.toggle('on', !settings.auto && b.dataset.hex.toLowerCase() === settings.seed.toLowerCase()));
 }
 renderSwatches();
-renderFonts();
-$('#swatches').addEventListener('click', (e) => { const b = e.target.closest('.swatch'); if (!b) return; settings.seed = b.dataset.hex; saveSettings(); refreshTheme(); });
-$('#fonts').addEventListener('click', (e) => {
-  const b = e.target.closest('.font-opt'); if (!b) return;
-  settings.font = b.dataset.font; saveSettings(); applyFont(settings.font);
-  $$('#fonts .font-opt').forEach((x) => x.classList.toggle('on', x === b));
-});
-$('#inp-seed').addEventListener('input', (e) => { settings.seed = e.target.value; saveSettings(); refreshTheme(); });
+$('#swatches').addEventListener('click', (e) => { const b = e.target.closest('.swatch'); if (!b) return; settings.seed = b.dataset.hex; settings.auto = false; saveSettings(); refreshTheme(); });
+$('#chk-auto').addEventListener('change', (e) => { settings.auto = e.target.checked; saveSettings(); refreshTheme(); if (settings.auto) pullAccent(); });
+$('#inp-seed').addEventListener('input', (e) => { settings.seed = e.target.value; settings.auto = false; saveSettings(); refreshTheme(); });
+const applySize = () => { document.documentElement.dataset.size = settings.size; $$('#seg-size button').forEach((b) => b.classList.toggle('on', b.dataset.size === settings.size)); };
+applySize();
+$('#seg-size').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; settings.size = b.dataset.size; saveSettings(); applySize(); requestAnimationFrame(() => { layout(); fitStage(); }); });
 $('#seg-fx').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; settings.fx = b.dataset.fx; saveSettings(); refreshTheme(); });
 $('#seg-theme').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; settings.theme = b.dataset.mode; saveSettings(); refreshTheme(); });
 const cycleTheme = () => { settings.theme = { light: 'dark', dark: 'system', system: 'light' }[settings.theme] || 'light'; saveSettings(); refreshTheme(); };
@@ -183,12 +192,14 @@ $('#btn-theme').addEventListener('click', cycleTheme);
 $('#home-theme').addEventListener('click', cycleTheme);
 watchSystemTheme(() => { if (settings.theme === 'system') refreshTheme(); });
 
+let tb = null;
+const capLabels = () => ({ min: t('cap.min'), max: t('cap.max'), restore: t('cap.restore'), close: t('cap.close') });
 function refreshLanguage() {
   setLanguage(settings.lang);
   applyI18n();
   $$('#seg-lang button').forEach((b) => b.classList.toggle('on', b.dataset.lang === settings.lang));
   renderSwatches();
-  renderFonts();
+  if (tb) tb.setLabels(capLabels());
   renderShortcutsDialog();
   updateChrome();
   renderHome();
@@ -243,7 +254,7 @@ function setSaveStatus(kind) {
 }
 
 function updateChrome() {
-  const title = `${state.dirty ? '• ' : ''}${projName()} — Fluent Edits`;
+  const title = `${state.dirty ? '• ' : ''}${projName()} — Fluent Edit`;
   document.title = title;
   $('#dirty-dot').hidden = true;
   const w = currentWindow();
@@ -553,7 +564,7 @@ onFileDrop({
 /* ------------------------------------------------------------------ */
 /*  Projects: library, files                                          */
 /* ------------------------------------------------------------------ */
-const projFilters = () => [{ name: 'Fluent Edits', extensions: ['medit', 'mvep'] }];
+const projFilters = () => [{ name: 'Fluent Edit', extensions: ['medit', 'mvep'] }];
 
 function freshProject() {
   engine.pause();
@@ -573,10 +584,14 @@ async function newProject() {
   fitStage();
 }
 
-async function afterLoad() {
+const nextFrame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+async function afterLoad(gone) {
   nameInput.value = state.name;
   engine.seek(0);
   updateChrome();
+  fitStage();
+  if (gone) await gone; // media decoding / thumbnails start only after the fade-out, so the animation stays smooth
   await restoreMedia();
   const off = state.media.filter((m) => m.offline).length;
   if (off) toast(t('toast.openedOffline', { n: off }), 7000, 'warning');
@@ -590,8 +605,8 @@ async function openFromLibrary(id) {
     freshProject();
     loadProject(data);
     state.cover = data.cover || null;
-    hideHome();
-    await afterLoad();
+    await nextFrame(); // let the pressed card paint before the editor work starts
+    await afterLoad(hideHome());
   } catch (err) { toast(t('toast.error', { msg: err.message || err }), 6000, 'error'); }
 }
 
@@ -647,7 +662,7 @@ async function exitApp() {
   }
   await saveToLibrary(true);
   const w = currentWindow();
-  if (w) await w.destroy(); else window.close();
+  if (w) { await saveWindowState(); await w.destroy(); } else window.close();
 }
 
 initHome({
@@ -785,7 +800,6 @@ void msg;
 /* ------------------------------------------------------------------ */
 /*  Start-up                                                          */
 /* ------------------------------------------------------------------ */
-applyFont(settings.font);
 refreshLanguage();
 refreshTheme();
 applyLayout();
@@ -800,6 +814,9 @@ setToastLabels(t('btn.close'));
 
 async function boot() {
   const w = currentWindow();
+  tb = initTitlebar({ onClose: exitApp, labels: capLabels() });
+  await pullAccent();
+  window.addEventListener('focus', pullAccent);
   if (w) {
     if (settings.start === 'maximized') { try { await w.maximize(); } catch { /* ignore */ } }
     w.onCloseRequested(async (ev) => {

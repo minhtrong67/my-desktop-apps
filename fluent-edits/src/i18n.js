@@ -53,17 +53,17 @@ const en = {
   'export.q.standard': 'Standard', 'export.q.high': 'High', 'export.q.max': 'Maximum',
   'export.mp4ffmpeg': 'MP4 (H.264, via FFmpeg)', 'export.start': 'Start export',
   'export.summary': '{w}×{h} · {d} · about {mb} MB',
-  'export.note': 'Exporting records the timeline in real time, so it takes as long as the video. Keep the window visible while it runs.',
+  'export.note': 'Records in real time, so it takes as long as the video. Keep the window visible.',
   'export.recording': 'Recording…', 'export.saving': 'Saving file…', 'export.converting': 'Converting to MP4…', 'export.keepOpen': 'Please keep this window open.',
   'export.done': 'Export complete', 'export.savedTo': 'Saved to {path}', 'export.failed': 'Export failed', 'export.cancelled': 'Export cancelled',
   'export.empty': 'Add something to the timeline first.', 'export.unsupported': 'This system cannot record video (MediaRecorder is unavailable).',
 
   'settings.title': 'Settings', 'settings.theme': 'Theme', 'theme.light': 'Light', 'theme.dark': 'Dark', 'theme.system': 'System',
   'settings.accent': 'Accent color', 'settings.customColor': 'Custom color', 'settings.language': 'Language', 'lang.auto': 'Automatic (system)',
-  'settings.about': 'About', 'about.credit': 'Created by minhtrong67 with the help of Claude (AI by Anthropic).',
+  'settings.about': 'About', 'about.credit': 'Open source. Made by minhtrong67 with Claude Sonnet 5.5.',
 
   'confirm.title': 'Save changes?', 'confirm.msg': '“{name}” has unsaved changes. Do you want to save them?', 'confirm.save': 'Save', 'confirm.discard': "Don't save",
-  'draft.title': 'Restore unsaved project?', 'draft.msg': 'Fluent Edits found an unsaved project from your last session. Media files must be imported again to relink.',
+  'draft.title': 'Restore unsaved project?', 'draft.msg': 'Found an unsaved project from last time. Re-import its media to relink.',
   'draft.restore': 'Restore', 'draft.discard': 'Discard',
 
   'toast.saved': 'Saved “{name}”', 'toast.opened': 'Opened “{name}”', 'toast.openedOffline': 'Project opened. Import the original media again to relink {n} file(s).',
@@ -125,17 +125,17 @@ const vi = {
   'export.q.standard': 'Tiêu chuẩn', 'export.q.high': 'Cao', 'export.q.max': 'Tối đa',
   'export.mp4ffmpeg': 'MP4 (H.264, qua FFmpeg)', 'export.start': 'Bắt đầu xuất',
   'export.summary': '{w}×{h} · {d} · khoảng {mb} MB',
-  'export.note': 'Việc xuất ghi lại timeline theo thời gian thực nên mất bằng thời lượng video. Hãy giữ cửa sổ hiển thị trong lúc xuất.',
+  'export.note': 'Ghi theo thời gian thực nên mất bằng thời lượng video. Hãy giữ cửa sổ hiển thị.',
   'export.recording': 'Đang ghi…', 'export.saving': 'Đang lưu tệp…', 'export.converting': 'Đang chuyển sang MP4…', 'export.keepOpen': 'Vui lòng giữ cửa sổ này mở.',
   'export.done': 'Xuất xong', 'export.savedTo': 'Đã lưu tại {path}', 'export.failed': 'Xuất thất bại', 'export.cancelled': 'Đã hủy xuất',
   'export.empty': 'Hãy thêm nội dung vào timeline trước.', 'export.unsupported': 'Hệ thống này không thể ghi video (không có MediaRecorder).',
 
   'settings.title': 'Cài đặt', 'settings.theme': 'Giao diện', 'theme.light': 'Sáng', 'theme.dark': 'Tối', 'theme.system': 'Hệ thống',
   'settings.accent': 'Màu chủ đề', 'settings.customColor': 'Màu tùy chỉnh', 'settings.language': 'Ngôn ngữ', 'lang.auto': 'Tự động (theo hệ thống)',
-  'settings.about': 'Giới thiệu', 'about.credit': 'Tác giả: minhtrong67, với sự hỗ trợ của Claude (AI của Anthropic).',
+  'settings.about': 'Giới thiệu', 'about.credit': 'Mã nguồn mở. Tác giả minhtrong67, hỗ trợ bởi Claude Sonnet 5.5.',
 
   'confirm.title': 'Lưu thay đổi?', 'confirm.msg': '“{name}” có thay đổi chưa lưu. Bạn có muốn lưu không?', 'confirm.save': 'Lưu', 'confirm.discard': 'Không lưu',
-  'draft.title': 'Khôi phục dự án chưa lưu?', 'draft.msg': 'Fluent Edits tìm thấy một dự án chưa lưu từ lần làm việc trước. Cần nhập lại tệp media để liên kết lại.',
+  'draft.title': 'Khôi phục dự án chưa lưu?', 'draft.msg': 'Tìm thấy dự án chưa lưu từ lần trước. Hãy nhập lại media để liên kết.',
   'draft.restore': 'Khôi phục', 'draft.discard': 'Bỏ qua',
 
   'toast.saved': 'Đã lưu “{name}”', 'toast.opened': 'Đã mở “{name}”', 'toast.openedOffline': 'Đã mở dự án. Hãy nhập lại media gốc để liên kết lại {n} tệp.',

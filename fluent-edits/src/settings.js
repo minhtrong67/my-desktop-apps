@@ -2,7 +2,7 @@
 const KEY = 'mve.settings.v1';
 
 export const DEFAULTS = {
-  theme: 'system', fx: 'mica', seed: '#0078D4', font: 'system', lang: 'auto', vol: 1,
+  theme: 'system', fx: 'mica', seed: '#0078D4', auto: true, size: 'md', lang: 'auto', vol: 1,
   start: 'remember', // window on launch: remember | maximized
   layout: { left: 340, right: 320, tl: 296 },
   home: { view: 'grid', sort: 'recent' },
@@ -19,5 +19,8 @@ try {
   }
 } catch { /* ignore broken settings */ }
 if (settings.start === 'fullscreen') settings.start = 'maximized'; // option removed
+delete settings.font; // the UI always uses the system font
+if (!['sm', 'md', 'lg'].includes(settings.size)) settings.size = 'md';
+if (!['mica', 'alt', 'acrylic', 'smoke'].includes(settings.fx)) settings.fx = 'mica';
 
 export const saveSettings = () => { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { /* ignore */ } };

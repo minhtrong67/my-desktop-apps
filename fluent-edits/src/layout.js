@@ -8,7 +8,7 @@ const MAX = { left: 640, right: 640 };
 const MIN_CENTER = 380;
 
 function effective() {
-  const vw = window.innerWidth, vh = window.innerHeight;
+  const vw = window.innerWidth, vh = window.innerHeight - (document.documentElement.classList.contains('has-tb') && !document.body.classList.contains('is-fs') ? 32 : 0);
   const L = settings.layout;
   let left = Math.min(Math.max(L.left, MIN.left), MAX.left);
   let right = Math.min(Math.max(L.right, MIN.right), MAX.right);

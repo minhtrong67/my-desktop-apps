@@ -127,14 +127,17 @@ export async function refreshHome() {
 export async function showHome() {
   root.classList.remove('leaving');
   root.hidden = false;
+  document.documentElement.classList.add('home-open');
   await refreshHome();
   $('#home-body').scrollTop = 0;
 }
 
+/** Fades the library out. Resolves once it is gone, so heavy work can wait until the animation has finished. */
 export function hideHome() {
-  if (root.hidden) return;
+  if (root.hidden) return Promise.resolve();
+  document.documentElement.classList.remove('home-open');
   root.classList.add('leaving');
-  setTimeout(() => { root.hidden = true; root.classList.remove('leaving'); }, 170);
+  return new Promise((done) => setTimeout(() => { root.hidden = true; root.classList.remove('leaving'); done(); }, 180));
 }
 
 $('#home-search').addEventListener('input', renderHome);

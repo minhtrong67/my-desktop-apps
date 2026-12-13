@@ -1,0 +1,9 @@
+{
+  "DisplayName": "Expressive File: File Manager",
+  "IdentityName": "minhtrong67.ExpressiveFile",
+  "Publisher": "CN=9DAF801F-35C3-437E-878F-CECBC6840B6F",
+  "PublisherDisplayName": "minhtrong67",
+  "Description": "A fast, simple file manager with Material 3 Expressive.",
+  "Executable": "expressive-file.exe",
+  "OutputPrefix": "ExpressiveFile"
+}

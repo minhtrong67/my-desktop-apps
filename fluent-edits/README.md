@@ -1,117 +1,138 @@
 <div align="center">
 
-<img src="src-tauri/icons/128x128@2x.png" width="112" alt="Fluent Edits icon">
+<img src="src-tauri/icons/256x256.png" width="128" alt="Fluent Edit logo">
 
-# Fluent Edits
+# Fluent Edit
 
-**A simple, CapCut-inspired video editor in Microsoft Fluent Design.**
-*Trình chỉnh sửa video đơn giản, lấy cảm hứng từ CapCut, thiết kế theo Microsoft Fluent Design.*
+**A simple, fast video editor with a Microsoft Fluent Design interface.**
 
-[![Tauri 2](https://img.shields.io/badge/Tauri-2-24C8DB)](https://tauri.app) [![License: MIT](https://img.shields.io/badge/license-MIT-0078D4)](LICENSE) [![EN / VI](https://img.shields.io/badge/UI-EN%20%7C%20VI-0078D4)](#features--tính-năng)
+[![Open Source](https://img.shields.io/badge/Open%20Source-100%25-107C10?style=for-the-badge&logo=opensourceinitiative&logoColor=white)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-0078D4?style=for-the-badge)](LICENSE)
+[![Windows 10/11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=for-the-badge&logo=windows11&logoColor=white)](#install)
+[![Microsoft Store](https://img.shields.io/badge/Microsoft%20Store-Fluent%20Edit-5E5E5E?style=for-the-badge&logo=microsoft&logoColor=white)](#build-the-store-package)
 
-Created by **minhtrong67** · with AI assistance from **Claude** (Anthropic)
+<br>
+
+<img src="https://skillicons.dev/icons?i=tauri,rust,js,html,css,pnpm,powershell,windows&perline=8" alt="Tauri, Rust, JavaScript, HTML, CSS, pnpm, PowerShell, Windows">
 
 </div>
 
----
+<br>
 
-## Features / Tính năng
+## Screenshots
 
-- **Project library** – press Save and your project shows up on the home screen next time (grid or list, search, sort, rename, duplicate, delete). Click to keep editing. Autosave included.
-- **Resizable panels** – drag the splitters between the media panel, preview, inspector and timeline; sizes are remembered. Full-screen preview (`F`).
-- **Multi-track timeline** – text, overlay, main (ripple) and audio tracks; move, trim, reorder, snap, zoom, scrub; overlapping text/overlay clips are stacked in lanes; **Fit timeline** button (`Shift+Z`).
-- **Quick selection** – rubber-band (drag) selection in the timeline and media library, Ctrl/Shift+click, and *Select…* in the context menu (whole track, everything before/after, same source file, invert). Bulk move, copy, duplicate, mute, delete and volume/opacity edits.
-- **Match length** – right-click a video/image → *Match this clip's length to the audio*. Shorter clips are looped (duplicated), longer ones trimmed; works for images and for the whole video track.
-- **Context menus & shortcuts** – everywhere, with the familiar editor keys (see below).
-- **Transitions, filters, text, speed, volume, fades, aspect ratios** (16:9, 9:16, 1:1, 4:3, 21:9).
-- **Smooth preview for 2K/4K** – large MP4 videos get a small preview copy once (cached in the temp folder, toggle in Settings); scrubbing and playback stay fluid while export still uses the original. The preview is rendered crisp (≥1.5× supersampling, high-quality scaling) and only repaints when something changes.
-- **Fast, RAM-safe export** – preset to MP4 · 1080p · 60 fps; faster than real time, written straight to disk (see *Export*). Choose the file name and folder in the export window (or set a default export folder in Settings).
-- **Screenshot** – save the frame under the playhead as a PNG (camera button next to Snapping, or right-click menu).
-- **Multi-select editing** – marquee-select several clips and edit transform, fades, volume and filters for all of them at once.
-- **Window memory** – size, position and maximised state are restored; optional "always start full screen".
-- **Fluent Design** – Windows 11 look: Mica-style layered backgrounds, card panels with 8 px corners and 1 px strokes, 4 px controls, accent-pill navigation, ContentDialog-style dialogs with a footer band, InfoBar toasts, flyout menus, pointer-follow reveal highlight, Fluent focus visuals and subtle motion (respects *reduced motion*). **Windows accent colours** (or any custom colour), light / dark / system theme (the native title bar follows), **12 selectable UI fonts** (System / Segoe UI Variable, bundled Google Sans Flex, Roboto Flex, Roboto, Inter, Be Vietnam Pro, Noto Sans, Open Sans, plus Segoe UI / Arial / Verdana / Tahoma), a **window material** setting (Mica – default, Acrylic, Mica Alt; Windows 11, Acrylic fallback on Windows 10), [Fluent System Icons](https://github.com/microsoft/fluentui-system-icons).
-- **Keyframes** – animate opacity, scale, position and rotation with a diamond button next to each slider; diamonds show on the clip.
-- **Crop**, **markers** (`Shift+M`, jump with `Alt+←/→`), **freeze frame** (`Shift+F`), **voice-over recording** (`Shift+R`), **reverse clip** (desktop, needs FFmpeg on the PATH) and **SRT / VTT subtitles** (import to text clips, export the text track as `.srt`).
-- **Command palette** – `Ctrl+Shift+P` (or `F1`) searches every action and runs it from the keyboard.
-- **Tidy settings** – a two-pane settings window (Appearance · General · Editor · About).
-- **English & Tiếng Việt** UI.
+<table>
+  <tr>
+    <td><img src="screenshots/01-home.png" alt="Project library"></td>
+    <td><img src="screenshots/02-editor.png" alt="Editor"></td>
+  </tr>
+  <tr>
+    <td><img src="screenshots/03-settings.png" alt="Settings"></td>
+    <td><img src="screenshots/04-export.png" alt="Export"></td>
+  </tr>
+</table>
 
-## Shortcuts / Phím tắt
+## Features
 
-Press `Ctrl+/` (or `?`) in the app for the full list.
+| | |
+|---|---|
+| 🎞️ **Multi-track timeline** | Video, overlay, text and audio tracks. Trim, split, snap, zoom, ripple delete. |
+| ✨ **Looks & motion** | Filters, transitions, keyframes, speed, fades, crop, freeze frame, reverse. |
+| 🔤 **Text & subtitles** | Text presets and animations. Import and export SRT / VTT. |
+| 🎙️ **Audio** | Music, volume, fades and voice-over recording. |
+| 🚀 **Fast export** | MP4 / WebM up to 4K 60 fps, hardware encoding, flat RAM use. |
+| 🗂️ **Project library** | Autosave, search, sort, rename, duplicate. |
+| ⌨️ **Command palette** | `Ctrl+Shift+P` runs any action from the keyboard. |
+
+### Fluent Design
+
+- Custom title bar with Windows 11 caption buttons
+- Background effects: **Mica** (default), **Mica Alt**, **Acrylic**, **Smoke**
+- Light, dark or system theme
+- Windows accent color on by default, or pick from the 48 Windows colors
+- Text size: small, medium or large (system font)
+- English and Tiếng Việt
+- Window size is remembered, or always start maximized
+
+## Shortcuts
+
+Press `Ctrl+/` in the app for the full list.
 
 | Key | Action | Key | Action |
 |---|---|---|---|
-| Space / K | Play / pause | S, Ctrl+B / K | Split at playhead |
-| ← / → | Step one frame (Shift: 1 s) | Q / W | Trim start / end to playhead |
-| ↑ / ↓ | Previous / next cut | Delete / Shift+Delete | Delete / ripple delete |
-| Home / End | Start / end | Ctrl+C / X / V / D | Copy / cut / paste / duplicate |
-| F, F11 | Full-screen preview | M | Mute clip |
-| Ctrl+Z / Ctrl+Y | Undo / redo | T | Add text |
-| Ctrl+A | Select all | Esc | Clear selection |
-| = / - , \ | Zoom in / out, fit | N | Toggle snapping |
-| Ctrl+N / O / S | New / open / save | Ctrl+I / Ctrl+E | Import / export |
-| Ctrl+Shift+H | Project library | Ctrl+, | Settings |
-| Ctrl+Shift+P, F1 | Command palette | Ctrl+/ | Shortcuts |
-| Shift+M | Add / remove marker | Alt+←, Alt+→ | Previous / next marker |
-| Shift+F | Freeze frame | Shift+R | Record voice-over |
+| `Space` | Play / pause | `S` | Split at playhead |
+| `←` `→` | Step one frame | `Q` `W` | Trim start / end |
+| `Delete` | Delete clip | `Shift+Delete` | Ripple delete |
+| `Ctrl+Z` `Ctrl+Y` | Undo / redo | `Ctrl+C` `X` `V` `D` | Copy / cut / paste / duplicate |
+| `Ctrl+I` | Import media | `Ctrl+E` | Export |
+| `Ctrl+,` | Settings | `Ctrl+Shift+P` | Command palette |
 
 ## Install
 
-Build the installer with `pnpm build` (see below); it appears in `target/release/bundle/nsis/` of your Cargo workspace. The app, installer and uninstaller carry the Fluent Edits icon set (16–512 px PNG, multi-size `.ico`, `.icns`, Windows Store logos). The uninstaller icon is applied through `src-tauri/installer-hooks.nsh`.
-
-## Export
-
-Audio is mixed in plain JavaScript (no Web Audio) and runs alongside the video, still pictures are encoded about once per second (variable frame rate), and new projects default to 30 fps. If a sound file cannot be read, the export finishes and shows a warning instead of silently dropping the sound.
-
-
-The export window always opens preset to **MP4 · 1080p · 60 fps** (format, resolution, frame rate and quality can still be changed; Quality = 17 / 25 / 37 Mbps at 1080p60) (H.264 + AAC; a VP9 MP4 is used only if the machine has no H.264 encoder). Pipeline: frame-exact decode (WebCodecs, MP4/MOV incl. fragmented MP4; sequential `<video>` playback as a fallback) → canvas composition → hardware encode (WebCodecs) → streaming muxer → file on disk.
-
-- **Fast:** the decoder runs ahead while the previous frame is drawn/encoded, and unchanged frames (e.g. 30 fps footage at 60 fps) are not redrawn.
-- **Light:** AAC/Opus/MP3 audio is decoded one second at a time; RAM stays flat for any length.
-- **Safe:** bounded queues, Cancel closes the window instantly and removes the unfinished file, a one-line diagnostic shows where the time goes.
-- No FFmpeg is bundled, so the installer stays small.
-
-## Tech stack
-
-Tauri 2 (Rust) · vanilla ES modules · bundled fonts via Fontsource (OFL) · Fluent System Icons · Canvas 2D · WebAudio · WebCodecs · [mp4-muxer / webm-muxer](https://github.com/Vanilagy/mp4-muxer) (MIT, vendored in `src/vendor`) · Fluent colour tokens generated at runtime from the accent.
+Get **Fluent Edit** from the Microsoft Store, or build it yourself below.
 
 ## Development
 
-Requirements: Node.js 18+, [pnpm](https://pnpm.io) 9+, Rust (stable) and the [Tauri prerequisites](https://tauri.app/start/prerequisites/).
+Requirements: [Node.js 18+](https://nodejs.org), [pnpm](https://pnpm.io), [Rust](https://rustup.rs) and the [WebView2 runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
 
-```bash
+```powershell
 pnpm install
-pnpm dev      # run in development
+pnpm dev
 ```
 
-The project is a member of a Cargo workspace (`members = ["*/src-tauri"]`) and shares its `target/` folder. If you rename or move the workspace folder, run `cargo clean` once.
+This project lives in a Cargo workspace, so all apps share one `target` folder.
 
 ## Build
 
-```bash
-pnpm build    # installers (NSIS on Windows)
-pnpm icons    # regenerate app / installer / uninstaller icons in the Fluent style (Python + Pillow)
-pnpm sprite   # rebuild the icon sprite (run `pnpm add -D @fluentui/svg-icons` first, remove it afterwards)
+```powershell
+pnpm build              # NSIS installer
+pnpm build --no-bundle  # exe only (used for the Store package)
 ```
 
-## Notes / Lưu ý
+### Build the Store package
 
-- Projects store **paths** to your media (they are never copied). If a file moves, the clip shows as offline and can be relinked.
-- The fast path decodes MP4/MOV directly; other formats (WebM, MKV…) are decoded by seeking, which is slower but still frame-exact. H.264/AAC encoding depends on the system webview (WebView2 on Windows supports it).
-- MP4/MOV (AAC, Opus) and MP3 audio is streamed while exporting, so memory stays flat even for long videos; other audio formats are decoded fully (up to ~200 MB per file).
-- Canvas filters are not supported by WebKit-based webviews (macOS/Linux).
-- Optional: install [FFmpeg](https://ffmpeg.org/) to enable "MP4 via FFmpeg" for real-time recordings.
+```powershell
+pnpm install
+pnpm build --no-bundle
+
+# once, as Administrator: create a local test certificate
+Unblock-File .\msix\*.ps1
+.\msix\new-test-cert.ps1
+
+# 1. signed test package + install
+.\msix\build-msix.ps1 -Version 2.1.0.0 -SkipBuild -Pfx .\msix\test-cert.pfx -PfxPassword test1234
+Add-AppxPackage .\msix\out\FluentEdit_2.1.0.0_x64.msix
+
+# 2. remove the test package
+Get-AppxPackage minhtrong67.FluentEdit | Remove-AppxPackage
+
+# 3. package for the Store (unsigned)
+.\msix\build-msix.ps1 -Version 2.1.0.0 -SkipBuild
+```
+
+Store artwork is generated by `python tools/make-store-assets.py` (output in `store-logos/` and `msix/Assets/`).
 
 ## Project structure
 
+```text
+fluent-edits/
+├─ src/            UI (vanilla ES modules, Canvas 2D, WebCodecs)
+├─ src-tauri/      Rust backend, Tauri config, icons
+├─ msix/           Store package: manifest, assets, build script
+├─ store-logos/    Poster, box art and tile images for Partner Center
+├─ tools/          Icon and artwork generators
+└─ screenshots/    README images
 ```
-src/            UI (ES modules): store, engine, timeline, inspector, home, exporter, export-fast, mp4demux…
-src/vendor/     mp4-muxer, webm-muxer (MIT)
-src-tauri/      Rust backend (media server, project library), config, icons
-tools/          Icon generator (Fluent style), Fluent icon-sprite builder
-```
+
+## Tech stack
+
+Tauri 2 · Rust · JavaScript (ES modules) · HTML / CSS · WebCodecs · [mp4-muxer / webm-muxer](https://github.com/Vanilagy/mp4-muxer) (MIT) · [Fluent System Icons](https://github.com/microsoft/fluentui-system-icons) (MIT)
+
+## Credits
+
+- Author: **[minhtrong67](https://github.com/minhtrong67)**
+- AI support: **Claude Sonnet 5.5**
 
 ## License
 
-[MIT](LICENSE) © 2026 minhtrong67. Bundled mp4-muxer / webm-muxer: MIT © Vanilagy (see `src/vendor/LICENSE-mp4-muxer.txt`). Icons: [Fluent System Icons](https://github.com/microsoft/fluentui-system-icons), MIT © Microsoft.
+Released under the [MIT License](LICENSE). Free and open source.

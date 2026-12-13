@@ -1,12 +1,14 @@
 {
   "name": "fluent-switcher",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
+  "description": "Switch your wallpaper automatically with Windows light and dark mode.",
+  "license": "MIT",
+  "author": "minhtrong67",
   "scripts": {
     "tauri": "tauri",
     "dev": "tauri dev",
-    "build": "tauri build",
-    "icons": "tauri icon icon-source.png"
+    "build": "tauri build"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2"

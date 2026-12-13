@@ -1,0 +1,412 @@
+@import "tailwindcss";
+
+/* ---- Material 3 colour roles -> Tailwind utilities (bg-surface, text-on-surface, border-outline-variant, bg-secondary-container ...) ---- */
+@theme inline {
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-primary-container: var(--primary-container);
+  --color-on-primary-container: var(--on-primary-container);
+  --color-secondary: var(--secondary);
+  --color-on-secondary: var(--on-secondary);
+  --color-secondary-container: var(--secondary-container);
+  --color-on-secondary-container: var(--on-secondary-container);
+  --color-tertiary: var(--tertiary);
+  --color-on-tertiary: var(--on-tertiary);
+  --color-tertiary-container: var(--tertiary-container);
+  --color-on-tertiary-container: var(--on-tertiary-container);
+  --color-surface: var(--surface);
+  --color-surface-low: var(--surface-container-low);
+  --color-surface-container: var(--surface-container);
+  --color-surface-high: var(--surface-container-high);
+  --color-surface-highest: var(--surface-container-highest);
+  --color-surface-container-lowest: var(--surface-container-lowest);
+  --color-surface-container-low: var(--surface-container-low);
+  --color-surface-container-high: var(--surface-container-high);
+  --color-surface-container-highest: var(--surface-container-highest);
+  --color-on-surface: var(--on-surface);
+  --color-on-surface-variant: var(--on-surface-variant);
+  --color-outline: var(--outline);
+  --color-outline-variant: var(--outline-variant);
+  --color-error: var(--error);
+  --color-on-error: var(--on-error);
+  --color-error-container: var(--error-container);
+  --color-on-error-container: var(--on-error-container);
+  --color-inverse-surface: var(--inverse-surface);
+  --color-inverse-on-surface: var(--inverse-on-surface);
+  --color-inverse-primary: var(--inverse-primary);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
+  --font-sans: var(--font);
+  --ease-fast: var(--spring-spatial);
+  --ease-spring: var(--spring-spatial);
+  --ease-emph: cubic-bezier(.2, 0, 0, 1);
+  /* Material 3 Expressive shape scale: xs 4 · sm 8 · md 12 · lg 16 · xl 20 · 2xl 28 (extra large) · 3xl 32 */
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-2xl: 28px;
+  --radius-3xl: 32px;
+}
+
+/* ================================================================ Material 3 Expressive tokens (baseline purple; Settings > Colour overrides them with the Material You scheme) */
+:root {
+  --font: "Google Sans Flex Variable", "Roboto Flex Variable", system-ui, "Segoe UI", -apple-system, "Noto Sans", sans-serif;
+  --spring-spatial-fast: linear(0, 0.0935, 0.3009, 0.5371, 0.7492, 0.9115, 1.018, 1.075, 1.0943, 1.089, 1.0709, 1.0486, 1.0277, 1.0112, 1, 0.9937, 0.9912, 0.9913, 0.9929, 0.9949, 0.997, 1);
+  --dur-spatial-fast: 355ms;
+  --spring-spatial: linear(0, 0.0428, 0.144, 0.2723, 0.4067, 0.5343, 0.6476, 0.7435, 0.8213, 0.8821, 0.9279, 0.9612, 0.9842, 0.9992, 1.0083, 1.0132, 1.015, 1.0149, 1.0137, 1.0119, 1.0099, 1.0079, 1.0061, 1.0045, 1.0032, 1.0022, 1);
+  --dur-spatial: 425ms;
+  --spring-spatial-slow: linear(0, 0.0246, 0.0866, 0.1714, 0.2679, 0.3679, 0.4656, 0.5574, 0.6407, 0.7144, 0.7782, 0.8321, 0.8768, 0.9132, 0.9421, 0.9646, 0.9816, 0.9942, 1.003, 1.009, 1.0126, 1.0145, 1.0152, 1.0149, 1.014, 1.0128, 1.0113, 1.0098, 1.0083, 1.0069, 1.0056, 1.0045, 1.0035, 1.0027, 1.002, 1);
+  --dur-spatial-slow: 585ms;
+  --spring-effects-fast: linear(0, 0.1347, 0.365, 0.5706, 0.7236, 0.8278, 0.8952, 0.9373, 0.963, 0.9784, 0.9875, 0.9929, 0.9959, 0.9977, 1);
+  --dur-effects-fast: 145ms;
+  --spring-effects: linear(0, 0.1314, 0.3579, 0.5622, 0.7156, 0.8212, 0.8902, 0.9337, 0.9605, 0.9768, 0.9864, 0.9921, 0.9955, 0.9974, 1);
+  --dur-effects: 220ms;
+  --spring-effects-slow: linear(0, 0.0809, 0.2414, 0.4105, 0.5593, 0.6793, 0.7712, 0.8393, 0.8884, 0.9233, 0.9477, 0.9646, 0.9761, 0.984, 0.9893, 0.9929, 0.9953, 0.9969, 0.998, 1);
+  --dur-effects-slow: 315ms;
+  --spring-fallback: cubic-bezier(.34, 1.4, .64, 1);
+  color-scheme: light;
+  --primary: #6750A4; --on-primary: #FFFFFF; --primary-container: #EADDFF; --on-primary-container: #4F378B;
+  --secondary: #625B71; --on-secondary: #FFFFFF; --secondary-container: #E8DEF8; --on-secondary-container: #4A4458;
+  --tertiary: #7D5260; --on-tertiary: #FFFFFF; --tertiary-container: #FFD8E4; --on-tertiary-container: #633B48;
+  --error: #B3261E; --on-error: #FFFFFF; --error-container: #F9DEDC; --on-error-container: #410E0B;
+  --on-surface: #1D1B20; --on-surface-variant: #49454F; --outline: #79747E; --outline-variant: #CAC4D0;
+  --inverse-surface: #322F35; --inverse-on-surface: #F5EFF7; --inverse-primary: #D0BCFF;
+  --m-surface: #FEF7FF; --m-surface-dim: #DED8E1; --m-surface-bright: #FEF7FF;
+  --m-surface-container-lowest: #FFFFFF; --m-surface-container-low: #F7F2FA; --m-surface-container: #F3EDF7; --m-surface-container-high: #ECE6F0; --m-surface-container-highest: #E6E0E9;
+  --success: #2D6A3E; --warning: #7A5900; --info: #6750A4;
+  --scrim: rgb(0 0 0 / .32);
+  --folder: #F5B731;
+  --glass-blur: 0px; --glass-sat: 1;
+  --stroke: transparent;
+}
+:root[data-scheme="dark"] {
+  color-scheme: dark;
+  --primary: #D0BCFF; --on-primary: #381E72; --primary-container: #4F378B; --on-primary-container: #EADDFF;
+  --secondary: #CCC2DC; --on-secondary: #332D41; --secondary-container: #4A4458; --on-secondary-container: #E8DEF8;
+  --tertiary: #EFB8C8; --on-tertiary: #492532; --tertiary-container: #633B48; --on-tertiary-container: #FFD8E4;
+  --error: #F2B8B5; --on-error: #601410; --error-container: #8C1D18; --on-error-container: #F9DEDC;
+  --on-surface: #E6E0E9; --on-surface-variant: #CAC4D0; --outline: #938F99; --outline-variant: #49454F;
+  --inverse-surface: #E6E0E9; --inverse-on-surface: #322F35; --inverse-primary: #6750A4;
+  --m-surface: #141218; --m-surface-dim: #141218; --m-surface-bright: #3B383E;
+  --m-surface-container-lowest: #0F0D13; --m-surface-container-low: #1D1B20; --m-surface-container: #211F26; --m-surface-container-high: #2B2930; --m-surface-container-highest: #36343B;
+  --success: #8ED5A0; --warning: #F1C75B; --info: #D0BCFF;
+  --scrim: rgb(0 0 0 / .56);
+  --folder: #FFD36B;
+}
+@supports (transition-timing-function: linear(0, 1)) { :root { --spring-ok: 1; } }
+:root {
+  /* the surfaces the UI paints with. Solid: the opaque Material value. Frosted / Clear override these with see-through tints (below). */
+  --surface: var(--m-surface); --surface-dim: var(--m-surface-dim); --surface-bright: var(--m-surface-bright);
+  --surface-container-lowest: var(--m-surface-container-lowest); --surface-container-low: var(--m-surface-container-low); --surface-container: var(--m-surface-container);
+  --surface-container-high: var(--m-surface-container-high); --surface-container-highest: var(--m-surface-container-highest);
+  --surface-solid: var(--m-surface);
+  --hover: color-mix(in oklab, var(--on-surface) 8%, transparent);
+  --press: color-mix(in oklab, var(--on-surface) 10%, transparent);
+  --sel: color-mix(in oklab, var(--secondary-container) 100%, transparent);
+  --sel-strong: color-mix(in oklab, var(--primary) 18%, var(--secondary-container));
+  --control: var(--m-surface-container-highest);
+  --control-hover: color-mix(in oklab, var(--on-surface) 8%, var(--m-surface-container-highest));
+  --shadow-1: 0 1px 2px rgb(0 0 0 / .14), 0 1px 3px 1px rgb(0 0 0 / .08);
+  --shadow-2: 0 1px 2px rgb(0 0 0 / .14), 0 2px 6px 2px rgb(0 0 0 / .1);
+  --shadow-3: 0 2px 4px rgb(0 0 0 / .12), 0 6px 16px 4px rgb(0 0 0 / .12);
+  --shadow-dialog: 0 8px 24px rgb(0 0 0 / .18), 0 24px 56px 8px rgb(0 0 0 / .16);
+  --flyout: var(--m-surface-container-high); --dialog: var(--m-surface-container-high);
+}
+
+/* ================================================================ Window material: Frosted glass (Android 17 "Cinnamon Bun" style)
+   The window is transparent. Windows blurs what is behind it (system acrylic backdrop); the page paints a soft tonal wash (Material You colours)
+   and every surface is a translucent, blurred, hairline-edged glass layer on top: legible text, depth without hard shadows.
+   data-fx: frosted (default) · clear (lighter tint, stronger blur) · solid (opaque Material surfaces) · none (the system could not blur: the same glass over an opaque wash) */
+:root[data-fx="frosted"], :root[data-fx="clear"], :root[data-fx="none"] {
+  --glass-blur: 28px; --glass-sat: 1.6;
+  --glass-edge: rgb(255 255 255 / .55); --glass-edge-b: rgb(255 255 255 / .12);
+  --surface: color-mix(in srgb, var(--m-surface-container-lowest) 58%, transparent);
+  --surface-container-lowest: color-mix(in srgb, var(--m-surface-container-lowest) 55%, transparent);
+  --surface-container-low: color-mix(in srgb, var(--m-surface-container-low) 62%, transparent);
+  --surface-container: transparent;
+  --surface-container-high: color-mix(in srgb, var(--m-surface-container-high) 78%, transparent);
+  --surface-container-highest: color-mix(in srgb, var(--m-surface-container-highest) 66%, transparent);
+  --control: color-mix(in srgb, var(--m-surface-container-highest) 60%, transparent);
+  --control-hover: color-mix(in srgb, var(--on-surface) 8%, color-mix(in srgb, var(--m-surface-container-highest) 60%, transparent));
+  --flyout: color-mix(in srgb, var(--m-surface-container-high) 80%, transparent);
+  --outline-variant: color-mix(in srgb, var(--on-surface) 14%, transparent);
+}
+:root[data-fx="frosted"][data-scheme="dark"], :root[data-fx="clear"][data-scheme="dark"], :root[data-fx="none"][data-scheme="dark"] {
+  --glass-edge: rgb(255 255 255 / .16); --glass-edge-b: rgb(255 255 255 / .04);
+  --surface: color-mix(in srgb, var(--m-surface-container-low) 58%, transparent);
+  --surface-container-low: color-mix(in srgb, var(--m-surface-container) 58%, transparent);
+  --surface-container-high: color-mix(in srgb, var(--m-surface-container-high) 82%, transparent);
+  --surface-container-highest: color-mix(in srgb, var(--m-surface-container-highest) 62%, transparent);
+  --control: color-mix(in srgb, var(--m-surface-container-highest) 55%, transparent);
+  --flyout: color-mix(in srgb, var(--m-surface-container-high) 84%, transparent);
+  --outline-variant: color-mix(in srgb, var(--on-surface) 16%, transparent);
+}
+/* Clear: more of the background shows through, a stronger blur keeps text readable */
+:root[data-fx="clear"] { --glass-blur: 40px; --glass-sat: 1.9; --surface: color-mix(in srgb, var(--m-surface-container-low) 40%, transparent); --surface-container-low: color-mix(in srgb, var(--m-surface-container-low) 38%, transparent); --surface-container-high: color-mix(in srgb, var(--m-surface-container-high) 66%, transparent); --flyout: color-mix(in srgb, var(--m-surface-container-high) 68%, transparent); }
+:root[data-fx="clear"][data-scheme="dark"] { --surface: color-mix(in srgb, var(--m-surface-container-low) 36%, transparent); --surface-container-low: color-mix(in srgb, var(--m-surface-container) 34%, transparent); --surface-container-high: color-mix(in srgb, var(--m-surface-container-high) 70%, transparent); }
+/* the tonal wash that gives the glass something to blur (Material You colours: primary, tertiary and secondary containers) */
+:root[data-fx="frosted"] body, :root[data-fx="clear"] body {
+  background:
+    radial-gradient(60rem 42rem at 8% -6%, color-mix(in srgb, var(--primary-container) 80%, transparent), transparent 62%),
+    radial-gradient(52rem 40rem at 104% 8%, color-mix(in srgb, var(--tertiary-container) 70%, transparent), transparent 60%),
+    radial-gradient(56rem 44rem at 70% 112%, color-mix(in srgb, var(--secondary-container) 90%, transparent), transparent 62%),
+    color-mix(in srgb, var(--m-surface) 52%, transparent);
+}
+:root[data-fx="none"] body {
+  background:
+    radial-gradient(60rem 42rem at 8% -6%, color-mix(in srgb, var(--primary-container) 80%, transparent), transparent 62%),
+    radial-gradient(52rem 40rem at 104% 8%, color-mix(in srgb, var(--tertiary-container) 70%, transparent), transparent 60%),
+    radial-gradient(56rem 44rem at 70% 112%, color-mix(in srgb, var(--secondary-container) 90%, transparent), transparent 62%),
+    var(--m-surface);
+}
+:root[data-fx="solid"] body { background: var(--m-surface-container); }
+:root:not([data-fx]) body { background: var(--m-surface-container); }
+:root[data-fx="solid"], :root:not([data-fx]) { --surface: var(--m-surface-container-low); --surface-container: var(--m-surface-container); }
+
+/* glass layers: panes, sidebar, toolbar, menus, tooltips, dialogs, toasts */
+:root[data-fx]:not([data-fx="solid"]) :is(.glass, [role="menu"], [data-select-pop], [role="tooltip"], [role="dialog"]) {
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat)); backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+}
+:root[data-fx]:not([data-fx="solid"]) .glass { box-shadow: inset 0 0 0 1px var(--glass-edge), inset 0 1px 0 var(--glass-edge); border-color: transparent !important; }
+:root[data-fx]:not([data-fx="solid"]) :is([role="menu"], [data-select-pop], [role="tooltip"]) { box-shadow: inset 0 0 0 1px var(--glass-edge), var(--shadow-3); border-color: transparent !important; }
+:root[data-fx="solid"] .glass, :root:not([data-fx]) .glass { background: var(--m-surface-container-low); }
+
+/* dialogs (settings, confirm, rename, customise ...): one frosted sheet; the cards inside are a little more opaque so text sits on a calm layer */
+.solid { --surface: color-mix(in srgb, var(--m-surface-container-highest) 55%, transparent); --surface-container-low: color-mix(in srgb, var(--m-surface-container-highest) 40%, transparent); --surface-container: color-mix(in srgb, var(--m-surface-container-high) 93%, transparent); --surface-container-high: color-mix(in srgb, var(--m-surface-container-highest) 80%, transparent); --control: color-mix(in srgb, var(--m-surface-container-highest) 75%, transparent); }
+:root[data-fx="solid"] .solid, :root:not([data-fx]) .solid { --surface: var(--m-surface-container-highest); --surface-container-low: var(--m-surface-container-low); --surface-container: var(--m-surface-container-high); --surface-container-high: var(--m-surface-container-highest); --control: var(--m-surface-container-highest); }
+:root[data-fx]:not([data-fx="solid"]) .solid { box-shadow: inset 0 0 0 1px var(--glass-edge), var(--shadow-dialog); border-color: transparent !important; }
+
+@layer base {
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body, #root { height: 100%; }
+html { cursor: default; }
+body {
+  margin: 0; overflow: hidden; background: var(--m-surface-container); color: var(--on-surface);
+  font: 400 0.875rem/1.25rem var(--font); letter-spacing: .01em; -webkit-font-smoothing: antialiased; user-select: none; -webkit-user-select: none;
+}
+:root[data-fx="frosted"], :root[data-fx="clear"], :root[data-fx="none"] { background: transparent; }
+input, textarea { cursor: text; user-select: text; font: inherit; color: inherit; }
+button { font: inherit; color: inherit; cursor: default; }
+svg { flex: none; }
+.booting * { transition: none !important; animation: none !important; }
+
+/* scrollbars: slim, rounded, Material style */
+* { scrollbar-width: thin; scrollbar-color: color-mix(in oklab, var(--on-surface) 34%, transparent) transparent; }
+::-webkit-scrollbar { width: 14px; height: 14px; }
+::-webkit-scrollbar-thumb { background: color-mix(in oklab, var(--on-surface) 30%, transparent); border-radius: 99px; border: 4px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-thumb:hover { background: color-mix(in oklab, var(--on-surface) 52%, transparent); background-clip: content-box; }
+::-webkit-scrollbar-corner { background: transparent; }
+:focus-visible { outline: 3px solid color-mix(in oklab, var(--primary) 70%, transparent); outline-offset: 2px; border-radius: 12px; }
+::selection { background: color-mix(in oklab, var(--primary) 32%, transparent); }
+}
+
+@layer components {
+/* ---------------------------------------------------------------- state layer + ripple (M3: hover 8 %, focus / pressed 10 %, ripple from the pointer) */
+@property --rr { syntax: "<length>"; inherits: false; initial-value: 0px; }
+.ripple { position: relative; isolation: isolate; -webkit-tap-highlight-color: transparent; }
+.ripple::before { content: ""; position: absolute; inset: 0; background: currentColor; opacity: 0; transition: opacity var(--dur-effects-fast) linear; pointer-events: none; z-index: -1; border-radius: inherit; }
+.ripple:hover::before { opacity: .08; }
+.ripple:focus-visible::before, .ripple:active::before { opacity: .1; }
+.ripple::after { content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: -1; pointer-events: none; opacity: 0; background: radial-gradient(circle var(--rr) at var(--rx, 50%) var(--ry, 50%), currentColor 0 96%, transparent 100%); }
+.ripple.rip::after { animation: ripple-wave .6s cubic-bezier(.2, 0, 0, 1) forwards; }
+@keyframes ripple-wave { 0% { --rr: 0px; opacity: .16; } 65% { opacity: .12; } 100% { --rr: var(--rmax, 420px); opacity: 0; } }
+
+/* ---------------------------------------------------------------- buttons: full-round, and the shape morphs to a rounded square while pressed (M3E) */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; height: 2.5rem; padding: 0 1.5rem; min-width: 5rem; border: 0; border-radius: 999px; font-weight: 500; letter-spacing: .02em; white-space: nowrap;
+  background: var(--secondary-container); color: var(--on-secondary-container);
+  transition: border-radius var(--dur-spatial-fast) var(--spring-spatial-fast), background-color var(--dur-effects) linear, box-shadow var(--dur-effects) linear, transform var(--dur-spatial-fast) var(--spring-spatial-fast); }
+.btn:active { border-radius: 12px; transform: scale(.98); }
+.btn:disabled { opacity: .38; pointer-events: none; }
+.btn svg { width: 1.125rem; height: 1.125rem; }
+.btn-tonal { }
+.btn-filled { background: var(--primary); color: var(--on-primary); }
+.btn-filled:hover { box-shadow: var(--shadow-1); }
+.btn-text { background: transparent; color: var(--primary); padding: 0 .875rem; min-width: 0; }
+.btn-danger { background: var(--error); color: var(--on-error); }
+.btn-danger:hover { box-shadow: var(--shadow-1); }
+.btn-success { background: var(--success); color: var(--m-surface); }
+.btn-outline { background: transparent; color: var(--primary); box-shadow: inset 0 0 0 1px var(--outline); }
+.btn-sm { height: 2rem; padding: 0 1rem; font-size: .8125rem; min-width: 0; }
+footer .btn, .modal-footer .btn { min-width: 6.5rem; }
+/* icon button: round; "on" (toggled) switches to a rounded-square tonal shape, like M3E toggle icon buttons */
+.ibtn { display: inline-grid; place-items: center; width: 2.5rem; height: 2.5rem; border: 0; border-radius: 999px; background: transparent; color: var(--on-surface-variant); flex: none;
+  transition: border-radius var(--dur-spatial-fast) var(--spring-spatial-fast), background-color var(--dur-effects) linear, color var(--dur-effects) linear, transform var(--dur-spatial-fast) var(--spring-spatial-fast); }
+.ibtn:hover { color: var(--on-surface); }
+.ibtn:active { border-radius: 12px; transform: scale(.94); }
+.ibtn:disabled { opacity: .38; pointer-events: none; }
+.ibtn svg { width: 1.5rem; height: 1.5rem; }
+.ibtn.sm { width: 2rem; height: 2rem; } .ibtn.sm svg { width: 1.25rem; height: 1.25rem; }
+.ibtn.on { background: var(--secondary-container); color: var(--on-secondary-container); border-radius: 12px; }
+.ibtn.filled { background: var(--primary); color: var(--on-primary); }
+.cmd { display: inline-flex; align-items: center; gap: .5rem; height: 2.5rem; padding: 0 .875rem; border: 0; background: transparent; border-radius: 999px; color: var(--on-surface); font-weight: 500; white-space: nowrap;
+  transition: border-radius var(--dur-spatial-fast) var(--spring-spatial-fast), background-color var(--dur-effects) linear, transform var(--dur-spatial-fast) var(--spring-spatial-fast); }
+.cmd:active { border-radius: 12px; transform: scale(.96); }
+.cmd:disabled { opacity: .38; pointer-events: none; }
+.cmd svg { width: 1.375rem; height: 1.375rem; color: var(--on-surface-variant); }
+.cmd.danger svg, .cmd.danger { color: var(--error); }
+.cmd-accent { background: var(--primary-container) !important; color: var(--on-primary-container) !important; padding: 0 1.125rem; }
+.cmd-accent svg { color: var(--on-primary-container) !important; }
+.cmd-accent:hover { box-shadow: var(--shadow-1); }
+
+/* ---------------------------------------------------------------- surfaces */
+.card { background: var(--surface); border-radius: 20px; }
+.divider { height: 1px; background: var(--outline-variant); }
+.chip { display: inline-flex; align-items: center; gap: .4rem; height: 2rem; padding: 0 .875rem; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--outline-variant); background: transparent; font-size: .8125rem; font-weight: 500; color: var(--on-surface-variant);
+  transition: border-radius var(--dur-spatial-fast) var(--spring-spatial-fast), background-color var(--dur-effects) linear; }
+.chip:hover { background: var(--hover); }
+.chip.on { background: var(--secondary-container); color: var(--on-secondary-container); box-shadow: none; border-radius: 999px; }
+.chip svg { width: 1.125rem; height: 1.125rem; }
+.field, .input-box { height: 2.5rem; border-radius: 12px; background: var(--control); border: 0; box-shadow: inset 0 0 0 1px transparent; padding: 0 .875rem; width: 100%; outline: none; transition: background-color var(--dur-effects) linear, box-shadow var(--dur-effects) linear, border-radius var(--dur-spatial-fast) var(--spring-spatial-fast); }
+.field:hover, .input-box:hover { background: var(--control-hover); }
+.field:focus, .input-box:focus-within { background: var(--control); box-shadow: inset 0 0 0 2px var(--primary); border-radius: 16px; }
+.input-box { display: flex; align-items: center; width: auto; padding: 0 .375rem 0 .875rem; }
+kbd { font: inherit; font-size: .75rem; color: var(--on-surface-variant); }
+}
+
+/* ---------------------------------------------------------------- M3E motion: springs (overshoot on movement and shape, none on colour and opacity) */
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes pop-in { from { opacity: 0; transform: scale(.86) translateY(12px); } }
+@keyframes pop-out { to { opacity: 0; transform: scale(.94); } }
+@keyframes sheet-in { from { opacity: 0; transform: translateY(40px); } }
+@keyframes menu-in { from { opacity: 0; transform: scale(.88, .72); } }
+@keyframes toast-in { from { opacity: 0; transform: translateY(24px) scale(.9); } }
+@keyframes toast-out { to { opacity: 0; transform: translateY(8px) scale(.96); } }
+@keyframes slide-r { from { opacity: 0; transform: translateX(20px); } }
+@keyframes item-in { from { opacity: 0; transform: translateY(10px) scale(.97); } }
+@keyframes sel-in { from { transform: scale(.6); opacity: 0; } }
+@keyframes tab-in { from { opacity: 0; max-width: 0; } }
+@keyframes shimmer { 100% { transform: translateX(100%); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+.anim-fade { animation: fade-in var(--dur-effects) linear; }
+.anim-pop { animation: pop-in var(--dur-spatial) var(--spring-spatial); }
+.anim-pop-out { animation: pop-out var(--dur-effects-fast) cubic-bezier(.3, 0, .8, .15) forwards; }
+.anim-sheet { animation: sheet-in var(--dur-spatial) var(--spring-spatial); }
+.anim-menu { animation: menu-in var(--dur-spatial-fast) var(--spring-spatial-fast); transform-origin: top left; }
+.anim-slide { animation: slide-r var(--dur-spatial) var(--spring-spatial); }
+.anim-item { animation: item-in var(--dur-spatial) var(--spring-spatial) backwards; }
+.skeleton { position: relative; overflow: hidden; background: var(--surface-container-highest); border-radius: 12px; }
+.skeleton::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--on-surface) 8%, transparent), transparent); animation: shimmer 1.4s infinite; }
+
+/* ---------------------------------------------------------------- list / selection: rounded rows, selected = secondary container (no accent bar) */
+.row-item { transition: background-color var(--dur-effects) linear, border-radius var(--dur-spatial-fast) var(--spring-spatial-fast); }
+.row-item:hover { background: var(--hover); }
+.row-item.sel { background: var(--sel); color: var(--on-secondary-container); }
+.row-item.sel:hover { background: var(--sel-strong); }
+.row-item.focus { box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--primary) 70%, transparent); }
+.row-item.cut { opacity: .5; }
+.row-item.drop-target { background: var(--sel-strong); box-shadow: inset 0 0 0 2px var(--primary); }
+.marquee { position: absolute; z-index: 5; border: 1.5px solid var(--primary); background: color-mix(in oklab, var(--primary) 16%, transparent); border-radius: 12px; pointer-events: none; }
+.drag-ghost { position: fixed; z-index: 200; pointer-events: none; transform: translate(-18px, -22px); }
+.drag-tip { margin: 2px 0 0 38px; width: max-content; max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 4px 12px; border-radius: 8px; font-size: .75rem; font-weight: 500; background: var(--inverse-surface); color: var(--inverse-on-surface); box-shadow: var(--shadow-2); }
+.tile-thumb { border-radius: 12px; }
+
+/* ---------------------------------------------------------------- M3 switch (52 x 32 track, thumb grows when pressed, check mark when on) + colour swatch */
+.sw { appearance: none; position: relative; width: 3.25rem; height: 2rem; border-radius: 999px; background: var(--surface-container-highest); box-shadow: inset 0 0 0 2px var(--outline); transition: background-color var(--dur-effects) linear, box-shadow var(--dur-effects) linear; flex: none; cursor: default; }
+.sw::after { content: ""; position: absolute; top: 50%; left: .5rem; width: 1rem; height: 1rem; border-radius: 50%; background: var(--outline); transform: translateY(-50%);
+  transition: left var(--dur-spatial-fast) var(--spring-spatial-fast), width var(--dur-spatial-fast) var(--spring-spatial-fast), height var(--dur-spatial-fast) var(--spring-spatial-fast), background-color var(--dur-effects) linear; }
+.sw:hover::after { background: var(--on-surface-variant); }
+.sw:active::after { width: 1.75rem; height: 1.75rem; left: .125rem; }
+.sw:checked { background: var(--primary); box-shadow: inset 0 0 0 2px var(--primary); }
+.sw:checked::after { left: 1.5rem; width: 1.5rem; height: 1.5rem; background: var(--on-primary); }
+.sw:checked:active::after { width: 1.75rem; height: 1.75rem; left: 1.375rem; }
+.sw:checked::before { content: ""; position: absolute; z-index: 1; top: 50%; left: 1.5rem; width: 1.5rem; height: 1.5rem; transform: translateY(-50%) scale(.7); background: var(--primary); opacity: .9; pointer-events: none;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -960 960 960'%3E%3Cpath d='M382-240 154-468l57-57 171 171 367-367 57 57-424 424Z'/%3E%3C/svg%3E") center / 62% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -960 960 960'%3E%3Cpath d='M382-240 154-468l57-57 171 171 367-367 57 57-424 424Z'/%3E%3C/svg%3E") center / 62% no-repeat; }
+.sw:disabled { opacity: .38; }
+.swatch { position: relative; width: 2.25rem; height: 2.25rem; border: 0; border-radius: 50%; display: grid; place-items: center; transition: transform var(--dur-spatial-fast) var(--spring-spatial-fast), border-radius var(--dur-spatial-fast) var(--spring-spatial-fast), box-shadow var(--dur-effects) linear; }
+.swatch:hover { transform: scale(1.1); }
+.swatch.on { border-radius: 12px; box-shadow: 0 0 0 2px var(--m-surface-container-high), 0 0 0 4px var(--primary); }
+.tag-dot { width: .625rem; height: .625rem; border-radius: 50%; box-shadow: 0 0 0 2px var(--m-surface-container-high); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+}
+
+/* ---------------------------------------------------------------- file type colours (tonal, harmonised with Material 3) */
+:root { --k-image: #00796B; --k-video: #C62828; --k-audio: #AD1457; --k-archive: #8D6E00; --k-doc: #1565C0; --k-sheet: #2E7D32; --k-slide: #D84315; --k-code: #6A4BC4; --k-exe: #546E7A; --k-text: #607D8B; --k-file: #607D8B; }
+:root[data-scheme="dark"] { --k-image: #4DD0C1; --k-video: #FF8A80; --k-audio: #F48FB1; --k-archive: #FFD966; --k-doc: #90CAF9; --k-sheet: #81C995; --k-slide: #FFAB91; --k-code: #CBB6FF; --k-exe: #B0BEC5; --k-text: #B0BEC5; --k-file: #B0BEC5; }
+
+/* ---------------------------------------------------------------- rendered Markdown (preview) */
+.prose-md { line-height: 1.7; font-size: .9375rem; }
+.prose-md h1, .prose-md h2, .prose-md h3 { font-weight: 600; margin: 1.4em 0 .5em; line-height: 1.25; }
+.prose-md h1 { font-size: 1.75rem; } .prose-md h2 { font-size: 1.4rem; } .prose-md h3 { font-size: 1.15rem; }
+.prose-md p, .prose-md ul, .prose-md ol, .prose-md pre, .prose-md blockquote, .prose-md table { margin: .8em 0; }
+.prose-md ul { list-style: disc; padding-left: 1.5rem; } .prose-md ol { list-style: decimal; padding-left: 1.5rem; }
+.prose-md a { color: var(--primary); text-decoration: underline; }
+.prose-md code { font-family: "Cascadia Mono", Consolas, monospace; font-size: .85em; background: var(--surface-container-highest); padding: .12em .4em; border-radius: 6px; }
+.prose-md pre { background: var(--surface-container-highest); padding: 1rem; border-radius: 16px; overflow: auto; } .prose-md pre code { background: none; padding: 0; }
+.prose-md blockquote { border-left: 4px solid var(--primary); padding: .2rem 1rem; color: var(--on-surface-variant); background: var(--surface-container-low); border-radius: 0 12px 12px 0; }
+.prose-md table { border-collapse: collapse; } .prose-md th, .prose-md td { border: 1px solid var(--outline-variant); padding: .4rem .8rem; }
+.prose-md img { max-width: 100%; border-radius: 16px; } .prose-md hr { border: 0; height: 1px; background: var(--outline-variant); margin: 1.5rem 0; }
+@keyframes nav-in { from { opacity: 0; transform: translateX(var(--nx, 0)); } }
+
+/* ================================================================ M3E progress: wavy linear indicator + morphing-shape loading indicator */
+/* wavy bar: the finished part is a travelling sine wave, the rest a straight track with a small gap, both with round ends */
+.f-bar { position: relative; height: 12px; display: block; }
+.f-bar::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 4px; margin-top: -2px; border-radius: 99px; background: var(--secondary-container); }
+.f-bar > i { position: absolute; left: 0; top: 0; bottom: 0; min-width: 12px; transition: width var(--dur-effects) linear; background: var(--primary); border-radius: 99px;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='12' viewBox='0 0 28 12'%3E%3Cpath d='M0 6C4.67 6 4.67 1.5 7 1.5S9.33 6 14 6s4.67 4.5 7 4.5S23.33 6 28 6' fill='none' stroke='black' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") 0 center / 28px 12px repeat-x;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='12' viewBox='0 0 28 12'%3E%3Cpath d='M0 6C4.67 6 4.67 1.5 7 1.5S9.33 6 14 6s4.67 4.5 7 4.5S23.33 6 28 6' fill='none' stroke='black' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") 0 center / 28px 12px repeat-x; animation: wave-move 1.2s linear infinite; }
+@keyframes wave-move { to { -webkit-mask-position: 28px center; mask-position: 28px center; } }
+.f-bar.indet { overflow: hidden; }
+.f-bar.indet::after { content: ""; position: absolute; top: 0; bottom: 0; width: 40%; background: var(--primary); border-radius: 99px; animation: indeterminate 1.4s var(--ease-emph) infinite;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='12' viewBox='0 0 28 12'%3E%3Cpath d='M0 6C4.67 6 4.67 1.5 7 1.5S9.33 6 14 6s4.67 4.5 7 4.5S23.33 6 28 6' fill='none' stroke='black' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") 0 center / 28px 12px repeat-x;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='12' viewBox='0 0 28 12'%3E%3Cpath d='M0 6C4.67 6 4.67 1.5 7 1.5S9.33 6 14 6s4.67 4.5 7 4.5S23.33 6 28 6' fill='none' stroke='black' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") 0 center / 28px 12px repeat-x; }
+@keyframes indeterminate { 0% { left: -40%; } 100% { left: 100%; } }
+.indet { position: relative; overflow: hidden; }
+/* thin top-of-window progress line used while the app is busy */
+.indet:not(.f-bar)::after { content: ""; position: absolute; top: 0; bottom: 0; width: 40%; background: var(--primary); border-radius: 99px; animation: indeterminate 1.1s var(--ease-emph) infinite; }
+/* loading indicator: a filled shape that rotates and morphs (the SVG path is animated in Progress.tsx) */
+.f-ring { display: inline-block; width: 3rem; height: 3rem; color: var(--primary); animation: spin 2.4s linear infinite; }
+.f-ring.sm { width: 1.5rem; height: 1.5rem; }
+/* drop targets */
+[data-drop-path].drop-target { outline: 2px solid var(--primary); outline-offset: -2px; background: var(--sel-strong) !important; }
+.toolbar-float { background: transparent; }
+
+/* M3E slider: 16 px rounded track split in two with a gap around a tall 4 px handle */
+.f-range { appearance: none; -webkit-appearance: none; background: transparent; height: 2.75rem; width: 100%; cursor: default; }
+.f-range::-webkit-slider-runnable-track { height: 16px; border-radius: 8px; background: linear-gradient(to right, var(--primary) 0, var(--primary) calc(var(--p, 50%) - 6px), transparent calc(var(--p, 50%) - 6px), transparent calc(var(--p, 50%) + 6px), var(--secondary-container) calc(var(--p, 50%) + 6px), var(--secondary-container) 100%); }
+.f-range::-webkit-slider-thumb { -webkit-appearance: none; width: 4px; height: 44px; margin-top: -14px; border-radius: 2px; border: 0; background: var(--primary); transition: width var(--dur-spatial-fast) var(--spring-spatial-fast); }
+.f-range:hover::-webkit-slider-thumb { width: 6px; }
+.f-range:active::-webkit-slider-thumb { width: 2px; }
+
+/* coloured navigation icons (sidebar, Quick access): Material You tonal hues */
+:root { --pc-home: #6750A4; --pc-desktop: #1E6FD9; --pc-documents: #5C6BC0; --pc-downloads: #2E8B57; --pc-pictures: #A64DB5; --pc-music: #D8553F; --pc-videos: #C2417F; --pc-thispc: #1E6FD9; --pc-drive: #5F7186; --pc-recycle: #2F9A5D; }
+:root[data-scheme="dark"] { --pc-home: #D0BCFF; --pc-desktop: #8AB8FF; --pc-documents: #A5B4FF; --pc-downloads: #7FDBA6; --pc-pictures: #E2A5F0; --pc-music: #FFAB9A; --pc-videos: #FF9CCB; --pc-thispc: #8AB8FF; --pc-drive: #B4C3D6; --pc-recycle: #86DBA3; }
+
+.tile-thumb img, .row-item img { transition: opacity var(--dur-effects) linear; }
+
+/* document previews are always opaque so text stays crisp on every window material */
+:root { --preview-bg: #FFFFFF; --preview-fg: #1D1B20; }
+:root[data-scheme="dark"] { --preview-bg: #1D1B20; --preview-fg: #E6E0E9; }
+
+/* ================================================================ Settings > Window material: miniature windows on a tonal wallpaper */
+.fxp { position: relative; overflow: hidden; aspect-ratio: 16 / 6.6; border-radius: 16px; background: linear-gradient(115deg, #6a54c8 0%, #b05ac0 48%, #f0906a 100%); --fx-line: rgb(255 255 255 / .3); --fx-tick: var(--primary); }
+.fxp-blob { position: absolute; border-radius: 50%; filter: blur(3px); opacity: 1; }
+.fxp-b1 { left: 20%; top: 28%; width: 12%; aspect-ratio: 1; background: #ffd35a; }
+.fxp-b2 { right: 14%; top: 42%; width: 9%; aspect-ratio: 1; background: #3ddc97; }
+.fxp-win { position: absolute; left: 7%; right: 7%; top: 14%; bottom: 0; display: flex; flex-direction: column; overflow: hidden; border-radius: 14px 14px 0 0; }
+.fxp-bar { flex: none; height: 15%; background: rgb(255 255 255 / .12); }
+.fxp-body { flex: 1; display: flex; gap: 6%; padding: 5% 6%; }
+.fxp-tick { flex: none; width: 3px; height: 14%; border-radius: 2px; background: var(--fx-tick); }
+.fxp-body > span { flex: 1; display: flex; flex-direction: column; gap: 9%; }
+.fxp-body s { display: block; height: 6px; border-radius: 3px; background: var(--fx-line); }
+.fxp-body s:nth-child(1) { width: 78%; } .fxp-body s:nth-child(2) { width: 52%; } .fxp-body s:nth-child(3) { width: 64%; }
+.fxp-check { position: absolute; right: 8px; top: 8px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--primary); color: var(--on-primary); box-shadow: 0 1px 3px rgb(0 0 0 / .3); }
+/* Frosted: translucent tinted glass with a strong blur: the two dots behind it melt into soft colour */
+.fxp[data-e="frosted"] .fxp-win { background: rgb(255 255 255 / .38); backdrop-filter: blur(10px) saturate(1.6); border: 1px solid rgb(255 255 255 / .5); border-bottom: 0; }
+.fxp[data-e="frosted"] .fxp-body s { background: rgb(255 255 255 / .7); }
+/* Clear: lighter tint, more of the scene shows */
+.fxp[data-e="clear"] .fxp-win { background: rgb(255 255 255 / .18); backdrop-filter: blur(14px) saturate(1.9); border: 1px solid rgb(255 255 255 / .45); border-bottom: 0; }
+.fxp[data-e="clear"] .fxp-body s { background: rgb(255 255 255 / .6); }
+/* Solid: an opaque Material surface */
+.fxp[data-e="solid"] .fxp-win { background: var(--m-surface-container-high); }
+.fxp[data-e="solid"] .fxp-body s { background: color-mix(in oklab, var(--on-surface) 18%, transparent); }
+.fxp[data-e="solid"] .fxp-bar { background: color-mix(in oklab, var(--on-surface) 6%, transparent); }
+
+/* M3E "cookie" shape (nine soft scallops) for badges and empty states */
+.shape-cookie { clip-path: polygon(98.76% 50.00%, 97.77% 54.18%, 95.30% 57.99%, 92.55% 61.40%, 90.63% 64.79%, 89.92% 68.62%, 89.84% 73.00%, 89.28% 77.50%, 87.35% 81.34%, 83.91% 83.91%, 79.57% 85.24%, 75.27% 86.08%, 71.62% 87.45%, 68.62% 89.92%, 65.73% 93.23%, 62.41% 96.32%, 58.47% 98.02%, 54.18% 97.77%, 50.00% 96.00%, 46.16% 93.88%, 42.49% 92.58%, 38.60% 92.55%, 34.27% 93.23%, 29.73% 93.46%, 25.62% 92.23%, 22.50% 89.28%, 20.43% 85.24%, 18.85% 81.15%, 16.88% 77.79%, 13.92% 75.27%, 10.16% 73.00%, 6.54% 70.27%, 4.18% 66.68%, 3.68% 62.41%, 4.70% 57.99%, 6.12% 53.84%, 6.76% 50.00%, 6.12% 46.16%, 4.70% 42.01%, 3.68% 37.59%, 4.18% 33.32%, 6.54% 29.73%, 10.16% 27.00%, 13.92% 24.73%, 16.88% 22.21%, 18.85% 18.85%, 20.43% 14.76%, 22.50% 10.72%, 25.62% 7.77%, 29.73% 6.54%, 34.27% 6.77%, 38.60% 7.45%, 42.49% 7.42%, 46.16% 6.12%, 50.00% 4.00%, 54.18% 2.23%, 58.47% 1.98%, 62.41% 3.68%, 65.73% 6.77%, 68.62% 10.08%, 71.62% 12.55%, 75.27% 13.92%, 79.57% 14.76%, 83.91% 16.09%, 87.35% 18.66%, 89.28% 22.50%, 89.84% 27.00%, 89.92% 31.38%, 90.63% 35.21%, 92.55% 38.60%, 95.30% 42.01%, 97.77% 45.82%); }

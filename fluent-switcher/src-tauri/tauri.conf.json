@@ -1,37 +1,25 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Fluent Switcher",
-  "version": "0.1.0",
-  "identifier": "com.fluent.switcher",
+  "version": "1.0.0",
+  "identifier": "com.minhtrong67.fluent-switcher",
   "build": {
     "frontendDist": "../ui"
   },
   "app": {
     "withGlobalTauri": true,
-    "windows": [
-      {
-        "label": "main",
-        "title": "Fluent Switcher",
-        "width": 800,
-        "height": 700,
-        "minWidth": 700,
-        "minHeight": 620,
-        "center": true,
-        "visible": false,
-        "transparent": true
-      }
-    ],
+    "windows": [],
     "security": {
       "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: asset: http://asset.localhost; connect-src ipc: http://ipc.localhost",
       "assetProtocol": {
         "enable": true,
-        "scope": ["$APPDATA/wallpapers/**"]
+        "scope": ["$APPCACHE/thumbs/**"]
       }
     }
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis", "msi"],
+    "targets": ["nsis"],
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -39,6 +27,11 @@
       "icons/icon.png",
       "icons/icon.ico"
     ],
+    "publisher": "minhtrong67",
+    "copyright": "Copyright (c) 2026 minhtrong67",
+    "category": "Utility",
+    "shortDescription": "Wallpaper that follows Windows light and dark mode",
+    "license": "MIT",
     "windows": {
       "nsis": {
         "installMode": "currentUser"

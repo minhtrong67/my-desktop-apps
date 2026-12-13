@@ -1,5 +1,13 @@
 // Strings added in the 1.1 UI (project library, context menus, shortcuts, layout, export).
 export const extraEn = {
+  'settings.autoAccent': 'Match Windows accent color', 'settings.autoAccentHint': 'Follows your system color automatically.',
+  'settings.size': 'Text size', 'size.sm': 'Small', 'size.md': 'Medium', 'size.lg': 'Large',
+  'settings.fx': 'Background effect', 'settings.fxSub': 'The material behind the app window.',
+  'fx.default': 'Default', 'fx.smoke': 'Smoke',
+  'fx.mica.desc': 'Soft tint from your wallpaper. Light on resources.', 'fx.alt.desc': 'Deeper tint that sets the title bar apart.',
+  'fx.acrylic.desc': 'Frosted glass that blurs what\'s behind. Uses more resources.', 'fx.smoke.desc': 'Dark translucent layer, in light or dark mode.',
+  'settings.fxHint': 'Mica and Mica Alt need Windows 11. Windows 10 uses Acrylic.',
+  'cap.min': 'Minimize', 'cap.max': 'Maximize', 'cap.restore': 'Restore', 'cap.close': 'Close',
   'btn.ok': 'OK',
   'file.projects': 'All projects', 'file.shortcuts': 'Keyboard shortcuts', 'file.open': 'Open project file…', 'file.save': 'Save',
   'file.saveAs': 'Save a copy as file…', 'file.exit': 'Exit',
@@ -8,7 +16,7 @@ export const extraEn = {
   'tip.split': 'Split at playhead (S)',
 
   'save.pending': 'Saving…', 'save.saved': 'Saved',
-  'toast.savedLib': 'Project saved', 'toast.copySaved': 'Copy saved as “{name}”', 'toast.notProject': 'This is not a Fluent Edits project file.',
+  'toast.savedLib': 'Project saved', 'toast.copySaved': 'Copy saved as “{name}”', 'toast.notProject': 'This is not a Fluent Edit project file.',
 
   'home.title': 'Your projects', 'home.sub': 'Pick up where you left off, or start something new. Everything is saved automatically.',
   'home.search': 'Search projects', 'home.sort.recent': 'Recently edited', 'home.sort.name': 'Name', 'home.sort.duration': 'Duration',
@@ -21,7 +29,7 @@ export const extraEn = {
 
   'settings.window': 'Window on launch', 'start.remember': 'Remember last size and position', 'start.maximized': 'Always maximized', 'start.fullscreen': 'Always full screen',
   'settings.windowHint': 'The window size and position are remembered automatically.',
-  'settings.fx': 'Window material', 'fx.mica': 'Mica', 'fx.acrylic': 'Acrylic', 'fx.alt': 'Mica Alt', 'settings.fxHint': 'Mica and Mica Alt need Windows 11. On Windows 10 the app uses Acrylic instead.',
+  'fx.mica': 'Mica', 'fx.acrylic': 'Acrylic', 'fx.alt': 'Mica Alt',
   'settings.reset': 'Reset', 'settings.resetLayout': 'Panel sizes', 'settings.resetExport': 'Export options', 'settings.resetDone': 'Reset to defaults',
 
   'drop.hint': 'Drop files to import',
@@ -56,10 +64,10 @@ export const extraEn = {
 
   'export.mode': 'Method', 'export.mode.fast': 'Fast (recommended)', 'export.mode.realtime': 'Real-time (compatible)',
   'export.note.fast': 'Fast mode renders faster than real time and writes straight to disk, so memory use stays low.',
-  'export.note.realtime': 'Real-time mode records the timeline as it plays, so it takes as long as the video. Keep the window visible while it runs.',
+  'export.note.realtime': 'Records in real time, so it takes as long as the video. Keep the window visible.',
   'export.rendering': 'Rendering…', 'export.finishing': 'Finalizing file…', 'export.cleaning': 'Finishing the previous export…', 'export.retry': 'Retrying with safe settings…', 'export.speed': '{x}× real time · about {eta} left', 'export.fallback': 'Fast export is not possible here — switching to real-time…',
-  'media.optimizing': 'Optimizing preview {p}%', 'settings.proxy': 'Smooth preview for 2K/4K videos', 'settings.proxyHint': 'Creates a small preview copy once, so scrubbing and playback stay fast. Export always uses the original file.',
-  'export.fileName': 'File name', 'export.saveTo': 'Save to', 'export.askLocation': 'Ask me when exporting', 'settings.exportDir': 'Default export folder', 'settings.exportDirNone': 'Ask every time', 'settings.exportDirHint': 'Exports are saved here without asking. You can still change the folder and file name in the export window.', 'settings.choose': 'Choose…', 'settings.preview': 'Preview', 'btn.clear': 'Clear',
+  'media.optimizing': 'Optimizing preview {p}%', 'settings.proxy': 'Smooth preview for 2K/4K videos', 'settings.proxyHint': 'Makes a small preview copy for smooth playback. Export uses the original.',
+  'export.fileName': 'File name', 'export.saveTo': 'Save to', 'export.askLocation': 'Ask me when exporting', 'settings.exportDir': 'Default export folder', 'settings.exportDirNone': 'Ask every time', 'settings.exportDirHint': 'Exports save here without asking. You can still change it when exporting.', 'settings.choose': 'Choose…', 'settings.preview': 'Preview', 'btn.clear': 'Clear',
   'export.preparing': 'Preparing…',
   'ctx.selectMenu': 'Select…', 'ctx.selectTrack': 'Select all on this track', 'ctx.selectAfter': 'Select this and everything after', 'ctx.selectBefore': 'Select this and everything before',
   'ctx.selectSame': 'Select clips from the same file', 'ctx.selectAll': 'Select all clips', 'ctx.invertSel': 'Invert selection on this track',
@@ -67,16 +75,14 @@ export const extraEn = {
   'media.addN': 'Add {n} items to timeline', 'media.addOverlayN': 'Add {n} items as overlay', 'media.removeN': 'Remove {n} items',
   'insp.multi': '{n} clips selected', 'insp.multiHint': 'Changes apply to every selected clip. Drag to move them together.', 'insp.multiVol': 'Volume', 'insp.multiSpeed': 'Speed', 'insp.multiOpacity': 'Opacity',
   'btn.deselect': 'Clear selection',
-  'export.audioWarn': 'The video was exported, but sound from {names} could not be read and is missing. Try re-importing that file or converting it to MP3/AAC.',
+  'export.audioWarn': 'Exported, but no sound from {names}. Re-import it or convert to MP3/AAC.',
   'export.cancelTitle': 'Cancel export?', 'export.cancelMsg': 'The export will stop and the unfinished file will be deleted.', 'export.cancelYes': 'Cancel export', 'export.cancelKeep': 'Keep exporting',
-  'export.audioWarn': 'Video đã xuất xong nhưng không đọc được âm thanh của {names} nên bị mất tiếng. Hãy nhập lại tệp đó hoặc chuyển sang MP3/AAC.',
-  'export.cancelTitle': 'Hủy xuất video?', 'export.cancelMsg': 'Quá trình xuất sẽ dừng lại và tệp chưa hoàn thành sẽ bị xóa.', 'export.cancelYes': 'Hủy xuất', 'export.cancelKeep': 'Tiếp tục xuất',
   'export.busy': 'An export is running — wait for it to finish or cancel it first.',
   'export.quitTitle': 'Export in progress', 'export.quitMsg': 'Quitting now will cancel the export. Quit anyway?', 'export.quitYes': 'Quit',
   'settings.nav.appearance': 'Appearance', 'settings.nav.general': 'General', 'settings.nav.editor': 'Editor', 'settings.nav.about': 'About',
-  'settings.font': 'Font', 'settings.fontHint': 'Applies to the whole app. Google Sans Flex, Roboto Flex, Roboto, Inter, Be Vietnam Pro, Noto Sans and Open Sans are built in; other fonts must be installed on your PC.',
+  
   'settings.languageHint': 'Automatic follows the language of your device.', 'lang.auto.short': 'Auto', 'start.remember.short': 'Remember size',
-  'about.author': 'Author', 'about.ai': 'AI assistant', 'about.license': 'License', 'about.stack': 'Built with', 'font.system': 'System default',
+  'about.author': 'Author', 'about.ai': 'AI assistant', 'about.license': 'License', 'about.stack': 'Built with',
   'palette.placeholder': 'Type a command…',
   'palette.none': 'No matching command',
   'palette.navigate': 'Navigate',
@@ -160,6 +166,16 @@ export const extraEn = {
 };
 
 export const extraVi = {
+  'export.audioWarn': 'Đã xuất, nhưng thiếu âm thanh của {names}. Hãy nhập lại hoặc đổi sang MP3/AAC.',
+  'export.cancelTitle': 'Hủy xuất video?', 'export.cancelMsg': 'Quá trình xuất sẽ dừng lại và tệp chưa hoàn thành sẽ bị xóa.', 'export.cancelYes': 'Hủy xuất', 'export.cancelKeep': 'Tiếp tục xuất',
+  'settings.autoAccent': 'Theo màu nhấn của Windows', 'settings.autoAccentHint': 'Tự cập nhật theo màu hệ thống.',
+  'settings.size': 'Cỡ chữ', 'size.sm': 'Nhỏ', 'size.md': 'Vừa', 'size.lg': 'Lớn',
+  'settings.fx': 'Hiệu ứng nền', 'settings.fxSub': 'Chất liệu phía sau cửa sổ ứng dụng.',
+  'fx.default': 'Mặc định', 'fx.smoke': 'Smoke',
+  'fx.mica.desc': 'Ánh màu nhẹ từ hình nền. Tiết kiệm tài nguyên.', 'fx.alt.desc': 'Màu đậm hơn, làm nổi bật thanh tiêu đề.',
+  'fx.acrylic.desc': 'Kính mờ làm nhòe nền phía sau. Tốn tài nguyên hơn.', 'fx.smoke.desc': 'Lớp tối trong suốt, ở cả giao diện sáng và tối.',
+  'settings.fxHint': 'Mica và Mica Alt cần Windows 11. Windows 10 dùng Acrylic.',
+  'cap.min': 'Thu nhỏ', 'cap.max': 'Phóng to', 'cap.restore': 'Khôi phục', 'cap.close': 'Đóng',
   'btn.ok': 'OK',
   'file.projects': 'Tất cả dự án', 'file.shortcuts': 'Phím tắt', 'file.open': 'Mở tệp dự án…', 'file.save': 'Lưu',
   'file.saveAs': 'Lưu bản sao ra tệp…', 'file.exit': 'Thoát',
@@ -168,7 +184,7 @@ export const extraVi = {
   'tip.split': 'Cắt tại đầu phát (S)',
 
   'save.pending': 'Đang lưu…', 'save.saved': 'Đã lưu',
-  'toast.savedLib': 'Đã lưu dự án', 'toast.copySaved': 'Đã lưu bản sao “{name}”', 'toast.notProject': 'Đây không phải tệp dự án Fluent Edits.',
+  'toast.savedLib': 'Đã lưu dự án', 'toast.copySaved': 'Đã lưu bản sao “{name}”', 'toast.notProject': 'Đây không phải tệp dự án Fluent Edit.',
 
   'home.title': 'Dự án của bạn', 'home.sub': 'Tiếp tục công việc đang dở hoặc bắt đầu một dự án mới. Mọi thay đổi đều được tự động lưu.',
   'home.search': 'Tìm dự án', 'home.sort.recent': 'Chỉnh sửa gần đây', 'home.sort.name': 'Tên', 'home.sort.duration': 'Thời lượng',
@@ -181,7 +197,7 @@ export const extraVi = {
 
   'settings.window': 'Cửa sổ khi mở app', 'start.remember': 'Nhớ kích thước và vị trí lần trước', 'start.maximized': 'Luôn phóng to tối đa', 'start.fullscreen': 'Luôn toàn màn hình',
   'settings.windowHint': 'Kích thước và vị trí cửa sổ được ghi nhớ tự động.',
-  'settings.fx': 'Hiệu ứng nền cửa sổ', 'fx.mica': 'Mica', 'fx.acrylic': 'Acrylic', 'fx.alt': 'Mica Alt', 'settings.fxHint': 'Mica và Mica Alt cần Windows 11. Trên Windows 10 ứng dụng sẽ dùng Acrylic.',
+  'fx.mica': 'Mica', 'fx.acrylic': 'Acrylic', 'fx.alt': 'Mica Alt',
   'settings.reset': 'Đặt lại', 'settings.resetLayout': 'Kích thước các khung', 'settings.resetExport': 'Tùy chọn xuất video', 'settings.resetDone': 'Đã đặt lại mặc định',
 
   'drop.hint': 'Thả tệp để nhập vào',
@@ -216,10 +232,10 @@ export const extraVi = {
 
   'export.mode': 'Phương pháp', 'export.mode.fast': 'Nhanh (khuyên dùng)', 'export.mode.realtime': 'Thời gian thực (tương thích)',
   'export.note.fast': 'Chế độ nhanh render nhanh hơn thời gian thực và ghi thẳng ra đĩa nên tốn rất ít RAM.',
-  'export.note.realtime': 'Chế độ thời gian thực ghi lại timeline khi phát nên mất bằng thời lượng video. Hãy giữ cửa sổ hiển thị trong lúc xuất.',
+  'export.note.realtime': 'Ghi theo thời gian thực nên mất bằng thời lượng video. Hãy giữ cửa sổ hiển thị.',
   'export.rendering': 'Đang render…', 'export.finishing': 'Đang hoàn tất file…', 'export.cleaning': 'Đang dọn dẹp lần xuất trước…', 'export.retry': 'Thử lại với cấu hình an toàn…', 'export.speed': '{x}× thời gian thực · còn khoảng {eta}', 'export.fallback': 'Không thể xuất nhanh trên máy này — chuyển sang thời gian thực…',
   'media.optimizing': 'Đang tối ưu xem trước {p}%', 'settings.proxy': 'Xem trước mượt cho video 2K/4K', 'settings.proxyHint': 'Tạo một bản xem trước nhỏ gọn một lần để tua và phát luôn mượt. Khi xuất vẫn dùng tệp gốc.',
-  'export.fileName': 'Tên tệp', 'export.saveTo': 'Lưu vào', 'export.askLocation': 'Hỏi khi xuất', 'settings.exportDir': 'Thư mục xuất mặc định', 'settings.exportDirNone': 'Luôn hỏi', 'settings.exportDirHint': 'Video xuất ra sẽ được lưu vào đây mà không hỏi. Bạn vẫn đổi được thư mục và tên tệp ngay trong cửa sổ xuất.', 'settings.choose': 'Chọn…', 'settings.preview': 'Xem trước', 'btn.clear': 'Xóa',
+  'export.fileName': 'Tên tệp', 'export.saveTo': 'Lưu vào', 'export.askLocation': 'Hỏi khi xuất', 'settings.exportDir': 'Thư mục xuất mặc định', 'settings.exportDirNone': 'Luôn hỏi', 'settings.exportDirHint': 'Video xuất ra lưu vào đây, không hỏi lại. Vẫn đổi được khi xuất.', 'settings.choose': 'Chọn…', 'settings.preview': 'Xem trước', 'btn.clear': 'Xóa',
   'export.preparing': 'Đang chuẩn bị…',
   'ctx.selectMenu': 'Chọn…', 'ctx.selectTrack': 'Chọn tất cả trên hàng này', 'ctx.selectAfter': 'Chọn đoạn này và các đoạn phía sau', 'ctx.selectBefore': 'Chọn đoạn này và các đoạn phía trước',
   'ctx.selectSame': 'Chọn các đoạn cùng tệp gốc', 'ctx.selectAll': 'Chọn tất cả clip', 'ctx.invertSel': 'Đảo vùng chọn trên hàng này',
@@ -230,9 +246,9 @@ export const extraVi = {
   'export.busy': 'Đang xuất video — hãy đợi xong hoặc hủy trước.',
   'export.quitTitle': 'Đang xuất video', 'export.quitMsg': 'Thoát bây giờ sẽ hủy việc xuất. Vẫn thoát?', 'export.quitYes': 'Thoát',
   'settings.nav.appearance': 'Giao diện', 'settings.nav.general': 'Chung', 'settings.nav.editor': 'Trình chỉnh sửa', 'settings.nav.about': 'Giới thiệu',
-  'settings.font': 'Phông chữ', 'settings.fontHint': 'Áp dụng cho toàn bộ ứng dụng. Google Sans Flex, Roboto Flex, Roboto, Inter, Be Vietnam Pro, Noto Sans và Open Sans đã có sẵn trong app; các phông khác cần được cài trên máy.',
+  
   'settings.languageHint': 'Tự động sẽ theo ngôn ngữ của thiết bị.', 'lang.auto.short': 'Tự động', 'start.remember.short': 'Nhớ kích thước',
-  'about.author': 'Tác giả', 'about.ai': 'Trợ lý AI', 'about.license': 'Giấy phép', 'about.stack': 'Xây dựng bằng', 'font.system': 'Mặc định hệ thống',
+  'about.author': 'Tác giả', 'about.ai': 'Trợ lý AI', 'about.license': 'Giấy phép', 'about.stack': 'Xây dựng bằng',
   'palette.placeholder': 'Nhập lệnh…',
   'palette.none': 'Không có lệnh phù hợp',
   'palette.navigate': 'Di chuyển',

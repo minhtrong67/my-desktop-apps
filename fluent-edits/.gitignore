@@ -1,0 +1,8 @@
+node_modules/
+target/
+src-tauri/target/
+src-tauri/gen/
+*.msix
+*.pfx
+.DS_Store
+Thumbs.db

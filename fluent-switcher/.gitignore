@@ -1,0 +1,7 @@
+node_modules/
+dist/
+msix/out/
+*.pfx
+*.cer
+src-tauri/gen/
+Cargo.lock.bak

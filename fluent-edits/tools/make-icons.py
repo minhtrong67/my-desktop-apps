@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate every Fluent Edits icon in a Microsoft Fluent / Windows 11 style (Pillow only).
+"""Generate every Fluent Edit icon in a Microsoft Fluent / Windows 11 style (Pillow only).
 
 Fluent app-icon language: a soft rounded-square tile with a gentle light-to-deep gradient, layered translucent
 surfaces, a subtle top highlight and soft drop shadows. Motif: a video preview card (play) over a clip timeline
@@ -95,8 +95,7 @@ def draw_icon(uninstall=False):
     sh_col = (20, 24, 30) if uninstall else (0, 20, 70)
 
     # tile (Windows 11 icon plate)
-    tile = rrect((52, 52, 972, 972), 214)
-    shadow(img, tile, 14, 16, 70, sh_col)
+    tile = rrect((36, 36, 988, 988), 222)  # Fluent: the plate fills the canvas, no baked-in shadow
     fill_gradient(img, tile, hi, lo, 140)
     # soft top-left light + inner edge highlight
     glow = Image.new("RGBA", (N, N), (255, 255, 255, 0))
@@ -104,7 +103,7 @@ def draw_icon(uninstall=False):
     glow = glow.filter(ImageFilter.GaussianBlur(0.1 * N))
     glow.putalpha(ImageChops.multiply(glow.getchannel("A"), tile))
     img.alpha_composite(glow)
-    edge = ImageChops.subtract(tile, rrect((58, 58, 966, 966), 208))
+    edge = ImageChops.subtract(tile, rrect((43, 43, 981, 981), 216))
     fill(img, edge, WHITE, 70)
 
     # preview card
@@ -147,6 +146,12 @@ def square(img, size):
     return img.resize((size, size), Image.LANCZOS)
 
 
+def ico(img, path, sizes):
+    """Multi-size .ico where every size is resampled from the master (sharp 16/24/32 px for Explorer views)."""
+    ims = [square(img, w) for w, _ in sizes]
+    ims[-1].save(path, format="ICO", sizes=sizes, append_images=ims[:-1])
+
+
 def sidebar(icon):
     w, h, k = 164, 314, 4
     big = gradient(w * k, h * k, mix(BLUE_LO, BLACK, 0.35), mix(BLUE_HI, BLUE_LO, 0.35), 160).convert("RGBA")
@@ -177,10 +182,10 @@ def main():
     square(app, 32).save(OUT / "32x32.png")
     square(app, 128).save(OUT / "128x128.png")
     square(app, 256).save(OUT / "128x128@2x.png")
-    sizes = [(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)]
-    app.save(OUT / "icon.ico", sizes=sizes)
-    app.save(OUT / "installer.ico", sizes=sizes)
-    unin.save(OUT / "uninstaller.ico", sizes=sizes)
+    sizes = [(16, 16), (20, 20), (24, 24), (32, 32), (40, 40), (48, 48), (64, 64), (96, 96), (128, 128), (256, 256)]
+    ico(app, OUT / "icon.ico", sizes)
+    ico(app, OUT / "installer.ico", sizes)
+    ico(unin, OUT / "uninstaller.ico", sizes)
     app.save(OUT / "icon.icns", sizes=[(16, 16), (32, 32), (64, 64), (128, 128), (256, 256), (512, 512), (1024, 1024)])
     sidebar(app).save(OUT / "nsis-sidebar.bmp")
     header(app).save(OUT / "nsis-header.bmp")

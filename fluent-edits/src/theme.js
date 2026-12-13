@@ -78,54 +78,15 @@ export function tone(hue, chroma, t) {
   return rgbToHex(lin.map(fromLinear));
 }
 
-/** Windows 11 accent colours (the system palette) + a few extras. `vi` is the Vietnamese name. */
+/** The Windows 11 accent palette (48 colours, same order as Settings > Personalization > Colors). */
 export const SWATCHES = [
-  { name: 'Blue', vi: 'Xanh dương', hex: '#0078D4' },
-  { name: 'Navy', vi: 'Xanh hải quân', hex: '#0063B1' },
-  { name: 'Cool blue', vi: 'Xanh lạnh', hex: '#0099BC' },
-  { name: 'Seafoam', vi: 'Xanh biển', hex: '#00B7C3' },
-  { name: 'Teal', vi: 'Xanh mòng két', hex: '#038387' },
-  { name: 'Mint', vi: 'Bạc hà', hex: '#00B294' },
-  { name: 'Turf green', vi: 'Xanh cỏ', hex: '#00CC6A' },
-  { name: 'Green', vi: 'Xanh lá', hex: '#107C10' },
-  { name: 'Meadow', vi: 'Xanh đồng cỏ', hex: '#498205' },
-  { name: 'Gold', vi: 'Vàng', hex: '#FFB900' },
-  { name: 'Orange', vi: 'Cam', hex: '#F7630C' },
-  { name: 'Rust', vi: 'Gỉ sét', hex: '#DA3B01' },
-  { name: 'Brick red', vi: 'Đỏ gạch', hex: '#D13438' },
-  { name: 'Red', vi: 'Đỏ', hex: '#E81123' },
-  { name: 'Rose', vi: 'Hồng đậm', hex: '#EA005E' },
-  { name: 'Plum', vi: 'Mận', hex: '#E3008C' },
-  { name: 'Orchid', vi: 'Phong lan', hex: '#B146C2' },
-  { name: 'Violet', vi: 'Tím', hex: '#744DA9' },
-  { name: 'Iris', vi: 'Tím nhạt', hex: '#8764B8' },
-  { name: 'Periwinkle', vi: 'Xanh tím', hex: '#6B69D6' },
-  { name: 'Steel', vi: 'Xám thép', hex: '#68768A' },
-  { name: 'Gray', vi: 'Xám', hex: '#7A7574' },
-];
-
-const SYS = '"Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif';
-/** UI fonts. The first group is bundled with the app (src/fonts); the rest must be installed on the system and otherwise fall back. */
-export const FONTS = [
-  { id: 'system', name: 'Segoe UI Variable', vi: 'Mặc định Windows', stack: SYS },
-  { id: 'googlesansflex', name: 'Google Sans Flex', stack: `"Google Sans Flex Variable", ${SYS}` },
-  { id: 'robotoflex', name: 'Roboto Flex', stack: `"Roboto Flex Variable", ${SYS}` },
-  { id: 'roboto', name: 'Roboto', stack: `"Roboto Variable", Roboto, ${SYS}` },
-  { id: 'inter', name: 'Inter', stack: `"Inter Variable", ${SYS}` },
-  { id: 'bevietnam', name: 'Be Vietnam Pro', stack: `"Be Vietnam Pro", ${SYS}` },
-  { id: 'notosans', name: 'Noto Sans', stack: `"Noto Sans Variable", ${SYS}` },
-  { id: 'opensans', name: 'Open Sans', stack: `"Open Sans Variable", ${SYS}` },
-  { id: 'segoe', name: 'Segoe UI', stack: `"Segoe UI", ${SYS}` },
-  { id: 'arial', name: 'Arial', stack: `Arial, ${SYS}` },
-  { id: 'verdana', name: 'Verdana', stack: `Verdana, ${SYS}` },
-  { id: 'tahoma', name: 'Tahoma', stack: `Tahoma, ${SYS}` },
-];
-
-/** Applies the chosen UI font (id from FONTS) to the whole app. */
-export function applyFont(id) {
-  const f = FONTS.find((x) => x.id === id) || FONTS[0];
-  document.documentElement.style.setProperty('--font', f.stack);
-}
+  ['Yellow gold', '#FFB900'], ['Gold', '#FF8C00'], ['Orange bright', '#F7630C'], ['Orange dark', '#CA5010'], ['Rust', '#DA3B01'], ['Pale rust', '#EF6950'], ['Brick red', '#D13438'], ['Mod red', '#FF4343'],
+  ['Pale red', '#E74856'], ['Red', '#E81123'], ['Rose bright', '#EA005E'], ['Rose', '#C30052'], ['Plum light', '#E3008C'], ['Plum', '#BF0077'], ['Orchid light', '#C239B3'], ['Orchid', '#9A0089'],
+  ['Blue', '#0078D7'], ['Navy blue', '#0063B1'], ['Purple shadow', '#8E8CD8'], ['Purple shadow dark', '#6B69D6'], ['Iris pastel', '#8764B8'], ['Iris spring', '#744DA9'], ['Violet red light', '#B146C2'], ['Violet red', '#881798'],
+  ['Cool blue bright', '#0099BC'], ['Cool blue', '#2D7D9A'], ['Seafoam', '#00B7C3'], ['Seafoam teal', '#038387'], ['Mint light', '#00B294'], ['Mint dark', '#018574'], ['Turf green', '#00CC6A'], ['Sport green', '#10893E'],
+  ['Gray', '#7A7574'], ['Gray brown', '#5D5A58'], ['Steel blue', '#68768A'], ['Metal blue', '#515C6B'], ['Pale moss', '#567C73'], ['Moss', '#486860'], ['Meadow green', '#498205'], ['Green', '#107C10'],
+  ['Overcast', '#767676'], ['Storm', '#4C4A48'], ['Blue gray', '#69797E'], ['Gray dark', '#4A5459'], ['Liddy green', '#647C64'], ['Sage', '#525E54'], ['Camouflage desert', '#847545'], ['Camouflage', '#7E735F'],
+].map(([name, hex]) => ({ name, hex }));
 
 const lum = (hex) => {
   const [r, g, b] = (hexToRgb(hex) || [0, 0, 0]).map(toLinear);

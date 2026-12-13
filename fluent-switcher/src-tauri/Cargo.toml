@@ -1,15 +1,16 @@
 [package]
 name = "fluent-switcher"
-version = "0.1.0"
-description = "Tự động đổi wallpaper theo giao diện Sáng / Tối của Windows"
-authors = ["you"]
+version = "1.0.0"
+description = "Switch your wallpaper automatically with Windows light and dark mode"
+authors = ["minhtrong67"]
+license = "MIT"
 edition = "2021"
+rust-version = "1.85"
 
-# Profiles are defined once in the workspace root Cargo.toml.
+# Build profiles live in the workspace root Cargo.toml.
 
 [lib]
 name = "fluent_switcher_lib"
-crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
@@ -17,11 +18,22 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 tauri = { version = "2", features = ["tray-icon", "protocol-asset"] }
 tauri-plugin-dialog = "2"
-tauri-plugin-autostart = "2"
 tauri-plugin-single-instance = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+# Thumbnails and automatic accent colour
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "bmp"] }
 
 [target.'cfg(windows)'.dependencies]
 winreg = "0.55"
-windows-sys = { version = "0.59", features = ["Win32_UI_WindowsAndMessaging"] }
+windows = { version = "0.62", features = [
+  "ApplicationModel",
+  "ApplicationModel_Activation",
+  "Foundation",
+  "Win32_Foundation",
+  "Win32_Globalization",
+  "Win32_Storage_Packaging_Appx",
+  "Win32_System_Com",
+  "Win32_UI_Shell",
+  "Win32_UI_WindowsAndMessaging",
+] }

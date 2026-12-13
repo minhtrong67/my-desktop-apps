@@ -1,0 +1,14 @@
+/target
+/src-tauri/target
+/src-tauri/gen
+/dist
+node_modules
+*.log
+.DS_Store
+
+
+# MSIX
+msix/out/
+msix/layout/
+msix/*.pfx
+msix/priconfig.xml

@@ -9,6 +9,7 @@ use serde::Serialize;
 use std::fs::OpenOptions;
 use std::io::{Seek, SeekFrom, Write};
 use tauri::{AppHandle, Manager, State};
+use tauri_plugin_window_state::{AppHandleExt, StateFlags};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
@@ -378,10 +379,40 @@ fn delete_export(path: String) -> Result<(), String> {
     std::fs::remove_file(&p).map_err(|e| e.to_string())
 }
 
+/// Windows accent colour as `#RRGGBB` (None off Windows or when it cannot be read).
+#[tauri::command]
+fn system_accent() -> Option<String> {
+    #[cfg(windows)]
+    {
+        use winreg::{enums::HKEY_CURRENT_USER, RegKey};
+        let key = RegKey::predef(HKEY_CURRENT_USER).open_subkey("Software\\Microsoft\\Windows\\DWM").ok()?;
+        if let Ok(v) = key.get_value::<u32, _>("AccentColor") {
+            // 0xAABBGGRR
+            return Some(format!("#{:02X}{:02X}{:02X}", v & 0xff, (v >> 8) & 0xff, (v >> 16) & 0xff));
+        }
+        if let Ok(v) = key.get_value::<u32, _>("ColorizationColor") {
+            // 0xAARRGGBB
+            return Some(format!("#{:02X}{:02X}{:02X}", (v >> 16) & 0xff, (v >> 8) & 0xff, v & 0xff));
+        }
+    }
+    None
+}
+
+/// Window size, position and maximised state are remembered (never visibility, so the window stays hidden until the UI is ready).
+fn state_flags() -> StateFlags {
+    StateFlags::SIZE | StateFlags::POSITION | StateFlags::MAXIMIZED
+}
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
-        .plugin(tauri_plugin_window_state::Builder::default().build())
+        .plugin(tauri_plugin_window_state::Builder::default().with_state_flags(state_flags()).build())
+        .on_window_event(|window, event| {
+            // save on every close path, before the webview is torn down
+            if let tauri::WindowEvent::CloseRequested { .. } = event {
+                let _ = window.app_handle().save_window_state(state_flags());
+            }
+        })
         .setup(|app| {
             let server = MediaServer::start().map_err(|e| format!("media server: {e}"))?;
             app.manage(server);
@@ -410,8 +441,9 @@ fn main() {
             project_delete,
             file_size,
             reveal_file,
-            delete_export
+            delete_export,
+            system_accent
         ])
         .run(tauri::generate_context!())
-        .expect("error while running Fluent Edits");
+        .expect("error while running Fluent Edit");
 }

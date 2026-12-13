@@ -258,18 +258,21 @@ class AudioSrc {
 }
 
 /** Opens every distinct audio file once. Unreadable ones are reported through `warn` instead of aborting the export. */
-async function openAudio(signal, warn) {
+async function openAudio(signal, warn, note) {
   const srcs = new Map();
   const ids = [...new Set(audioClips().map((c) => c.mediaId))];
   let used = 0;
   for (const id of ids) {
     if (signal.aborted) throw abortErr();
     const m = getMedia(id);
+    const nm = m.name || 'audio';
+    let hasTrack = false; // the MP4 header says this file really contains sound
     try {
       const reader = await new RangeReader(m.url).init();
       if (!reader.whole) {
         let info = await parseMp4Audio(reader);
         if (info === null) continue; // no audio track
+        if (info) hasTrack = true;
         if (info === undefined) info = await parseMp3Audio(reader);
         if (info && (await AudioStream.supported(info))) {
           const stream = new AudioStream(reader, info);
@@ -279,15 +282,18 @@ async function openAudio(signal, warn) {
       }
     } catch { /* fall through to full decode */ }
     const est = (m.duration || 0) * SR * 2 * 4;
-    if (used + est > 600e6) throw new Error('memory');
+    const isAudioFile = audioClips().some((c) => c.mediaId === id && c.kind === 'audio');
     try {
+      if (used + est > 600e6) throw new Error('memory');
       const pcm = await decodeWhole(m);
       srcs.set(id, new AudioSrc(m, null, pcm));
       used += pcm.data.length * pcm.data[0].length * 4;
     } catch (e) {
-      if (e && e.message === 'memory') throw e;
-      // a video without an audio track lands here too; only audio files are expected to have sound
-      if (audioClips().some((c) => c.mediaId === id && c.kind === 'audio')) warn(m.name || 'audio');
+      // never abort the whole export for one unreadable file: finish the video and say which sound is missing.
+      // A video without any audio track lands here too, so it is only reported when sound is known to exist.
+      const why = e && e.message === 'memory' ? 'file too large to decode' : String((e && e.message) || e).slice(0, 80);
+      note(`${nm}: ${why}`);
+      if (isAudioFile || hasTrack) warn(nm);
     }
   }
   return srcs;
@@ -379,7 +385,8 @@ export async function exportFast(o) {
 
   const st = o.stats || (o.stats = {});
   st.warn = [];
-  const bufs = await openAudio(signal, (name) => st.warn.push(name));
+  st.notes = [];
+  const bufs = await openAudio(signal, (name) => st.warn.push(name), (n) => st.notes.push(n));
   const writer = createFileWriter(o.path, fmt.container === 'mp4' ? 'video/mp4' : 'video/webm');
   const onData = (data, pos) => writer.write(pos, data);
   const hasAudio = true;
@@ -445,6 +452,7 @@ export async function exportFast(o) {
       try { ch = await mixBlock(bufs, audioDone, frames, st); } catch (e) {
         if (signal.aborted) throw abortErr();
         console.warn('audio block failed', e);
+        st.audioErrs = (st.audioErrs || 0) + 1; st.notes.push('mix: ' + String((e && e.message) || e).slice(0, 80));
         ch = [new Float32Array(frames), new Float32Array(frames)]; // never freeze the export over one block
       }
       const planar = new Float32Array(frames * 2);
@@ -559,7 +567,8 @@ export async function exportFast(o) {
       for (const e of [venc, aenc]) { try { if (e.state !== 'closed') e.close(); } catch { /* ignore */ } }
     }, 0);
   }
-  st.anote = [...bufs.values()].map((a) => a.note).join(', ');
+  st.anote = [...bufs.values()].map((a) => a.note).concat(st.notes.slice(0, 3)).join(', ');
+  if (st.audioErrs && !st.warn.includes('audio')) st.warn.push('audio');
   for (const a of bufs.values()) if (a.dead && !st.warn.includes(a.m.name || 'audio')) st.warn.push(a.m.name || 'audio');
   const expectSound = audioClips().some((c) => c.kind === 'audio');
   if (!st.warn.length && expectSound && (st.apeak < 1e-5 || !st.achunks)) st.warn.push('audio');

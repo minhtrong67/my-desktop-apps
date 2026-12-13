@@ -312,7 +312,7 @@ export function resetProject() {
 const APP_IDS = ['fluent-edits', 'material-edit', 'material-video-editor'];
 
 export function loadProject(p) {
-  if (!p || !APP_IDS.includes(p.app)) throw new Error('Not a Fluent Edits project');
+  if (!p || !APP_IDS.includes(p.app)) throw new Error('Not a Fluent Edit project');
   resetProject();
   Object.assign(state, {
     id: p.id || state.id, name: p.name || '', aspect: ASPECTS[p.aspect] ? p.aspect : '16:9', fps: p.fps || 60, bg: p.bg || '#000000',

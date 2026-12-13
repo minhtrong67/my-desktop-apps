@@ -194,6 +194,11 @@ export const removeTemp = (path) => invoke('remove_temp', { path }).catch(() => 
 export const ffmpegConvert = (input, output) => invoke('ffmpeg_convert', { input, output });
 export const ffmpegReverse = (input, output, start, len) => invoke('ffmpeg_reverse', { input, output, start, len });
 
+/** Windows accent colour (#RRGGBB) or null. */
+export const systemAccent = async () => { if (!invoke) return null; try { return (await invoke('system_accent')) || null; } catch { return null; } };
+/** Saves size / position / maximised state right now (before the window is destroyed). */
+export const saveWindowState = async () => { if (!invoke) return; try { await invoke('plugin:window-state|save_window_state', { flags: 7 }); } catch { /* ignore */ } };
+
 /* ---------------- window ---------------- */
 export function currentWindow() {
   return T ? T.window.getCurrentWindow() : null;
