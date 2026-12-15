@@ -947,6 +947,52 @@ async fn read_text(path: String, limit: usize) -> Result<String, String> {
     .map_err(|e| e.to_string())?
 }
 
+/// Decodes standard base64 (padding and line breaks allowed); None when a character is not base64.
+fn decode_b64(s: &str) -> Option<Vec<u8>> {
+    let mut out = Vec::with_capacity(s.len() / 4 * 3 + 3);
+    let (mut buf, mut bits) = (0u32, 0u32);
+    for c in s.bytes() {
+        let v: u32 = match c {
+            b'A'..=b'Z' => (c - b'A') as u32,
+            b'a'..=b'z' => (c - b'a') as u32 + 26,
+            b'0'..=b'9' => (c - b'0') as u32 + 52,
+            b'+' => 62,
+            b'/' => 63,
+            b'=' => break,
+            b'\r' | b'\n' | b' ' => continue,
+            _ => return None,
+        };
+        buf = (buf << 6) | v;
+        bits += 6;
+        if bits >= 8 {
+            bits -= 8;
+            out.push((buf >> bits) as u8);
+            buf &= (1u32 << bits) - 1;
+        }
+    }
+    Some(out)
+}
+
+/// Saves an image edited in the built-in viewer (a PNG / JPEG / WebP data URL made from its canvas). With `copy` it is written next to the
+/// original under a free name ("name - Copy.png"), otherwise the original file is replaced. Returns the path that was written.
+#[tauri::command]
+async fn save_image(path: String, data_url: String, copy: bool) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let b64 = data_url.split_once(',').map(|x| x.1).ok_or_else(|| "bad image data".to_string())?;
+        let bytes = decode_b64(b64).ok_or_else(|| "bad image data".to_string())?;
+        let mut target = PathBuf::from(&path);
+        if copy {
+            let dir = target.parent().map(|p| p.to_path_buf()).ok_or_else(|| "no folder".to_string())?;
+            let name = target.file_name().and_then(|n| n.to_str()).ok_or_else(|| "bad name".to_string())?.to_string();
+            target = free_name(&dir, &name, false, true);
+        }
+        fs::write(&target, bytes).map_err(|e| e.to_string())?;
+        Ok(target.to_string_lossy().into_owned())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 /// Names inside an archive (zip, 7z, tar, rar, iso, cab ...), read with the `tar` that ships with Windows 10 / 11. At most 3000 entries.
 #[tauri::command]
 async fn list_archive(path: String) -> Result<Vec<String>, String> {
@@ -1182,6 +1228,7 @@ fn main() {
             compress_items,
             preview_text,
             read_text,
+            save_image,
             list_archive,
             startup_path,
             cancel_op,

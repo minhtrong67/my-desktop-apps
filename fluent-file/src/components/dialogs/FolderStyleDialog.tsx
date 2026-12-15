@@ -5,7 +5,7 @@ import { useSettings } from '../../store/settings';
 import { pk, baseName } from '../../lib/paths';
 import { validHex } from '../../lib/theme';
 import { PRESETS } from '../../lib/presets.generated';
-import { GRADIENTS, SOLID_COLORS, STYLES, luminance, shadeHex, DEFAULT_C1, DEFAULT_C2, type FillMode, type FolderDesign } from '../../lib/folderDesign';
+import { GRADIENTS, SOLID_COLORS, STYLES, shadeHex, DEFAULT_C1, DEFAULT_C2, type FillMode, type FolderDesign } from '../../lib/folderDesign';
 import { loadEmoji, loadSet, type EmojiData, type IconSet, type VecKind } from '../../lib/iconLibs';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Buttons';
@@ -14,7 +14,7 @@ import { Slider } from '../ui/Slider';
 import { FolderIcon } from '../FolderIcon';
 
 type Tab = 'folder' | 'icon' | 'presets';
-type Coll = VecKind | 'emoji';
+type Coll = 'fluent' | 'emoji' | 'logo';
 const STEP = 96;
 const EMOJI_FONT = '"Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
 
@@ -40,22 +40,20 @@ function ColorBox({ value, onChange, label }: { value: string; onChange: (v: str
   );
 }
 
-/** One virtualised-by-pagination collection grid (Material / Font Awesome / logos). */
+/** One virtualised-by-pagination collection grid (Fluent System Icons). */
 const IconGrid = memo(function IconGrid({ kind, q, current, onPick }: { kind: VecKind; q: string; current?: string; onPick: (kind: VecKind, name: string) => void }) {
   const [set, setSet] = useState<IconSet | null>(null);
   const [limit, setLimit] = useState(STEP);
-  const dark = document.documentElement.dataset.scheme === 'dark';
   useEffect(() => { setSet(null); let off = false; void loadSet(kind).then((s) => !off && setSet(s)); return () => { off = true; }; }, [kind]);
   useEffect(() => setLimit(STEP), [q, kind]);
   const matches = useMemo(() => { if (!set) return []; const s = q.trim().toLowerCase(); return s ? set.names.filter((_, i) => set.search[i].includes(s)) : set.names; }, [set, q]);
-  const tint = (hex?: string) => (hex && luminance(hex) > (dark ? 0.22 : 0.05) && luminance(hex) < (dark ? 1 : 0.92) ? hex : 'currentColor');
   return (
-    <div className="grid h-[15rem] grid-cols-8 content-start gap-1.5 overflow-y-auto pr-1 [contain:content]" onScroll={(e) => { const el = e.currentTarget; if (el.scrollTop + el.clientHeight > el.scrollHeight - 240) setLimit((l) => Math.min(l + STEP, matches.length)); }}>
+    <div className="grid h-[15rem] grid-cols-8 content-start gap-1.5 overflow-y-auto pr-1 [scrollbar-gutter:stable] [contain:content]" onScroll={(e) => { const el = e.currentTarget; if (el.scrollTop + el.clientHeight > el.scrollHeight - 240) setLimit((l) => Math.min(l + STEP, matches.length)); }}>
       {!set && <Skeleton n={40} cell="h-10" />}
       {set && matches.length === 0 && <div className="col-span-full py-8 text-center text-on-surface-variant">—</div>}
       {matches.slice(0, limit).map((n) => { const v = set!.get(n); if (!v) return null; const id = kind + ':' + n; return (
         <button key={n} type="button" title={set!.label(n)} onClick={() => onPick(kind, n)} className={`ripple grid h-10 place-items-center rounded-md border ${current === id ? 'border-primary bg-primary/12' : 'border-outline-variant'}`}>
-          <svg viewBox={`0 0 ${v.w} ${v.h}`} width="22" height="22" fill={kind === 'brand' ? tint(v.hex) : 'currentColor'}><path d={v.path} /></svg>
+          <svg viewBox={`0 0 ${v.w} ${v.h}`} width="22" height="22" fill="currentColor"><path d={v.path} /></svg>
         </button>
       ); })}
     </div>
@@ -70,7 +68,7 @@ function EmojiGrid({ q, current, onPick }: { q: string; current?: string; onPick
   return (
     <div>
       <div className={`mb-1.5 flex h-9 gap-1 overflow-x-auto pb-1 ${q.trim() ? 'invisible' : ''}`}>{(data?.categories ?? []).map((c, i) => <button key={c.icon} type="button" onClick={() => setCat(i)} className={`ripple grid h-8 min-w-8 place-items-center rounded-md border text-lg ${cat === i ? 'border-primary bg-primary/12' : 'border-outline-variant'}`} style={{ fontFamily: EMOJI_FONT }}>{c.icon}</button>)}</div>
-      <div className="grid h-[12.25rem] grid-cols-9 content-start gap-1 overflow-y-auto pr-1 [contain:content]">
+      <div className="grid h-[12.25rem] grid-cols-9 content-start gap-1 overflow-y-auto pr-1 [scrollbar-gutter:stable] [contain:content]">
         {!data && <Skeleton n={45} cell="h-9" />}
         {list.map((x) => <button key={x.e} type="button" title={x.q.split(' ')[0]} onClick={() => onPick(x.e)} className={`ripple grid h-9 place-items-center rounded-md border text-xl leading-none ${current === 'emoji:' + x.e ? 'border-primary bg-primary/12' : 'border-outline-variant'}`} style={{ fontFamily: EMOJI_FONT }}>{x.e}</button>)}
       </div>
@@ -93,13 +91,13 @@ export function FolderStyleDialog() {
   const [tab, setTab] = useState<Tab>('folder');
   // parse the Material icon set while the dialog opens, so switching to the Icon tab does not stall
   const isOpen = !!p;
-  useEffect(() => { if (!isOpen) return; const id = window.setTimeout(() => void loadSet('mdi'), 200); return () => window.clearTimeout(id); }, [isOpen]);
-  const [coll, setColl] = useState<Coll>('mdi');
+  useEffect(() => { if (!isOpen) return; const id = window.setTimeout(() => void loadSet('fluent'), 200); return () => window.clearTimeout(id); }, [isOpen]);
+  const [coll, setColl] = useState<Coll>('fluent'); const [solidIcons, setSolidIcons] = useState(false);
   const [q, setQ] = useState('');
   if (p && initFor !== p) { // dialog just opened: start from the design of the first selected folder
     const init: FolderDesign = (paths.length ? styles[pk(paths[0])] : undefined) ?? {};
     setInitFor(p); setDraft({ ...init }); setQ(''); setTab('folder');
-    const i = init.icon; setColl(i?.startsWith('emoji:') ? 'emoji' : i?.startsWith('fa:') ? 'fa' : i?.startsWith('brand:') ? 'brand' : 'mdi');
+    const i = init.icon; setColl(i?.startsWith('emoji:') ? 'emoji' : i?.startsWith('logo:') ? 'logo' : 'fluent'); setSolidIcons(!!i?.startsWith('solid:'));
   }
 
   /** merge a patch into the draft; undefined removes a key */
@@ -125,7 +123,7 @@ export function FolderStyleDialog() {
 
   const pickVec = async (kind: VecKind, nm: string) => {
     const v = (await loadSet(kind)).get(nm); if (!v) return;
-    apply({ icon: `${kind}:${nm}`, vec: { p: v.path, w: v.w, h: v.h, hex: v.hex }, emoji: undefined, iconColor: kind === 'brand' ? 'brand' : cur.iconColor === 'brand' ? undefined : cur.iconColor });
+    apply({ icon: `${kind}:${nm}`, vec: { p: v.path, w: v.w, h: v.h, hex: v.hex }, emoji: undefined, iconColor: kind === 'logo' ? 'brand' : cur.iconColor === 'brand' ? undefined : cur.iconColor });
   };
   const pickEmoji = (e: string) => apply({ icon: 'emoji:' + e, emoji: e, vec: undefined, iconColor: undefined });
   const applyPreset = (id: string) => {
@@ -134,7 +132,6 @@ export function FolderStyleDialog() {
     apply({ ...reset, ...pr.design });
   };
   const hasIcon = !!(cur.vec || cur.emoji);
-  const brand = coll === 'brand' && cur.icon?.startsWith('brand:');
   const colorMode = !cur.iconColor || cur.iconColor === 'auto' ? 'auto' : cur.iconColor === 'brand' ? 'brand' : 'custom';
 
   return (
@@ -184,19 +181,20 @@ export function FolderStyleDialog() {
             </>)}
 
             {tab === 'icon' && (<>
-              <Segmented ariaLabel="collection" value={coll} onChange={(v) => { setColl(v); setQ(''); }} options={[{ value: 'mdi', label: 'Material' }, { value: 'fa', label: 'Font Awesome' }, { value: 'brand', label: L('Logos', 'Logo') }, { value: 'emoji', label: 'Emoji' }]} />
+              <Segmented ariaLabel="collection" value={coll} onChange={(v) => { setColl(v); setQ(''); }} options={[{ value: 'fluent', label: 'Fluent' }, { value: 'emoji', label: 'Emoji' }, { value: 'logo', label: 'Logo' }]} />
+              {coll === 'fluent' && <div className="mt-2"><Segmented ariaLabel="icon style" value={solidIcons ? 'solid' : 'outline'} onChange={(v) => setSolidIcons(v === 'solid')} options={[{ value: 'outline', label: L('Outline', 'Đường viền') }, { value: 'solid', label: L('Solid', 'Đặc') }]} /></div>}
               <div className="relative mt-3">
                 <Search className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-on-surface-variant" />
                 <input className="field !pl-8" value={q} placeholder={L('Search…', 'Tìm…')} aria-label="search" onChange={(e) => setQ(e.target.value)} />
               </div>
               <div className="mt-3">
-                {coll === 'emoji' ? <EmojiGrid q={q} current={cur.icon} onPick={pickEmoji} /> : <IconGrid kind={coll} q={q} current={cur.icon} onPick={(k, n) => void pickVec(k, n)} />}
+                {coll === 'emoji' ? <EmojiGrid q={q} current={cur.icon} onPick={pickEmoji} /> : <IconGrid kind={coll === 'logo' ? 'logo' : solidIcons ? 'solid' : 'fluent'} q={q} current={cur.icon} onPick={(k, n) => void pickVec(k, n)} />}
               </div>
               <div className="mt-4 space-y-0.5 border-t border-outline-variant pt-3">
                 <Row label={L('Icon', 'Biểu tượng')}><Button tone="tonal" small icon={Ban} label={L('Remove icon', 'Bỏ biểu tượng')} disabled={!hasIcon} onClick={() => apply({ icon: undefined, vec: undefined, emoji: undefined })} /></Row>
                 {!cur.emoji && <Row label={L('Icon color', 'Màu biểu tượng')}>
                   <span className="flex items-center gap-2">
-                    <Segmented ariaLabel="icon color" value={colorMode} onChange={(v) => apply({ iconColor: v === 'auto' ? undefined : v === 'brand' ? 'brand' : cur.iconColor && cur.iconColor !== 'brand' && cur.iconColor !== 'auto' ? cur.iconColor : '#FFFFFF' })} options={[{ value: 'auto', label: L('Auto', 'Tự động') }, ...(brand || cur.vec?.hex ? [{ value: 'brand', label: L('Logo', 'Logo') }] : []), { value: 'custom', label: <Pipette className="size-4" /> as unknown as string }]} />
+                    <Segmented ariaLabel="icon color" value={colorMode} onChange={(v) => apply({ iconColor: v === 'auto' ? undefined : v === 'brand' ? 'brand' : cur.iconColor && cur.iconColor !== 'brand' && cur.iconColor !== 'auto' ? cur.iconColor : '#FFFFFF' })} options={[{ value: 'auto', label: L('Auto', 'Tự động') }, ...(cur.vec?.hex ? [{ value: 'brand', label: L('Logo', 'Logo') }] : []), { value: 'custom', label: <Pipette className="size-4" /> as unknown as string }]} />
                     {colorMode === 'custom' && <ColorBox label="icon color" value={cur.iconColor || '#FFFFFF'} onChange={(v) => apply({ iconColor: v })} />}
                   </span>
                 </Row>}

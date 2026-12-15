@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { toggleDock } from '../store/dock';
 import { useExplorer, selectedEntries, openSelection, copyToClipboard, pasteClipboard, deleteSelection, renameSelection, undoLast, newItem, newTab, closeTab, goBack, goForward, goUp, refresh, selectAll, clearSelection, clearSearch, moveFocus, focusIndex, typeAhead, showProperties, getView, copyPaths, previewEntry, navigate, switchTab } from '../store/explorer';
 import { closeMenu, isModalOpen, openModal, useUI } from '../store/ui';
 import { gridInfo } from '../components/FileList';
@@ -29,6 +30,7 @@ export function useShortcuts() {
       if (k === 'F9') { e.preventDefault(); void toggleDual(); return; }
       if (ctrl && k === ',') { e.preventDefault(); openModal('settings'); return; }
       if (ctrl && k.toLowerCase() === 'k') { e.preventDefault(); if (useUI.getState().modals.palette) return; openModal('palette'); return; }
+      if (ctrl && e.shiftKey && k.toLowerCase() === 'd') { e.preventDefault(); toggleDock(); return; }
       if (ctrl && e.shiftKey && k.toLowerCase() === 'f') { e.preventDefault(); if (real) openModal('search'); return; }
       if (ctrl && k.toLowerCase() === 'f') { e.preventDefault(); document.querySelector<HTMLInputElement>(`[data-search="${id}"]`)?.focus(); return; }
       if (ctrl && k.toLowerCase() === 'l') { e.preventDefault(); document.querySelector<HTMLElement>(`[data-pane="${id}"] [data-drop-path=""]`)?.parentElement?.click(); return; }

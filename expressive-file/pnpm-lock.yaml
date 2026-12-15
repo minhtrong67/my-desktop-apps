@@ -14,6 +14,15 @@ importers:
       '@fontsource-variable/google-sans-flex':
         specifier: ^5.3.5
         version: 5.3.5
+      '@fontsource-variable/inter':
+        specifier: ^5.3.2
+        version: 5.3.2
+      '@fontsource-variable/noto-sans':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource-variable/roboto':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@fontsource-variable/roboto-flex':
         specifier: ^5.3.2
         version: 5.3.2
@@ -26,9 +35,6 @@ importers:
       dompurify:
         specifier: ^3.2.6
         version: 3.5.1
-      emojibase-data:
-        specifier: ^18.0.0
-        version: 18.0.0(emojibase@18.0.0)
       marked:
         specifier: ^15.0.12
         version: 15.0.12
@@ -38,9 +44,6 @@ importers:
       react-dom:
         specifier: ^18.3.1
         version: 18.3.1(react@18.3.1)
-      simple-icons:
-        specifier: ^16.38.0
-        version: 16.40.0
       zustand:
         specifier: ^5.0.8
         version: 5.1.0(@types/react@18.3.32)(react@18.3.1)
@@ -332,8 +335,17 @@ packages:
   '@fontsource-variable/google-sans-flex@5.3.5':
     resolution: {integrity: sha512-M+OUgwQEUT/v24G9hBqaBH0VmGjCiKZA7ecv3lMoaVXf4QXk7fjoIPmkIdWyascy/mGNCGeyAm7zqoPdzcxPIg==}
 
+  '@fontsource-variable/inter@5.3.2':
+    resolution: {integrity: sha512-uCZvVMkXSHx/ZIfx4ahVFFH1iyI+Lm2utPI5X12NXXfoAjWBm50tC6N9clm5vBrAl0Fm0sa5Vrnr1qYGcEs67A==}
+
+  '@fontsource-variable/noto-sans@5.3.1':
+    resolution: {integrity: sha512-0gTcGz9cgdVkek5D/eg611+2tb+cksWMBU76i/FJZmBIUraTDUDJKRiyxWGneubCbOUY1aQURcNzvzMFJBvQug==}
+
   '@fontsource-variable/roboto-flex@5.3.2':
     resolution: {integrity: sha512-hRQUzyHXn/zsy0O1Ibwt7iR1STmAars/CoIKvCmriz/MACxgygIbOVhlPPg/iE4WigEdXW0FIB4KE+mE8lb4sg==}
+
+  '@fontsource-variable/roboto@5.3.1':
+    resolution: {integrity: sha512-EwmnbMFAw4WSkTuo6P2UFdOxW5EEN/A2dVMWy1w22/NXbH2yo0opHgaN95lbdKYoGsWBv11LbTesm8oX42DijQ==}
 
   '@jridgewell/gen-mapping@0.3.13':
     resolution: {integrity: sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA==}
@@ -880,15 +892,6 @@ packages:
   electron-to-chromium@1.5.506:
     resolution: {integrity: sha512-JhFskueBono6E/zOUXtRaCigBZ/jMcHXk5xhm3yIoQxTTSjmtff89uj8JbI7xUxRYuTJ5FhArUlfqF1MkD+wjw==}
 
-  emojibase-data@18.0.0:
-    resolution: {integrity: sha512-TPPRRYv2zPd0jKI+pTpMquwWNZXYAsC3IVsCMeg2X8y8fEzKwOks4/5bz0YavF5r6d71aGPpb6oDnUEwSLLMoA==}
-    peerDependencies:
-      emojibase: '*'
-
-  emojibase@18.0.0:
-    resolution: {integrity: sha512-5PG+EEt5zQ9qvqdHZw61+T9iz96g+r621QS/w8jEzPg+3mjzAdjl8LPLc+e9ABv/yboNfMwEair7aK9qKnwAbQ==}
-    engines: {node: '>=20.0.0'}
-
   enhanced-resolve@5.27.2:
     resolution: {integrity: sha512-Cpp3nuaI7ZdgEsvVP6zzk08uxrfGTSUnDwijv6PZfe8qHjcUYv5X9bJF71WTt5HwOeaeVandf9zACK4jcWroNw==}
     engines: {node: '>=10.13.0'}
@@ -1147,10 +1150,6 @@ packages:
   semver@6.3.2:
     resolution: {integrity: sha512-GYrCADwpu6yV5OAvchkQ27Z5wwMxWAEMg5NNWjyHh/5DboFFqbdbvYNIvZouQpxXyeMPoTOh0vdPYKlf0ZswdQ==}
     hasBin: true
-
-  simple-icons@16.40.0:
-    resolution: {integrity: sha512-mR75mzXiX1woDbERaCYfDOn9/AuneWb0c4N+fLjqi5foLEz7HT4nYJfXZD1p8qwbFRVYvMAGHkc7ME4TnDCQyA==}
-    engines: {node: '>=0.12.18'}
 
   smol-toml@1.9.1:
     resolution: {integrity: sha512-j7WyPdf0CJoutMzMoPLF/bVXHtKZIT9Rb4eGeEbWw8X2t5oirjPgpL+OpaENZrILYaXqYwnVH+qgUwVbl+pUJQ==}
@@ -1487,7 +1486,13 @@ snapshots:
 
   '@fontsource-variable/google-sans-flex@5.3.5': {}
 
+  '@fontsource-variable/inter@5.3.2': {}
+
+  '@fontsource-variable/noto-sans@5.3.1': {}
+
   '@fontsource-variable/roboto-flex@5.3.2': {}
+
+  '@fontsource-variable/roboto@5.3.1': {}
 
   '@jridgewell/gen-mapping@0.3.13':
     dependencies:
@@ -1879,12 +1884,6 @@ snapshots:
 
   electron-to-chromium@1.5.506: {}
 
-  emojibase-data@18.0.0(emojibase@18.0.0):
-    dependencies:
-      emojibase: 18.0.0
-
-  emojibase@18.0.0: {}
-
   enhanced-resolve@5.27.2:
     dependencies:
       graceful-fs: 4.2.12
@@ -2163,8 +2162,6 @@ snapshots:
       loose-envify: 1.4.0
 
   semver@6.3.2: {}
-
-  simple-icons@16.40.0: {}
 
   smol-toml@1.9.1: {}
 

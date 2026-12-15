@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { addToDock } from '../store/dock';
 import { Effect, EffectState } from '@tauri-apps/api/window';
 import { loadHandlers, refreshApps } from '../lib/apps';
 import { extOf } from '../lib/paths';
@@ -18,14 +19,13 @@ let fxSeq = 0; let fxChain: Promise<void> = Promise.resolve();
  *  Frosted / Clear use the system blur-behind (acrylic) so the window itself looks like frosted glass; Solid asks for no backdrop at all. */
 const BACKDROP: Record<WindowEffect, { kind: string; legacy: Effect | null }> = {
   frosted: { kind: 'acrylic', legacy: Effect.Acrylic },
-  clear: { kind: 'acrylic', legacy: Effect.Acrylic },
   solid: { kind: 'none', legacy: null }
 };
 let legacyOn = false;
 
 /** Theme (Material You), language, window material, window title/size, watcher events, native file drops and tray. */
 export function useAppEffects() {
-  const theme = useSettings((s) => s.theme); const seed = useSettings((s) => s.seed); const font = useSettings((s) => s.font); const effect = useSettings((s) => s.effect); const variant = useSettings((s) => s.variant);
+  const theme = useSettings((s) => s.theme); const seed = useSettings((s) => s.seed); const font = useSettings((s) => s.font); const systemFont = useSettings((s) => s.systemFont); const effect = useSettings((s) => s.effect); const variant = useSettings((s) => s.variant);
   const uiFont = useSettings((s) => s.uiFont); const density = useSettings((s) => s.density); const lang = useSettings((s) => s.lang);
 
   // "Dynamic" colour (Material You): follow the Windows accent colour (re-read when the window regains focus)
@@ -40,9 +40,9 @@ export function useAppEffects() {
   }, [seed]);
 
   useEffect(() => {
-    const apply = () => { const dark = applyTheme({ theme, seed, font, effect, uiFont, density, variant }); if (appWindow) void appWindow.setTheme(theme === 'system' ? null : dark ? 'dark' : 'light').catch(() => {}); };
+    const apply = () => { const dark = applyTheme({ theme, seed, font, systemFont, effect, uiFont, density, variant }); if (appWindow) void appWindow.setTheme(theme === 'system' ? null : dark ? 'dark' : 'light').catch(() => {}); };
     apply(); return onSystemSchemeChange(() => { if (theme === 'system') apply(); });
-  }, [theme, seed, variant, font, effect, uiFont, density, accentTick]);
+  }, [theme, seed, variant, font, systemFont, effect, uiFont, density, accentTick]);
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
 
   // programs for the "Open with" / TortoiseSVN menu entries: look again at start, when the window gets focus (a program may have been
@@ -141,11 +141,12 @@ export function useAppEffects() {
     const mark = (el: HTMLElement | null) => { if (hover !== el) { hover?.classList.remove('drop-target'); hover = el; hover?.classList.add('drop-target'); } };
     void onFileDrop((e) => {
       if (isNativeDragActive()) { useUI.setState({ extDrop: { active: false } }); mark(null); return; } // our own drag-out coming back over the window
-      if (e.type === 'enter' || e.type === 'over') { useUI.setState({ extDrop: { active: true } }); const el = e.x !== undefined ? (document.elementFromPoint(e.x, e.y as number) as HTMLElement | null) : null; mark(el?.closest<HTMLElement>('[data-drop-path]:not([data-drop-path=""])') ?? null); }
+      if (e.type === 'enter' || e.type === 'over') { useUI.setState({ extDrop: { active: true } }); const el = e.x !== undefined ? (document.elementFromPoint(e.x, e.y as number) as HTMLElement | null) : null; mark(el?.closest<HTMLElement>('[data-drop-path]:not([data-drop-path=""])') ?? el?.closest<HTMLElement>('[data-dock-drop]') ?? null); }
       else if (e.type === 'leave') { useUI.setState({ extDrop: { active: false } }); mark(null); }
       else if (e.type === 'drop') {
         useUI.setState({ extDrop: { active: false } });
         const el = e.x !== undefined ? (document.elementFromPoint(e.x, e.y as number) as HTMLElement | null) : null;
+        if (el?.closest('[data-dock-drop]') && e.paths?.length) { mark(null); addToDock(e.paths); return; } // dropped on the Drop Dock: set aside, nothing is copied
         const target = el?.closest<HTMLElement>('[data-drop-path]:not([data-drop-path=""])')?.dataset.dropPath || useExplorer.getState().panes[useExplorer.getState().activePane].path;
         mark(null);
         if (target && !isVirtual(target) && e.paths?.length) void runPaste(e.paths, target, false); else toast(t('msg.noTarget'), 'warning');

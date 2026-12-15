@@ -35,7 +35,7 @@ export function Modal({ open, onClose, title, icon: Icon, children, footer, widt
   }, [open, onClose]);
   if (!mounted) return null;
   return createPortal(
-    <div className={`fixed inset-0 z-[100] grid place-items-center p-4 max-sm:items-end max-sm:p-0 ${leaving ? 'animate-[fade-out_.1s_forwards]' : 'anim-fade'}`} style={{ background: 'var(--scrim)' }}
+    <div className={`fixed inset-0 z-[100] grid place-items-center p-4 max-sm:items-end max-sm:p-0 ${leaving ? 'animate-[scrim-out_var(--dur-effects-fast)_linear_forwards]' : 'animate-[scrim-in_var(--dur-effects)_linear]'}`} style={{ background: 'var(--scrim)' }}
       onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div ref={ref} role="dialog" aria-modal="true" aria-label={title} aria-labelledby={labelledBy} tabIndex={-1}
         className={`flex max-h-full w-full flex-col overflow-hidden solid rounded-[28px] bg-surface-container shadow-[var(--shadow-dialog)] outline-none max-sm:max-h-[92%] max-sm:rounded-b-none ${leaving ? 'anim-pop-out' : 'anim-pop max-sm:animate-[sheet-in_var(--dur-spatial)_var(--spring-spatial)]'} ${tall ? 'h-[min(46rem,92vh)]' : ''}`}

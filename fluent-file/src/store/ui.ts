@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { LucideIcon } from '../lib/icons';
+import type { IconType } from '../lib/icons';
 
 /* ----------------------------------------------------------------- toasts */
 export type ToastKind = 'info' | 'success' | 'warning' | 'error';
@@ -7,7 +7,7 @@ interface ToastItem { id: number; kind: ToastKind; msg: string; leaving?: boolea
 
 /* ------------------------------------------------------------------- menu */
 export interface MenuItem {
-  label?: string; icon?: LucideIcon; kbd?: string; check?: boolean; disabled?: boolean; danger?: boolean;
+  label?: string; icon?: IconType; kbd?: string; check?: boolean; disabled?: boolean; danger?: boolean;
   sep?: boolean; items?: MenuItem[]; run?: () => void; swatch?: string;
   /** real program icon (url); replaces `icon` */
   img?: string;
@@ -17,16 +17,16 @@ export interface MenuItem {
 
 /* ----------------------------------------------------------------- dialogs */
 type Tone = 'primary' | 'tonal' | 'text' | 'danger' | 'success';
-interface DialogButton { id: string; label: string; icon?: LucideIcon; tone: Tone }
+interface DialogButton { id: string; label: string; icon?: IconType; tone: Tone }
 interface DialogSpec {
   kind: 'confirm' | 'prompt';
-  title: string; message?: string; icon?: LucideIcon; tone?: 'info' | 'warning' | 'danger';
+  title: string; message?: string; icon?: IconType; tone?: 'info' | 'warning' | 'danger';
   buttons: DialogButton[];
   input?: { label: string; value: string };
   resolve: (v: { id: string; value?: string }) => void;
 }
 
-export type ModalName = 'settings' | 'about' | 'props' | 'search' | 'palette' | 'lightbox' | 'rename' | 'folderStyle' | 'shortcuts';
+export type ModalName = 'settings' | 'about' | 'props' | 'search' | 'palette' | 'lightbox' | 'viewer' | 'rename' | 'folderStyle' | 'shortcuts';
 interface OpState { title: string; name: string; done: number; total: number; visible: boolean; /** scan | copy | move | clean */ phase?: string; itemsDone?: number; itemsTotal?: number }
 
 interface UI {

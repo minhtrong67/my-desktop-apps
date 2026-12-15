@@ -20,8 +20,9 @@ export interface Settings {
   /** how drive capacity is drawn on This PC and Home */
   driveStyle: 'bar' | 'line' | 'ring' | 'gauge' | 'blocks' | 'tile';
   /** app icon set: solid / outline (Fluent) or thin outline (Lucide); colourful sidebar icons */
-  iconStyle: 'filled' | 'regular' | 'lucide';
   colorIcons: boolean;
+  /** open pictures and videos in the app's own viewer (off, the default: the Windows default app) */
+  appViewer: boolean;
   /** default Quick access folders the user removed (ids) */
   unpinned: string[];
   /** date / time display: 'auto' (system) or a pattern such as dd/MM/yyyy; 'custom' uses dateCustom (a full pattern incl. time) */
@@ -96,7 +97,7 @@ function systemLang(): 'en' | 'vi' {
 export const resolveLang = (mode: 'system' | 'en' | 'vi'): 'en' | 'vi' => (mode === 'system' ? systemLang() : mode);
 
 export const DEFAULTS: Settings = {
-  theme: 'system', seed: AUTO_SEED, font: 'system', effect: 'mica', driveStyle: 'bar', iconStyle: 'filled', colorIcons: true, unpinned: [], dateFmt: 'auto', dateCustom: 'dd/MM/yyyy HH:mm', timeFmt: 'auto', showSeconds: false, autoFitCols: false, sidebarW: 240, quickOrder: [], uiFont: 14, listFont: 14, startTab: 'home', startPath: '', folderSizes: true, menu: {}, customMenu: [], openApps: [], appsHidden: [], randomStyles: [], density: 'comfortable',
+  theme: 'system', seed: AUTO_SEED, font: 'system', effect: 'mica', driveStyle: 'bar', colorIcons: true, appViewer: false, unpinned: [], dateFmt: 'auto', dateCustom: 'dd/MM/yyyy HH:mm', timeFmt: 'auto', showSeconds: false, autoFitCols: false, sidebarW: 240, quickOrder: [], uiFont: 14, listFont: 14, startTab: 'home', startPath: '', folderSizes: true, menu: {}, customMenu: [], openApps: [], appsHidden: [], randomStyles: [], density: 'comfortable',
   lang: systemLang(), langMode: 'system',
   view: 'details', sortKey: 'name', sortDir: 'asc', groupBy: 'none',
   showHidden: false, showExt: true, showChecks: false, showNav: true, showDetails: false, autoExpandTree: false,
@@ -135,7 +136,7 @@ function load(): Settings {
     if (!['system', 'en', 'vi'].includes(raw.langMode)) s.langMode = raw.lang === 'en' || raw.lang === 'vi' ? raw.lang : 'system';
     s.lang = resolveLang(s.langMode);
     s.sidebarW = Math.max(180, Math.min(420, Number(s.sidebarW) || 240));
-    if (!['filled', 'regular', 'lucide'].includes(s.iconStyle)) s.iconStyle = 'filled';
+    delete (s as { iconStyle?: string }).iconStyle; // icons are always Fluent outline now
     return s;
   } catch { return { ...DEFAULTS }; }
 }

@@ -11,7 +11,7 @@ async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T> 
   if (IS_TAURI) return tauriInvoke<T>(cmd, args);
   return mockInvoke(cmd, args) as Promise<T>;
 }
-export const convertFileSrc = (p: string) => (IS_TAURI ? tauriConvert(p) : p);
+export const convertFileSrc = (p: string) => (IS_TAURI ? tauriConvert(p) : '/mock-file?path=' + encodeURIComponent(p));
 export const appWindow = IS_TAURI ? getCurrentWindow() : null;
 export async function listen<T>(event: string, cb: (payload: T) => void): Promise<UnlistenFn> {
   if (!IS_TAURI) return () => {};
@@ -46,6 +46,7 @@ export const api = {
   compressItems: (paths: string[], destDir: string, name: string, kind: string) => call<string>('compress_items', { paths, destDir, name, kind }),
   previewText: (path: string) => call<string>('preview_text', { path }),
   readText: (path: string, limit = 262144) => call<string>('read_text', { path, limit }),
+  saveImage: (path: string, dataUrl: string, copy: boolean) => call<string>('save_image', { path, dataUrl, copy }),
   listArchive: (path: string) => call<string[]>('list_archive', { path }),
   startupPath: () => call<string | null>('startup_path'),
   cancelOp: () => call<void>('cancel_op'),

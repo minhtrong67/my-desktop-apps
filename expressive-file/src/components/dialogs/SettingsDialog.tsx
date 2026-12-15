@@ -4,7 +4,7 @@ import { FolderOpen, Shuffle, Clock, ArrowLeftRight, AppWindow, Pin, HardDrive, 
 import { useSettings, resolveLang } from '../../store/settings';
 import { useUI, toast, openModal } from '../../store/ui';
 import { useT } from '../../lib/i18n';
-import { FONTS, PALETTE, VARIANTS, validHex, LIGHT_SWATCH, AUTO_SEED, DEFAULT_SEED, EFFECTS, type SwatchDef, type WindowEffect } from '../../lib/theme';
+import { MATERIAL_FONTS, PALETTE, VARIANTS, validHex, LIGHT_SWATCH, AUTO_SEED, DEFAULT_SEED, type SwatchDef } from '../../lib/theme';
 import { Slider } from '../ui/Slider';
 import { MENU_DEFS, menuOn } from '../../lib/menuCatalog';
 import { BUILTIN_STYLES, expandPattern } from '../../lib/randomRename';
@@ -26,34 +26,6 @@ import { toggleDual, TAGS } from '../../lib/menus';
 import { APP_VERSION } from '../../lib/constants';
 
 type PanelId = 'appearance' | 'general' | 'files' | 'menu' | 'about';
-
-/** One tile of the background-effect picker: a miniature window drawn on a colourful wallpaper, so the difference is visible at a glance. */
-function EffectPicker() {
-  const t = useT(); const effect = useSettings((x) => x.effect); const set = useSettings((x) => x.set);
-  const names: Record<WindowEffect, string> = { frosted: t('effect.frosted'), clear: t('effect.clear'), solid: t('effect.solid') };
-  return (
-    <div className="rounded-2xl bg-surface p-3">
-      <p className="mb-3 px-1 text-xs text-on-surface-variant">{t('settings.d.effect')}</p>
-      <div className="grid grid-cols-3 gap-3 max-[760px]:grid-cols-1" role="radiogroup" aria-label={t('settings.effect')}>
-        {EFFECTS.map((id) => {
-          const on = effect === id;
-          return (
-            <button key={id} type="button" role="radio" aria-checked={on} onClick={() => set({ effect: id })}
-              className={`group flex h-full flex-col justify-start rounded-3xl p-2 text-left transition-[background-color,border-radius] duration-200 ${on ? 'bg-secondary-container text-on-secondary-container' : 'bg-surface-container-low hover:bg-on-surface/8'}`}>
-              <div className="fxp w-full flex-none" data-e={id} aria-hidden>
-                <i className="fxp-blob fxp-b1" /><i className="fxp-blob fxp-b2" />
-                <div className="fxp-win"><div className="fxp-bar" /><div className="fxp-body"><b className="fxp-tick" /><span><s /><s /><s /></span></div></div>
-                {on && <span className="fxp-check"><Check className="size-3.5" strokeWidth={3} /></span>}
-              </div>
-              <div className="mt-2.5 flex items-center gap-2 px-1"><span className="font-medium">{names[id]}</span>{id === 'frosted' && <span className="rounded-full bg-primary/15 px-2 py-0.5 text-xs text-primary">{t('common.default')}</span>}</div>
-              <div className="px-1 pb-1 text-xs leading-4 text-on-surface-variant">{t('settings.d.effect.' + id)}</div>
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
 
 function Appearance() {
   const t = useT(); const S = useSettings();
@@ -101,17 +73,22 @@ function Appearance() {
         </SettingRow>
       </SectionCard>
       <SectionCard title={t('settings.effect')} reset={["effect"]}>
-        <EffectPicker />
+        <SettingRow icon={Sparkles} title={t('settings.glass')} desc={t('settings.d.glass')}>
+          <Switch label={t('settings.glass')} checked={S.effect === 'frosted'} onChange={(v) => S.set({ effect: v ? 'frosted' : 'solid' })} />
+        </SettingRow>
       </SectionCard>
       <SectionCard title={t('settings.icons')} reset={["colorIcons"]}>
         <SettingRow icon={Palette} title={t('settings.colorIcons')} desc={t('settings.d.colorIcons')}>
           <Switch label={t('settings.colorIcons')} checked={S.colorIcons} onChange={(v) => S.set({ colorIcons: v })} />
         </SettingRow>
       </SectionCard>
-      <SectionCard title={t('settings.font')} reset={["font", "uiFont", "listFont"]}>
-        <SettingRow icon={Type} title={t('settings.font')} desc={t('settings.d.font')}>
-          <Select ariaLabel={t('settings.font')} value={S.font} onChange={(v) => S.set({ font: v })} width={220}
-            options={FONTS.map((f) => ({ value: f.id, label: f.label || t('settings.fontSystem'), style: { fontFamily: f.stack } }))} />
+      <SectionCard title={t('settings.font')} reset={["font", "systemFont", "uiFont", "listFont"]}>
+        <SettingRow icon={Languages} title={t('settings.systemFont')} desc={t('settings.d.systemFont')}>
+          <Switch label={t('settings.systemFont')} checked={S.systemFont} onChange={(v) => S.set({ systemFont: v })} />
+        </SettingRow>
+        <SettingRow icon={Type} title={t('settings.font')} desc={S.systemFont ? t('settings.d.fontOff') : t('settings.d.font')}>
+          <Select ariaLabel={t('settings.font')} value={S.font} onChange={(v) => S.set({ font: v })} width={220} disabled={S.systemFont}
+            options={MATERIAL_FONTS.map((f, i) => ({ value: f.id, label: i === 0 ? f.label + ' (M3E)' : f.label, style: { fontFamily: f.stack } }))} />
         </SettingRow>
         <SettingRow icon={Ruler} title={t('settings.uiFont')} desc={t('settings.d.uiFont')}>
           <Slider label={t('settings.uiFont')} value={S.uiFont} min={11} max={20} step={0.5} format={(v) => v + ' px'} onChange={(v) => S.set({ uiFont: v })} />
@@ -188,6 +165,11 @@ function Files() {
   );
   return (
     <>
+      <SectionCard title={t('settings.viewer')} reset={["builtinViewer"]}>
+        <SettingRow icon={ImageIcon} title={t('settings.viewer')} desc={t('settings.d.viewer')}>
+          <Switch label={t('settings.viewer')} checked={S.builtinViewer} onChange={(v) => S.set({ builtinViewer: v })} />
+        </SettingRow>
+      </SectionCard>
       <SectionCard title={t('settings.files')} reset={["view", "showHidden", "showExt", "showChecks", "thumbnails", "folderSizes", "rememberLayouts"]}>
         <SettingRow icon={LayoutGrid} title={t('settings.defaultView')} desc={t('settings.d.view')}>
           <Select ariaLabel={t('settings.defaultView')} value={S.view} onChange={(v) => S.set({ view: v })} width={190} options={[{ value: 'details', label: t('view.details') }, { value: 'large', label: t('view.large') }, { value: 'grid', label: t('view.medium') }, { value: 'small', label: t('view.small') }]} />
@@ -464,8 +446,8 @@ export function SettingsDialog() {
             <div className="min-w-0 flex-1"><h2 className="truncate text-xl font-semibold">{cur.label}</h2><p className="truncate text-on-surface-variant">{cur.sub}</p></div>
             <Button tone="filled" icon={CheckIcon} label={t('common.done')} onClick={() => closeModal('settings')} data-autofocus />
           </header>
-          <ScrollArea key={panel} root="flex-1" btn="bottom-3 left-1/2 -ml-[1.125rem]" className="anim-slide px-5 pt-1 pb-6">
-            {panel === 'appearance' && <Appearance />}{panel === 'general' && <General />}{panel === 'files' && <Files />}{panel === 'menu' && <MenuPrefs />}{panel === 'about' && <About />}
+          <ScrollArea key={panel} root="flex-1" btn="bottom-3 left-1/2 -ml-[1.125rem]" className="!overflow-x-hidden px-5 pt-1 pb-6">
+            <div key={panel} className="anim-slide min-w-0 space-y-0">{panel === 'appearance' && <Appearance />}{panel === 'general' && <General />}{panel === 'files' && <Files />}{panel === 'menu' && <MenuPrefs />}{panel === 'about' && <About />}</div>
           </ScrollArea>
         </div>
       </div>

@@ -1,4 +1,4 @@
-import type { LucideIcon } from '../../lib/icons';
+import type { IconType } from '../../lib/icons';
 import type { ReactNode } from 'react';
 import { RotateCcw } from '../../lib/icons';
 import { DEFAULTS, useSettings, type Settings } from '../../store/settings';
@@ -8,7 +8,7 @@ export function Switch({ checked, onChange, label }: { checked: boolean; onChang
   return <input type="checkbox" role="switch" aria-label={label} className="sw" checked={checked} onChange={(e) => onChange(e.target.checked)} />;
 }
 
-interface SegOption<T extends string> { value: T; label: string; icon?: LucideIcon }
+interface SegOption<T extends string> { value: T; label: string; icon?: IconType }
 /** Segmented button group (single choice) with a sliding highlight. */
 export function Segmented<T extends string>({ value, options, onChange, ariaLabel }: { value: T; options: SegOption<T>[]; onChange: (v: T) => void; ariaLabel?: string }) {
   const idx = Math.max(0, options.findIndex((o) => o.value === value));
@@ -25,7 +25,7 @@ export function Segmented<T extends string>({ value, options, onChange, ariaLabe
   );
 }
 
-export function SettingRow({ icon: Icon, title, desc, children, stack }: { icon?: LucideIcon; title: string; desc?: string; children: ReactNode; stack?: boolean }) {
+export function SettingRow({ icon: Icon, title, desc, children, stack }: { icon?: IconType; title: string; desc?: string; children: ReactNode; stack?: boolean }) {
   return (
     <div className={`flex gap-4 rounded-md border border-outline-variant bg-surface px-4 py-3 ${stack ? 'flex-col' : 'items-center justify-between'}`}>
       <div className="flex min-w-0 items-center gap-3">

@@ -13,10 +13,7 @@ const key = (p: string) => p.toLowerCase();
 const NOTEPAD = 'C:\\Windows\\notepad.exe';
 const EXPLORER = 'C:\\Windows\\explorer.exe';
 const POWERSHELL = 'C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe';
-/** Windows Terminal's icon (dark window with a prompt). The app's own exe lives in a protected folder, so its icon cannot be read from there. */
-const TERMINAL_SVG = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='1.5' y='4' width='29' height='24' rx='3.5' fill='#2c2c2e'/><path d='M1.5 7.5A3.5 3.5 0 0 1 5 4h22a3.5 3.5 0 0 1 3.5 3.5V10h-29z' fill='#767678'/><path d='M8.5 14.5l5 4-5 4' fill='none' stroke='#fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/><path d='M16 23h8' stroke='#fff' stroke-width='2.4' stroke-linecap='round'/></svg>";
-const TERMINAL_ICON = 'data:image/svg+xml;utf8,' + encodeURIComponent(TERMINAL_SVG);
-export { NOTEPAD, EXPLORER, POWERSHELL, TERMINAL_ICON };
+export { NOTEPAD, EXPLORER, POWERSHELL };
 
 const canLoad = (url: string) => new Promise<boolean>((res) => { const i = new Image(); i.onload = () => res(true); i.onerror = () => res(false); i.src = url; });
 const asked = new Set<string>();

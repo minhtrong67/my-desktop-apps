@@ -15,7 +15,7 @@ export default defineConfig({
     outDir: '../dist',
     emptyOutDir: true,
     target: 'chrome105',
-    // the icon libraries (simple-icons, Material, Font Awesome) are big on purpose: they load only when the folder dialog needs them
+    // the Fluent icon glyph data is big on purpose: they load only when the folder dialog needs them
     chunkSizeWarningLimit: 5600,
     minify: 'esbuild',
     sourcemap: false,

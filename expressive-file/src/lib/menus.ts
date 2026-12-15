@@ -1,8 +1,9 @@
+import { addToDock } from '../store/dock';
 import {
   AppWindow, ArrowDownUp, CheckSquare, ClipboardCopy, ClipboardPaste, Columns2, Copy, Eye, FileArchive, FilePlus, Filter, FolderInput, FolderOpen,
   FolderPlus, FolderSearch, Image as ImageIcon, Info, LayoutGrid, List, Pencil, Pin, PinOff, Plus, RefreshCw, Scissors, SquareArrowOutUpRight,
   Tag, Terminal, Trash2, Undo2, Code2, ListChecks, FolderOutput, Home, Monitor, History, XCircle
-} from './icons';
+, DockBottom } from './icons';
 import { dialog, toast, type MenuItem } from '../store/ui';
 import { fmtSize } from './format';
 import { Palette as PaletteIcon, Settings, HardDrive, Wrench, Shuffle, ChevronUp, ChevronDown } from './icons';
@@ -266,6 +267,7 @@ export function itemMenuItems(id: PaneId): MenuItem[] {
   items.push({ sep: true });
   if (one?.isDir && ex().clip && p.path && !p.search) items.push({ label: t('cmd.pasteInto'), icon: ClipboardPaste, run: () => pasteClipboard(id, one.path) });
   if (one?.isDir && on('pin')) items.push({ label: isPinned(one.path) ? t('cmd.unpin') : t('cmd.pin'), icon: isPinned(one.path) ? PinOff : Pin, run: () => togglePin(one.path) });
+  items.push({ label: t('dock.add'), icon: DockBottom, run: () => addToDock(paths) });
   if (dirs && on('customize')) items.push({ label: t('cmd.customizeFolder'), icon: PaletteIcon, run: () => openModal('folderStyle', { paths }) });
   if (on('tag')) items.push({ label: t('tag.title'), icon: Tag, items: tagMenu(paths) });
   if (on('random')) items.push({ label: t('cmd.randomRename'), icon: Shuffle, items: randomMenu(id) });

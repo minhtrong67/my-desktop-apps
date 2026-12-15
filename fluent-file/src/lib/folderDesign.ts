@@ -6,7 +6,7 @@ export interface Vec { p: string; w: number; h: number; hex?: string }
 export interface FolderDesign {
   style?: FolderStyleId;
   color?: string; color2?: string; fill?: FillMode; angle?: number;
-  /** icon id as shown in the picker: "mdi:mdiStar", "fa:star", "brand:siGithub" or "emoji:😀" (legacy ids without ":" are ignored) */
+  /** icon id as shown in the picker: "fluent:Star" or "emoji:😀" (legacy ids without ":" are ignored) */
   icon?: string; vec?: Vec; emoji?: string;
   /** "auto" (contrast), "brand" (logo colour) or a #hex */
   iconColor?: string;
@@ -33,7 +33,7 @@ export function shadeHex(hex: string, amt: number): string {
   const f = (c: number) => Math.round(c + (tt - c) * p).toString(16).padStart(2, '0');
   return '#' + f(r) + f(g) + f(b);
 }
-export const luminance = (hex: string) => { const [r, g, b] = rgb(hex); return (0.299 * r + 0.587 * g + 0.114 * b) / 255; };
+const luminance = (hex: string) => { const [r, g, b] = rgb(hex); return (0.299 * r + 0.587 * g + 0.114 * b) / 255; };
 export const onColor = (hex: string) => (luminance(hex) > 0.62 ? 'rgba(40,28,0,.8)' : 'rgba(255,255,255,.96)');
 
 export const STYLES: { id: FolderStyleId; en: string; vi: string }[] = [

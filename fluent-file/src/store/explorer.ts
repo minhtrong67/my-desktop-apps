@@ -6,7 +6,7 @@ import type { Drive, Entry, Kind, PaneId, Place, TagId, Tools } from '../lib/typ
 import { baseName, BIN_PREFIX, crumbsOf, HOME, isVirtual, parentOf, pk, RECYCLE, samePath, stripExt } from '../lib/paths';
 import { computeView, layoutOf, type ViewOpts, type ViewResult } from '../lib/view';
 import { coll } from '../lib/format';
-import { isArchive } from '../lib/fileTypes';
+import { isArchive, previewKind } from '../lib/fileTypes';
 import { getSettings, useSettings, type Layout } from './settings';
 import { t } from '../lib/i18n';
 import { dialog, openModal, patchOp, setLoading, setOp, toast } from './ui';
@@ -404,6 +404,7 @@ export function clearSearch(id: PaneId): boolean {
 export async function openEntry(e: Entry | undefined, id: PaneId) {
   if (!e) return;
   if (e.isDir) { await navigate(id, e.path); return; }
+  if (getSettings().appViewer) { const k = previewKind(e); if (k === 'img' || k === 'vid') { openModal('viewer', e); addRecent(e.path); return; } } // pictures and videos open in the built-in viewer
   try { await api.openItem(e.path); addRecent(e.path); } catch (err) { toast(errText(err), 'error'); }
 }
 export function openSelection(id: PaneId) {

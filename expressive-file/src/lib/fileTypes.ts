@@ -70,3 +70,8 @@ export const openKind = (e: Pick<Entry, 'name' | 'isDir'>): OpenKind => {
   if (['html', 'htm', 'xhtml', 'mhtml'].includes(x)) return 'html'; if (ARCHIVE_EXT.has(x)) return 'archive';
   return previewKind(e) !== 'none' ? 'text' : 'other';
 };
+
+/** what the built-in viewer opens: images the WebView can draw and video it can usually play */
+const VIEW_IMG = new Set(['png', 'jpg', 'jpeg', 'jfif', 'gif', 'webp', 'bmp', 'svg', 'ico', 'avif']);
+const VIEW_VID = new Set(['mp4', 'webm', 'mov', 'm4v', 'mkv', 'ogv']);
+export const viewerKind = (e: Pick<Entry, 'name' | 'isDir'>): 'img' | 'vid' | null => { if (e.isDir) return null; const x = extOf(e.name); return VIEW_IMG.has(x) ? 'img' : VIEW_VID.has(x) ? 'vid' : null; };

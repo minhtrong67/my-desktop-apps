@@ -24,24 +24,23 @@ export type SchemeVariant = (typeof VARIANTS)[number];
 const SCHEMES = { tonalSpot: SchemeTonalSpot, vibrant: SchemeVibrant, expressive: SchemeExpressive, neutral: SchemeNeutral, fidelity: SchemeContent } as const;
 
 interface FontDef { id: string; label: string; stack: string }
-/** The default is Google Sans Flex, the typeface of Material 3 Expressive (bundled with the app, covers Vietnamese); Roboto Flex is the fallback. At most 10 in total. */
+/** Material fonts, six in total: Google Sans Flex is the Material 3 Expressive standard (default) and the system font is the last one.
+ *  The first five are bundled with the app (all cover Vietnamese). */
 export const FONTS: FontDef[] = [
-  { id: 'expressive', label: 'Google Sans Flex', stack: '"Google Sans Flex Variable", "Roboto Flex Variable", system-ui, "Segoe UI", -apple-system, "Noto Sans", sans-serif' },
-  { id: 'robotoflex', label: 'Roboto Flex', stack: '"Roboto Flex Variable", "Roboto Flex", system-ui, sans-serif' },
-  { id: 'system', label: 'System UI', stack: 'system-ui, "Segoe UI Variable Text", "Segoe UI", -apple-system, "Noto Sans", sans-serif' },
-  { id: 'arial', label: 'Arial', stack: 'Arial, "Helvetica Neue", Helvetica, sans-serif' },
-  { id: 'tahoma', label: 'Tahoma', stack: 'Tahoma, Geneva, sans-serif' },
-  { id: 'verdana', label: 'Verdana', stack: 'Verdana, Geneva, sans-serif' },
-  { id: 'calibri', label: 'Calibri', stack: 'Calibri, Carlito, system-ui, sans-serif' },
-  { id: 'trebuchet', label: 'Trebuchet MS', stack: '"Trebuchet MS", system-ui, sans-serif' },
-  { id: 'bahnschrift', label: 'Bahnschrift', stack: 'Bahnschrift, "Segoe UI", system-ui, sans-serif' },
-  { id: 'georgia', label: 'Georgia', stack: 'Georgia, "Times New Roman", serif' }
+  { id: 'expressive', label: 'Google Sans Flex', stack: '"Google Sans Flex Variable", "Roboto Flex Variable", system-ui, "Segoe UI", sans-serif' },
+  { id: 'robotoflex', label: 'Roboto Flex', stack: '"Roboto Flex Variable", system-ui, "Segoe UI", sans-serif' },
+  { id: 'roboto', label: 'Roboto', stack: '"Roboto Variable", system-ui, "Segoe UI", sans-serif' },
+  { id: 'inter', label: 'Inter', stack: '"Inter Variable", system-ui, "Segoe UI", sans-serif' },
+  { id: 'notosans', label: 'Noto Sans', stack: '"Noto Sans Variable", system-ui, "Segoe UI", sans-serif' },
+  { id: 'system', label: 'System font', stack: 'system-ui, "Segoe UI Variable Text", "Segoe UI", -apple-system, "Noto Sans", sans-serif' }
 ];
+/** the fonts offered in the list; the system font has its own switch */
+export const MATERIAL_FONTS = FONTS.filter((f) => f.id !== 'system');
 const fontById = (id: string) => FONTS.find((f) => f.id === id) || FONTS[0];
 
-/** Window material. Frosted: translucent frosted glass (Android 17 "Cinnamon Bun" style) - the system blurs what is behind the window and the
- *  surfaces blur and tint what is behind them. Clear: lighter tint, more of the background shows. Solid: opaque Material surfaces, no blur. */
-export const EFFECTS = ['frosted', 'clear', 'solid'] as const;
+/** Window look: Frosted = translucent frosted glass (Android 17 "Cinnamon Bun" style, the system blurs what is behind the window and the
+ *  surfaces blur and tint what is behind them); Solid = the plain Material 3 Expressive surfaces. One on/off switch in Settings. */
+export const EFFECTS = ['frosted', 'solid'] as const;
 export type WindowEffect = (typeof EFFECTS)[number];
 
 /** the UI font size (body text, px) the layout was designed for; rem-based sizes scale with the chosen value */
@@ -71,7 +70,7 @@ function semantic(hex: string, primary: number, dark: boolean) {
   return hexFromArgb(Hct.from(h.hue, Math.max(h.chroma, 36), dark ? 80 : 38).toInt());
 }
 
-interface ThemeInput { theme: string; seed: string; font: string; effect: WindowEffect; uiFont: number; density: string; variant?: SchemeVariant }
+interface ThemeInput { theme: string; seed: string; font: string; /** use the OS font instead */ systemFont?: boolean; effect: WindowEffect; uiFont: number; density: string; variant?: SchemeVariant }
 
 /** Applies mode, Material You colours, font, UI size and density to <html>. Returns true when dark. */
 export function applyTheme(s: ThemeInput): boolean {
@@ -82,7 +81,7 @@ export function applyTheme(s: ThemeInput): boolean {
   const c = (d: { getArgb: (x: DynamicScheme) => number }) => hexFromArgb(d.getArgb(scheme));
   const set = (k: string, v: string) => root.style.setProperty(k, v);
   root.dataset.scheme = dark ? 'dark' : 'light';
-  set('--font', fontById(s.font).stack);
+  set('--font', fontById(s.systemFont ? 'system' : s.font).stack);
   // roles that never get a see-through layer
   const direct: [string, ReturnType<typeof c>][] = [
     ['--primary', c(M.primary)], ['--on-primary', c(M.onPrimary)], ['--primary-container', c(M.primaryContainer)], ['--on-primary-container', c(M.onPrimaryContainer)],

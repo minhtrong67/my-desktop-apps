@@ -1,5 +1,8 @@
 import '@fontsource-variable/google-sans-flex/wght.css';
 import '@fontsource-variable/roboto-flex/index.css';
+import '@fontsource-variable/roboto/index.css';
+import '@fontsource-variable/inter/index.css';
+import '@fontsource-variable/noto-sans/index.css';
 import { Component, StrictMode, type ErrorInfo, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './index.css';

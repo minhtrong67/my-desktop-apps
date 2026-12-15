@@ -27,7 +27,7 @@ export function ScrollArea({ className = '', root = 'h-full', btn, children }: {
   const ref = useRef<HTMLDivElement>(null);
   return (
     <div className={`relative min-h-0 ${root}`}>
-      <div ref={ref} className={`h-full overflow-auto ${className}`}>{children}</div>
+      <div ref={ref} className={`h-full overflow-auto [scrollbar-gutter:stable] ${className}`}>{children}</div>
       <ScrollTop target={ref} className={btn} />
     </div>
   );

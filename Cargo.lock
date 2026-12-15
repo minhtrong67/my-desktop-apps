@@ -1507,6 +1507,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "fluent-image-converter"
+version = "1.0.0"
+dependencies = [
+ "image",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-dialog",
+]
+
+[[package]]
 name = "fluent-json"
 version = "2.0.0"
 dependencies = [

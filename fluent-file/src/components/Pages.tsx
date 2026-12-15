@@ -18,9 +18,9 @@ import { sidebarMenuItems, tagLabel, TAGS } from '../lib/menus';
 import { EmptyState } from './EmptyState';
 import { Button, IconButton } from './ui/Buttons';
 import { Select } from './ui/Select';
-import type { LucideIcon } from '../lib/icons';
+import type { IconType } from '../lib/icons';
 
-export const PLACE_ICON: Record<string, LucideIcon> = { home: Home, desktop: Monitor, documents: FileText, downloads: Download, pictures: ImageIcon, music: Music, videos: Video };
+export const PLACE_ICON: Record<string, IconType> = { home: Home, desktop: Monitor, documents: FileText, downloads: Download, pictures: ImageIcon, music: Music, videos: Video };
 export const driveLabel = (d: Drive, t: (k: string) => string) => `${d.name || t('drive.local')} (${d.path.replace(/[\\/]+$/, '')})`;
 
 type DriveStyle = 'bar' | 'line' | 'ring' | 'gauge' | 'blocks' | 'tile';
@@ -101,7 +101,7 @@ function LiveClock() {
   return <p className="flex flex-wrap items-baseline gap-x-3 text-sm text-on-surface-variant"><span className="capitalize">{date}</span><span className="font-semibold tabular-nums text-on-surface">{time}</span></p>;
 }
 
-function PlaceCard({ id, path, icon: Icon, label, sub, folder, accent = 'var(--primary)', i }: { id: PaneId; path: string; icon?: LucideIcon; label: string; sub: string; folder?: boolean; accent?: string; i: number }) {
+function PlaceCard({ id, path, icon: Icon, label, sub, folder, accent = 'var(--primary)', i }: { id: PaneId; path: string; icon?: IconType; label: string; sub: string; folder?: boolean; accent?: string; i: number }) {
   return (
     <button type="button" title={path} data-drop-path={path} onClick={() => { setActivePane(id); void navigate(id, path); }} onContextMenu={(e) => { e.preventDefault(); showMenu(sidebarMenuItems(id, path), e.clientX, e.clientY); }}
       className="ripple anim-item card group/p flex items-center gap-3 p-3 text-left transition-colors duration-100 hover:bg-surface-container-low" style={{ animationDelay: Math.min(i, 14) * 25 + 'ms' }}>
@@ -111,7 +111,7 @@ function PlaceCard({ id, path, icon: Icon, label, sub, folder, accent = 'var(--p
     </button>
   );
 }
-const H = ({ icon: I, children, extra, count }: { icon: LucideIcon; children: string; extra?: React.ReactNode; count?: number }) => (
+const H = ({ icon: I, children, extra, count }: { icon: IconType; children: string; extra?: React.ReactNode; count?: number }) => (
   <h3 className="mt-7 mb-3 flex items-center gap-2 text-sm font-semibold first:mt-0"><I className="size-4 text-primary" strokeWidth={1.75} />{children}{!!count && <span className="rounded-full bg-on-surface/8 px-2 text-xs font-normal text-on-surface-variant tabular-nums">{count}</span>}<span className="flex-1" />{extra}</h3>
 );
 

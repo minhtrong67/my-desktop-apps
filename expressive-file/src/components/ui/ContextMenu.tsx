@@ -6,7 +6,7 @@ import { closeMenu, useUI, type MenuItem } from '../../store/ui';
 function MenuList({ items, onClose, depth = 0 }: { items: MenuItem[]; onClose: () => void; depth?: number }) {
   const [open, setOpen] = useState<{ i: number; rect: DOMRect } | null>(null);
   return (
-    <div role="menu" className="min-w-[13.5rem] max-w-[22rem] rounded-[20px] bg-surface-container-high p-2 shadow-[var(--shadow-3)]" style={{ maxHeight: 'calc(100vh - 16px)', overflowY: 'auto' }}>
+    <div role="menu" className="anim-menu min-w-[13.5rem] max-w-[22rem] rounded-[20px] bg-surface-container-high p-2 shadow-[var(--shadow-3)]" style={{ maxHeight: 'calc(100vh - 16px)', overflowY: 'auto' }}>
       {items.map((it, i) => {
         if (it.sep) return <div key={i} className="mx-2 my-1.5 h-px bg-outline-variant" />;
         if (it.row) return (
@@ -46,7 +46,7 @@ function SubMenu({ items, rect, onClose, depth }: { items: MenuItem[]; rect: DOM
   // portalled to <body>: a fixed child of the (transformed/scrolling) parent menu would be mispositioned or clipped
   return createPortal(
     <div ref={ref} data-ctxmenu className="fixed" style={{ left: p?.x ?? 0, top: p?.y ?? 0, visibility: p ? 'visible' : 'hidden', zIndex: 250 + depth }} onContextMenu={(e) => e.preventDefault()}>
-      <div className="anim-menu"><MenuList items={items} onClose={onClose} depth={depth} /></div>
+      <MenuList items={items} onClose={onClose} depth={depth} />
     </div>, document.body);
 }
 
@@ -76,6 +76,6 @@ export function ContextMenu() {
   return createPortal(
     <div ref={ref} data-ctxmenu className="fixed z-[250]" style={{ left: pos?.x ?? 0, top: pos?.y ?? 0, visibility: pos ? 'visible' : 'hidden' }} onContextMenu={(e) => e.preventDefault()}>
       {/* key restarts the opening animation when a menu is re-opened at another place */}
-      <div key={`${menu.x},${menu.y}`} className="anim-menu"><MenuList items={menu.items} onClose={closeMenu} /></div>
+      <MenuList key={`${menu.x},${menu.y}`} items={menu.items} onClose={closeMenu} />
     </div>, document.body);
 }

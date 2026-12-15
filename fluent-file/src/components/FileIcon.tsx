@@ -1,5 +1,5 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { AppWindow, File, FileArchive, FileAudio, FileCode2, FileImage, FileSpreadsheet, FileText, FileVideo, Presentation, type LucideIcon } from '../lib/icons';
+import { AppWindow, File, FileArchive, FileAudio, FileCode2, FileImage, FileSpreadsheet, FileText, FileVideo, Presentation, type IconType } from '../lib/icons';
 import type { Entry } from '../lib/types';
 import { FolderIcon } from './FolderIcon';
 import { catOf, hasNativeIcon, isRaster, isSvg } from '../lib/fileTypes';
@@ -7,7 +7,7 @@ import { EXT_GLYPH, GLYPHS } from '../lib/fileGlyphs.generated';
 import { extOf } from '../lib/paths';
 import { api, convertFileSrc } from '../lib/api';
 
-const ICONS: Record<string, LucideIcon> = {
+const ICONS: Record<string, IconType> = {
   image: FileImage, video: FileVideo, audio: FileAudio, archive: FileArchive, doc: FileText, sheet: FileSpreadsheet,
   slide: Presentation, code: FileCode2, exe: AppWindow, text: FileText, file: File
 };
@@ -19,33 +19,14 @@ export const FileIcon = memo(function FileIcon({ entry: given, size = 20, classN
   if (cat === 'folder') return <FolderIcon path={entry.path} size={size} className={className} />;
   /* well-known file types (html, css, js, json, xml, py, sql ...) get their own coloured glyph */
   const lower = entry.name.toLowerCase();
-  const gk = EXT_GLYPH[extOf(entry.name)] ?? (lower === 'dockerfile' ? 'mdiDocker' : undefined);
+  const gk = EXT_GLYPH[extOf(entry.name)] ?? (lower === 'dockerfile' ? 'Docker' : undefined);
   const glyph = gk ? GLYPHS[gk] : undefined;
-  if (glyph) {
-    if (size >= 40) return (
-      <svg viewBox="0 0 64 64" width={size} height={size} aria-hidden className={`flex-none ${className}`}>
-        <path d="M14 4h26l13 13v39a4 4 0 0 1-4 4H14a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4z" fill={`color-mix(in oklab, ${glyph.c} 22%, var(--surface-container-high))`} />
-        <path d="M40 4v10a3 3 0 0 0 3 3h10z" fill={glyph.c} fillOpacity=".55" />
-        <svg x="16" y="22" width="32" height="32" viewBox="0 0 24 24"><path d={glyph.p} fill={glyph.c} /></svg>
-      </svg>
-    );
-    return <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden className={`flex-none ${className}`}><path d={glyph.p} fill={glyph.c} /></svg>;
-  }
+  /* Fluent outline glyphs, tinted by file type. Large views give the glyph some air (viewBox grows), small ones fill the box. */
+  const big = size >= 40;
+  if (glyph) return <svg viewBox={big ? '-3 -3 30 30' : '0 0 24 24'} width={size} height={size} aria-hidden className={`flex-none ${className}`}><path d={glyph.p} fill={glyph.c} /></svg>;
   const I = ICONS[cat] || File;
-  if (size >= 40) {
-    /* large view: a page with a folded corner, tinted by file type, like the Windows file-type icons */
-    const k = `var(--k-${cat})`;
-    return (
-      <span className={`relative inline-block flex-none ${className}`} style={{ width: size, height: size }}>
-        <svg viewBox="0 0 64 64" width={size} height={size} aria-hidden style={{ display: 'block' }}>
-          <path d="M14 4h26l13 13v39a4 4 0 0 1-4 4H14a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4z" fill={`color-mix(in oklab, ${k} 24%, var(--surface-container-high))`} />
-          <path d="M40 4v10a3 3 0 0 0 3 3h10z" fill={k} fillOpacity=".55" />
-        </svg>
-        <span className="pointer-events-none absolute inset-x-0 grid place-items-center" style={{ top: '40%', height: '40%', color: k }}><I style={{ width: '56%', height: '100%' }} strokeWidth={1.8} /></span>
-      </span>
-    );
-  }
-  return <I size={size} className={className} style={{ color: `var(--k-${cat})` }} strokeWidth={1.8} />;
+  if (big) return <span className={`inline-grid flex-none place-items-center ${className}`} style={{ width: size, height: size, color: `var(--k-${cat})` }}><I size={Math.round(size * 0.78)} /></span>;
+  return <I size={size} className={className} style={{ color: `var(--k-${cat})` }} />;
 });
 
 /* Thumbnails and shell icons come from Rust (Windows shell, cached on disk). The queue is LIFO - what is on screen now is

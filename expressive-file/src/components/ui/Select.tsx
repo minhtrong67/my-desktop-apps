@@ -4,7 +4,7 @@ import { Check, ChevronDown } from '../../lib/icons';
 
 interface Option<T extends string> { value: T; label: string; hint?: string; style?: React.CSSProperties }
 /** Custom dropdown (no native <select>), themed for light/dark, limited height with scrolling. */
-export function Select<T extends string>({ value, options, onChange, width = 220, ariaLabel }: { value: T; options: Option<T>[]; onChange: (v: T) => void; width?: number; ariaLabel?: string }) {
+export function Select<T extends string>({ value, options, onChange, width = 220, ariaLabel, disabled }: { value: T; options: Option<T>[]; onChange: (v: T) => void; width?: number; ariaLabel?: string; disabled?: boolean }) {
   const [open, setOpen] = useState(false);
   const [rect, setRect] = useState<DOMRect | null>(null);
   const [hi, setHi] = useState(0);
@@ -28,8 +28,8 @@ export function Select<T extends string>({ value, options, onChange, width = 220
   const up = rect ? rect.bottom + 8 + Math.min(280, options.length * 40 + 16) > innerHeight && rect.top > 280 : false;
   return (
     <>
-      <button ref={btn} type="button" aria-label={ariaLabel} aria-haspopup="listbox" aria-expanded={open} onClick={toggle}
-        className="input-box justify-between gap-3 !px-3 text-left"
+      <button ref={btn} type="button" aria-label={ariaLabel} aria-haspopup="listbox" aria-expanded={open} onClick={toggle} disabled={disabled}
+        className="input-box justify-between gap-3 !px-3 text-left disabled:pointer-events-none disabled:opacity-40"
         style={{ width, ...cur?.style }}>
         <span className="truncate">{cur?.label}</span>
         <ChevronDown className="size-5 text-on-surface-variant" />

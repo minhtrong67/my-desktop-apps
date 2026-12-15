@@ -56,6 +56,11 @@ Expressive File is a **free and fully open source** file manager for Windows. It
 
 ## Features
 
+- **Drop Dock** (Ctrl+Shift+D): a temporary shelf. Drop files or folders on it, browse elsewhere, then drag them out into the folder you want (move, Ctrl to copy), or use *Move all here* / *Copy all here*.
+- **Built-in viewer**: Enter or double-click opens pictures and videos in the app. Pictures can be rotated, flipped, cropped and tuned (brightness, contrast, saturation, filters) and saved over the original or as a copy. Video has a full Material player (seek, volume, speed, loop, full screen).
+- **Fonts**: Google Sans Flex (the Material 3 Expressive standard), Roboto Flex, Roboto, Inter, Noto Sans, or the system font with one switch.
+- **Material Symbols everywhere**, including file and folder icons; folders can get a colour and a Material Symbol.
+
 <details open>
 <summary><b>Browse</b></summary>
 
@@ -93,7 +98,7 @@ Expressive File is a **free and fully open source** file manager for Windows. It
 <summary><b>Make it yours</b></summary>
 
 - Light, dark or system theme, Windows accent colour that follows the system (or your own)
-- Window material: **Frosted** glass (default, Android 17 style), **Clear** glass or **Solid**
+- One switch for **frosted glass** (Android 17 style translucent, blurred surfaces); off gives the plain Material 3 Expressive look
 - Material You colours from one seed colour (or your Windows accent), with five palette styles: Tonal Spot, Vibrant, Expressive, Neutral, Fidelity
 - Ten readable fonts including bundled Inter and Roboto; solid, outline or thin icons
 - English and Tiếng Việt, or follow Windows

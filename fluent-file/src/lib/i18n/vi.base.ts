@@ -125,7 +125,6 @@ export const viBase: Record<string, string> = {
   "cmd.extractHere": "Giải nén tại đây",
   "cmd.extractTo": "Giải nén vào “{name}”",
   "cmd.openWith": "Mở bằng",
-  "cmd.openTerminal": "Mở trong Terminal",
   "cmd.openCode": "Mở bằng Code",
   "cmd.openPowershell": "Mở trong PowerShell",
   "cmd.openNotepad": "Notepad",

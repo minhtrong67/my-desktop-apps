@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import type { LucideIcon } from '../../lib/icons';
+import type { IconType } from '../../lib/icons';
 import { X } from '../../lib/icons';
 import { IconButton } from './Buttons';
 import { useT } from '../../lib/i18n';
 
 /** Fluent ContentDialog: smoke layer + flat surface; closes with Esc / scrim click; bottom sheet on narrow windows. */
 export function Modal({ open, onClose, title, icon: Icon, children, footer, width = 560, tall, labelledBy, bare }: {
-  open: boolean; onClose: () => void; title?: string; icon?: LucideIcon; children: ReactNode; footer?: ReactNode; width?: number; tall?: boolean; labelledBy?: string; bare?: boolean;
+  open: boolean; onClose: () => void; title?: string; icon?: IconType; children: ReactNode; footer?: ReactNode; width?: number; tall?: boolean; labelledBy?: string; bare?: boolean;
 }) {
   const t = useT();
   const [mounted, setMounted] = useState(open);

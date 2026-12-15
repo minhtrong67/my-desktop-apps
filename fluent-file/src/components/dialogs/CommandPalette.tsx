@@ -11,9 +11,9 @@ import { api } from '../../lib/api';
 import type { Entry } from '../../lib/types';
 import { systemToolsMenu, toggleDual } from '../../lib/menus';
 import { FileIcon } from '../FileIcon';
-import type { LucideIcon } from '../../lib/icons';
+import type { IconType } from '../../lib/icons';
 
-interface Cmd { key: string; label: string; hint?: string; icon?: LucideIcon; entry?: { name: string; isDir: boolean }; run: () => void }
+interface Cmd { key: string; label: string; hint?: string; icon?: IconType; entry?: { name: string; isDir: boolean }; run: () => void }
 
 /** Ctrl+K: search commands, places, recent folders and files of the current folder. */
 export function CommandPalette() {
@@ -35,10 +35,10 @@ export function CommandPalette() {
       { key: 'c-adv', label: t('cmd.advSearch'), icon: Filter, hint: 'Ctrl+Shift+F', run: () => openModal('search') },
       ...systemToolsMenu().filter((i) => !i.sep && i.run).map((i, n) => ({ key: 'c-sys' + n, label: `${t('sys.title')}: ${i.label}`, icon: i.icon!, hint: i.kbd, run: i.run! }))
     ];
-    if (real) cmds.push({ key: 'c-nf', label: t('new.folder'), icon: FolderPlus, hint: 'Ctrl+Shift+N', run: () => newItem(id, 'folder') }, { key: 'c-nt2', label: t('new.text'), icon: FilePlus, run: () => newItem(id, 'text') }, { key: 'c-term', label: t('cmd.openTerminal'), icon: Terminal, run: () => openWith('terminal', path as string) });
+    if (real) cmds.push({ key: 'c-nf', label: t('new.folder'), icon: FolderPlus, hint: 'Ctrl+Shift+N', run: () => newItem(id, 'folder') }, { key: 'c-nt2', label: t('new.text'), icon: FilePlus, run: () => newItem(id, 'text') }, { key: 'c-term', label: t('cmd.openPowerShell'), icon: Terminal, run: () => openWith('powershell', path as string) });
     const dirs: Cmd[] = [];
     const seen = new Set<string>();
-    const add = (p: string, icon: LucideIcon = Folder, hint?: string) => { if (seen.has(pk(p))) return; seen.add(pk(p)); dirs.push({ key: 'd-' + p, label: baseName(p), hint: hint || p, icon, run: () => navigate(id, p) }); };
+    const add = (p: string, icon: IconType = Folder, hint?: string) => { if (seen.has(pk(p))) return; seen.add(pk(p)); dirs.push({ key: 'd-' + p, label: baseName(p), hint: hint || p, icon, run: () => navigate(id, p) }); };
     places.forEach((p) => add(p.path)); S.pinned.forEach((p) => add(p, Pin)); Object.keys(S.frequent).sort((a, b) => S.frequent[b] - S.frequent[a]).slice(0, 12).forEach((p) => add(p));
     // every item of the folder (hidden ones and those a filter hides too), not only what the list currently shows
     const here: Cmd[] = real ? useExplorer.getState().panes[id].entries.map((e) => ({ key: 'e-' + e.path, label: e.name, hint: e.isDir ? t('type.folder') : undefined, entry: e, run: () => openEntry(e, id) })) : [];

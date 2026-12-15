@@ -11,7 +11,7 @@ async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T> 
   if (IS_TAURI) return tauriInvoke<T>(cmd, args);
   return mockInvoke(cmd, args) as Promise<T>;
 }
-export const convertFileSrc = (p: string) => (IS_TAURI ? tauriConvert(p) : p);
+export const convertFileSrc = (p: string) => (IS_TAURI ? tauriConvert(p) : '/__file?p=' + encodeURIComponent(p)); // the browser preview has no asset protocol
 export const appWindow = IS_TAURI ? getCurrentWindow() : null;
 export async function listen<T>(event: string, cb: (payload: T) => void): Promise<UnlistenFn> {
   if (!IS_TAURI) return () => {};
@@ -45,6 +45,8 @@ export const api = {
   extractArchive: (path: string, dest: string, toFolder: boolean) => call<string>('extract_archive', { path, dest, toFolder }),
   compressItems: (paths: string[], destDir: string, name: string, kind: string) => call<string>('compress_items', { paths, destDir, name, kind }),
   previewText: (path: string) => call<string>('preview_text', { path }),
+  readFileB64: (path: string) => call<string>('read_file_b64', { path }),
+  writeFileB64: (path: string, data: string) => call<void>('write_file_b64', { path, data }),
   readText: (path: string, limit = 262144) => call<string>('read_text', { path, limit }),
   listArchive: (path: string) => call<string[]>('list_archive', { path }),
   startupPath: () => call<string | null>('startup_path'),

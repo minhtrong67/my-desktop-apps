@@ -15,6 +15,8 @@ import { Sidebar } from './components/Sidebar';
 import { FilePane } from './components/FilePane';
 import { DetailsPane } from './components/DetailsPane';
 import { SelectionBar } from './components/SelectionBar';
+import { Dock } from './components/Dock';
+import { DOCK_TARGET } from './lib/dnd';
 import { OperationCard } from './components/OperationCard';
 import { Toaster } from './components/ui/Toaster';
 import { ContextMenu } from './components/ui/ContextMenu';
@@ -25,6 +27,7 @@ const lazyDialog = <K extends string>(load: () => Promise<Record<K, React.Compon
 const SettingsDialog = lazyDialog(() => import('./components/dialogs/SettingsDialog'), 'SettingsDialog');
 const PropertiesDialog = lazyDialog(() => import('./components/dialogs/PropertiesDialog'), 'PropertiesDialog');
 const SearchDialog = lazyDialog(() => import('./components/dialogs/SearchDialog'), 'SearchDialog');
+const MediaViewer = lazyDialog(() => import('./components/dialogs/MediaViewer'), 'MediaViewer');
 const Lightbox = lazyDialog(() => import('./components/dialogs/Lightbox'), 'Lightbox');
 const CommandPalette = lazyDialog(() => import('./components/dialogs/CommandPalette'), 'CommandPalette');
 const RenameDialog = lazyDialog(() => import('./components/dialogs/RenameDialog'), 'RenameDialog');
@@ -61,7 +64,7 @@ function DragGhost({ d }: { d: { paths: string[]; x: number; y: number; copy: bo
   const t = useT(); const n = d.paths.length; const first = d.paths[0];
   const st = useExplorer.getState();
   const entry = [st.panes.a, st.panes.b].flatMap((p) => p?.entries ?? []).find((e) => samePath(e.path, first));
-  const name = baseName(first); const to = d.target ? baseName(d.target) || d.target : '';
+  const onDock = d.target === DOCK_TARGET; const name = baseName(first); const to = d.target && !onDock ? baseName(d.target) || d.target : '';
   const icon = <FileIcon entry={{ name, isDir: !!entry?.isDir, path: first }} size={48} />;
   return (
     <div className="drag-ghost" style={{ left: d.x, top: d.y }}>
@@ -71,6 +74,7 @@ function DragGhost({ d }: { d: { paths: string[]; x: number; y: number; copy: bo
         <div className="absolute left-0 top-2 opacity-70">{icon}</div>
         {n > 1 && <span className="absolute left-1/2 top-9 grid h-5 min-w-6 -translate-x-1/2 place-items-center rounded-full bg-primary px-1.5 text-xs font-semibold text-on-primary ring-2 ring-[var(--m-surface)]">{n}</span>}
       </div>
+      {onDock && <div className="drag-tip">{t('dock.addTip')}</div>}
       {to && <div className="drag-tip">{d.copy ? t('drag.copyTo', { target: to }) : t('drag.moveTo', { target: to })}</div>}
     </div>
   );
@@ -103,15 +107,18 @@ export default function App() {
         <div aria-hidden={!nav} className={`flex-none overflow-hidden ${nav ? 'opacity-100' : 'opacity-0'}`}
           style={{ width: nav ? `min(${sidebarW}px, 45vw)` : 0, visibility: nav ? 'visible' : 'hidden', transition: resizing ? 'none' : `width var(--dur-spatial) var(--spring-spatial), opacity var(--dur-effects) linear, visibility 0s linear ${nav ? '0s' : 'var(--dur-spatial)'}` }}><Sidebar /></div>
         {nav && <SidebarGrip onResizing={setResizing} />}
-        <main className="relative flex min-h-0 min-w-0 flex-1 gap-2">
-          {ready ? <><FilePane id="a" />{dual && <FilePane id="b" />}</> : <div className="grid flex-1 place-items-center"><Loader /></div>}
-          <SelectionBar />
+        <main className="relative flex min-h-0 min-w-0 flex-1 flex-col gap-2">
+          <div className="relative flex min-h-0 min-w-0 flex-1 gap-2">
+            {ready ? <><FilePane id="a" />{dual && <FilePane id="b" />}</> : <div className="grid flex-1 place-items-center"><Loader /></div>}
+            <SelectionBar />
+          </div>
+          <Dock />
         </main>
         {details && <DetailsPane />}
       </div>
       <OperationCard /><Toaster /><ContextMenu /><DragLayer />
       <AppDialog />
-      <Gate name="settings"><SettingsDialog /></Gate><Gate name="props"><PropertiesDialog /></Gate><Gate name="search"><SearchDialog /></Gate><Gate name="lightbox"><Lightbox /></Gate>
+      <Gate name="settings"><SettingsDialog /></Gate><Gate name="props"><PropertiesDialog /></Gate><Gate name="search"><SearchDialog /></Gate><Gate name="lightbox"><Lightbox /></Gate><Gate name="media"><MediaViewer /></Gate>
       <Gate name="palette"><CommandPalette /></Gate><Gate name="rename"><RenameDialog /></Gate><Gate name="folderStyle"><FolderStyleDialog /></Gate><Gate name="shortcuts"><ShortcutsDialog /></Gate>
     </div>
   );

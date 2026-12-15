@@ -733,7 +733,7 @@ async fn tools_available() -> Tools {
 }
 
 /// Open an item with a well-known tool. `tool` is one of:
-/// terminal, powershell, code, notepad, winrar.
+/// terminal, powershell (PowerShell 7 when installed), code, notepad, winrar.
 #[tauri::command]
 async fn open_with(tool: String, path: String) -> Result<(), String> {
     let p = PathBuf::from(&path);
@@ -754,11 +754,25 @@ async fn open_with(tool: String, path: String) -> Result<(), String> {
                 .map(|_| ())
                 .map_err(|e| e.to_string())
         }
-        "powershell" => quiet(Command::new("cmd"))
-            .args(["/C", "start", "", "/D", &dir_s, "powershell.exe"])
-            .spawn()
-            .map(|_| ())
-            .map_err(|e| e.to_string()),
+        "powershell" => {
+            // PowerShell 7 (Microsoft Store alias or MSI install); Windows PowerShell 5.1 only when 7 is not installed
+            let local = std::env::var("LOCALAPPDATA").unwrap_or_default();
+            let pf = std::env::var("ProgramFiles").unwrap_or_default();
+            let candidates = [
+                format!(r"{local}\Microsoft\WindowsApps\pwsh.exe"),
+                format!(r"{pf}\PowerShell\7\pwsh.exe"),
+            ];
+            let exe = candidates
+                .iter()
+                .find(|c| std::path::Path::new(c.as_str()).exists())
+                .cloned()
+                .unwrap_or_else(|| "powershell.exe".to_string());
+            quiet(Command::new("cmd"))
+                .args(["/C", "start", "", "/D", &dir_s, &exe])
+                .spawn()
+                .map(|_| ())
+                .map_err(|e| e.to_string())
+        }
         "code" => {
             let mut c = quiet(Command::new("cmd"));
             c.args(["/C", "code", &path]);
@@ -942,6 +956,81 @@ async fn read_text(path: String, limit: usize) -> Result<String, String> {
             return Err("binary".into());
         }
         Ok(String::from_utf8_lossy(&buf).into_owned())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// The bytes of a picture as base64 (max 64 MB), so the photo editor can load it without any cross-origin restriction.
+#[tauri::command]
+async fn read_file_b64(path: String) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let meta = fs::metadata(&path).map_err(|e| e.to_string())?;
+        if meta.len() > 64 * 1024 * 1024 {
+            return Err("too large".to_string());
+        }
+        let bytes = fs::read(&path).map_err(|e| e.to_string())?;
+        const T: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+        let mut out = String::with_capacity(bytes.len() / 3 * 4 + 4);
+        for ch in bytes.chunks(3) {
+            let b0 = ch[0] as u32;
+            let b1 = if ch.len() > 1 { ch[1] as u32 } else { 0 };
+            let b2 = if ch.len() > 2 { ch[2] as u32 } else { 0 };
+            let n = (b0 << 16) | (b1 << 8) | b2;
+            out.push(T[((n >> 18) & 63) as usize] as char);
+            out.push(T[((n >> 12) & 63) as usize] as char);
+            out.push(if ch.len() > 1 { T[((n >> 6) & 63) as usize] as char } else { '=' });
+            out.push(if ch.len() > 2 { T[(n & 63) as usize] as char } else { '=' });
+        }
+        Ok(out)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Saves an edited image: `data` is the new file content as base64 (the photo editor encodes it in the page). Written to a temporary
+/// file first and renamed over the target, so a failed save never leaves a half-written picture.
+#[tauri::command]
+async fn write_file_b64(path: String, data: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        fn val(c: u8) -> Option<u32> {
+            match c {
+                b'A'..=b'Z' => Some((c - b'A') as u32),
+                b'a'..=b'z' => Some((c - b'a') as u32 + 26),
+                b'0'..=b'9' => Some((c - b'0') as u32 + 52),
+                b'+' => Some(62),
+                b'/' => Some(63),
+                _ => None,
+            }
+        }
+        let mut out: Vec<u8> = Vec::with_capacity(data.len() / 4 * 3);
+        let mut acc: u32 = 0;
+        let mut bits: u32 = 0;
+        for c in data.bytes() {
+            if c == b'=' || c.is_ascii_whitespace() {
+                continue;
+            }
+            let v = val(c).ok_or_else(|| "bad data".to_string())?;
+            acc = (acc << 6) | v;
+            bits += 6;
+            if bits >= 8 {
+                bits -= 8;
+                out.push((acc >> bits) as u8);
+                acc &= (1u32 << bits) - 1;
+            }
+        }
+        if out.is_empty() {
+            return Err("empty".to_string());
+        }
+        let target = std::path::PathBuf::from(&path);
+        let mut tmp = target.clone().into_os_string();
+        tmp.push(".fluent-tmp");
+        let tmp = std::path::PathBuf::from(tmp);
+        fs::write(&tmp, &out).map_err(|e| e.to_string())?;
+        fs::rename(&tmp, &target).map_err(|e| {
+            let _ = fs::remove_file(&tmp);
+            e.to_string()
+        })
     })
     .await
     .map_err(|e| e.to_string())?
@@ -1182,6 +1271,8 @@ fn main() {
             compress_items,
             preview_text,
             read_text,
+            read_file_b64,
+            write_file_b64,
             list_archive,
             startup_path,
             cancel_op,

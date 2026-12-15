@@ -1,6 +1,7 @@
-import { ArrowDownUp, ChevronDown, ClipboardPaste, Copy, FolderInput, FolderOutput, LayoutGrid, List, MoreHorizontal, Pencil, Plus, Scissors, Settings, Toolbox, Trash2, Undo2, Filter as FilterIcon, Command, RefreshCw } from '../lib/icons';
+import { DockBottom, ArrowDownUp, ChevronDown, ClipboardPaste, Copy, FolderInput, FolderOutput, LayoutGrid, List, MoreHorizontal, Pencil, Plus, Scissors, Settings, Toolbox, Trash2, Undo2, Filter as FilterIcon, Command, RefreshCw } from '../lib/icons';
 import { useExplorer, copyToClipboard, pasteClipboard, renameSelection, deleteSelection, undoLast, copyToOtherPane, restoreSelection, emptyRecycle, refreshEverything } from '../store/explorer';
 import { useSettings } from '../store/settings';
+import { toggleDock, useDock } from '../store/dock';
 import { openModal, showMenu } from '../store/ui';
 import { useT } from '../lib/i18n';
 import { isVirtual, RECYCLE } from '../lib/paths';
@@ -14,7 +15,7 @@ export function CommandBar() {
   const nSel = useExplorer((s) => s.panes[s.activePane].selected.size); const clip = useExplorer((s) => s.clip); const undoN = useExplorer((s) => s.undo.length);
   const kind = useExplorer((s) => s.panes[s.activePane].kind); const nItems = useExplorer((s) => s.panes[s.activePane].entries.length);
   const dual = useSettings((s) => s.dualPane); const S = useSettings(); const L = layoutOf(S, path);
-  const real = path !== null && !isVirtual(path); const has = nSel > 0;
+  const real = path !== null && !isVirtual(path); const has = nSel > 0; const dockOpen = useDock((s) => s.open);
   const menuAt = (items: ReturnType<typeof sortMenuItems>) => (e: React.MouseEvent<HTMLElement>) => { const r = e.currentTarget.getBoundingClientRect(); showMenu(items, r.left, r.bottom + 4, r.right); };
   const chev = <ChevronDown className="!size-3.5 opacity-70" />;
   if (path === RECYCLE) return (
@@ -26,6 +27,7 @@ export function CommandBar() {
       <CmdButton icon={ArrowDownUp} label={t('cmd.sort')} onClick={menuAt(sortMenuItems(id))} extra={chev} />
       <CmdButton icon={L.view === 'details' ? List : LayoutGrid} label={t('cmd.view')} onClick={menuAt(viewMenuItems(id))} extra={chev} />
       <CmdButton icon={RefreshCw} label={t('nav.refresh')} kbd="F5" hideLabel onClick={() => void refreshEverything()} />
+      <CmdButton icon={DockBottom} label={t('dock.title')} kbd="Ctrl+Shift+D" hideLabel onClick={() => toggleDock()} className={dockOpen ? '!bg-secondary-container !text-on-secondary-container [&_svg]:!text-on-secondary-container' : ''} />
       <CmdButton icon={Command} label={t('home.palette')} kbd="Ctrl+K" hideLabel onClick={() => openModal('palette')} />
       <CmdButton icon={Settings} label={t('toolbar.settings')} hideLabel onClick={() => openModal('settings')} />
     </div></div>
@@ -49,6 +51,7 @@ export function CommandBar() {
       <CmdButton icon={FilterIcon} label={t('cmd.filter')} disabled={!real} onClick={menuAt(filterMenuItems(id))} extra={chev} className={kind !== 'all' ? '!bg-secondary-container !text-on-secondary-container [&_svg]:!text-on-secondary-container' : ''} />
       <CmdButton icon={Toolbox} label={t('sys.title')} hideLabel onClick={menuAt(systemToolsMenu())} />
       <CmdButton icon={RefreshCw} label={t('nav.refresh')} kbd="F5" hideLabel onClick={() => void refreshEverything()} />
+      <CmdButton icon={DockBottom} label={t('dock.title')} kbd="Ctrl+Shift+D" hideLabel onClick={() => toggleDock()} className={dockOpen ? '!bg-secondary-container !text-on-secondary-container [&_svg]:!text-on-secondary-container' : ''} />
       <CmdButton icon={Command} label={t('home.palette')} kbd="Ctrl+K" hideLabel onClick={() => openModal('palette')} />
       <CmdButton icon={Settings} label={t('toolbar.settings')} hideLabel onClick={() => openModal('settings')} />
       <CmdButton icon={MoreHorizontal} label={t('cmd.more')} hideLabel onClick={menuAt(moreMenuItems(id))} />

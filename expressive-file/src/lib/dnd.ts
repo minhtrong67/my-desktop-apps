@@ -2,6 +2,10 @@
    Drop targets are any element carrying data-drop-path="<folder>". */
 import { useUI } from '../store/ui';
 import { parentOf, samePath } from './paths';
+import { addToDock, useDock } from '../store/dock';
+
+/** `dragging.target` while the pointer is over the Drop Dock */
+export const DOCK_TARGET = '::dock::';
 
 let active = false;
 let hover: HTMLElement | null = null;
@@ -13,7 +17,10 @@ export function beginDrag(startEvent: PointerEvent | React.PointerEvent, paths: 
   let started = false;
   const mark = (el: HTMLElement | null) => { if (hover !== el) { hover?.classList.remove('drop-target'); hover = el; hover?.classList.add('drop-target'); } };
   const targetAt = (x: number, y: number, el: HTMLElement | null) => {
-    const t = (el ?? (document.elementFromPoint(x, y) as HTMLElement | null))?.closest<HTMLElement>('[data-drop-path]') ?? null;
+    const hit = el ?? (document.elementFromPoint(x, y) as HTMLElement | null);
+    const dock = hit?.closest<HTMLElement>('[data-dock-drop]');
+    if (dock) return paths.every((s) => useDock.getState().items.some((i) => samePath(i.path, s))) ? null : dock; // the dock accepts anything that is not already on it
+    const t = hit?.closest<HTMLElement>('[data-drop-path]') ?? null;
     if (!t) return null;
     const p = t.dataset.dropPath as string;
     // not onto an item itself, and not into the folder it already lives in (that would be a no-op, so there is nothing to drop on)
@@ -28,13 +35,13 @@ export function beginDrag(startEvent: PointerEvent | React.PointerEvent, paths: 
     // the ghost follows the pointer from the first pixel of the drag; the "Move to ..." tip appears only over a valid folder
     const t = targetAt(e.clientX, e.clientY, null);
     mark(t); document.body.style.cursor = 'grabbing';
-    useUI.setState({ dragging: { paths, x: e.clientX, y: e.clientY, copy: e.ctrlKey || e.metaKey, target: t?.dataset.dropPath } });
+    useUI.setState({ dragging: { paths, x: e.clientX, y: e.clientY, copy: e.ctrlKey || e.metaKey, target: t?.hasAttribute('data-dock-drop') ? DOCK_TARGET : t?.dataset.dropPath } });
   };
   const end = (e: PointerEvent | null, cancel: boolean) => {
     window.removeEventListener('pointermove', move); document.documentElement.removeEventListener('mouseleave', leave); window.removeEventListener('pointerup', up, true); window.removeEventListener('keydown', key, true);
     if (started && e && !cancel) {
       const t = targetAt(e.clientX, e.clientY, null);
-      if (t) onDrop(t.dataset.dropPath as string, e.ctrlKey || e.metaKey);
+      if (t) { if (t.hasAttribute('data-dock-drop')) addToDock(paths); else onDrop(t.dataset.dropPath as string, e.ctrlKey || e.metaKey); }
     }
     mark(null); document.body.style.cursor = ''; useUI.setState({ dragging: null });
     window.setTimeout(() => { active = false; }, 0);

@@ -1,8 +1,9 @@
 import { FolderIcon } from './FolderIcon';
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, ArrowUp, ChevronRight, Copy, Filter, History, FolderClosed, HardDrive, Home, LayoutGrid, List, Monitor, PanelRight, Columns2, Plus, RefreshCw, Search, X, Trash2, Pencil } from '../lib/icons';
+import { Dock, ArrowLeft, ArrowRight, ArrowUp, ChevronRight, Copy, Filter, History, FolderClosed, HardDrive, Home, LayoutGrid, List, Monitor, PanelRight, Columns2, Plus, RefreshCw, Search, X, Trash2, Pencil } from '../lib/icons';
 import { useExplorer, moveTab, activeTab, goBack, goForward, goUp, refresh, navigate, newTab, closeTab, switchTab, setFilter, deepSearch, clearSearch, copyText, getView, setLayout, setActivePane } from '../store/explorer';
 import { useSettings } from '../store/settings';
+import { useDock } from '../store/dock';
 import { openModal, showMenu } from '../store/ui';
 import { useT } from '../lib/i18n';
 import { api } from '../lib/api';
@@ -147,7 +148,7 @@ export function StatusBar({ id }: { id: PaneId }) {
   const t = useT();
   const entries = useExplorer((s) => s.panes[id].entries); const selected = useExplorer((s) => s.panes[id].selected); const path = useExplorer((s) => s.panes[id].path);
   const search = useExplorer((s) => s.panes[id].search); const filter = useExplorer((s) => s.panes[id].filter); const kind = useExplorer((s) => s.panes[id].kind);
-  const S = useSettings(); const L = layoutOf(S, path);
+  const S = useSettings(); const L = layoutOf(S, path); const dockOpen = useDock((d) => d.open);
   const n = getView(id).list.length; // recomputed on every render of the status bar (cheap: memoised)
   void entries; void filter; void kind;
   const list = getView(id).list; let bytes = 0; let count = 0;
@@ -166,6 +167,7 @@ export function StatusBar({ id }: { id: PaneId }) {
         <IconButton icon={LayoutGrid} label={t('view.medium')} kbd="Ctrl+2" small on={L.view !== 'details'} side="top" onClick={() => setLayout(path, { view: L.view === 'details' ? 'grid' : L.view })} />
       </>}
       <IconButton icon={Columns2} label={t('view.dual')} kbd="F9" small on={S.dualPane} side="top" onClick={() => void toggleDual()} />
+      <IconButton icon={Dock} label={t('dock.title')} kbd="Ctrl+Shift+D" small on={dockOpen} side="top" onClick={() => useDock.getState().toggle()} />
       <IconButton icon={PanelRight} label={t('view.detailsPane')} kbd="Alt+P" small on={S.showDetails} side="top" onClick={() => S.set({ showDetails: !S.showDetails })} />
     </div>
   );

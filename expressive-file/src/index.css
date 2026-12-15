@@ -119,8 +119,8 @@
 /* ================================================================ Window material: Frosted glass (Android 17 "Cinnamon Bun" style)
    The window is transparent. Windows blurs what is behind it (system acrylic backdrop); the page paints a soft tonal wash (Material You colours)
    and every surface is a translucent, blurred, hairline-edged glass layer on top: legible text, depth without hard shadows.
-   data-fx: frosted (default) · clear (lighter tint, stronger blur) · solid (opaque Material surfaces) · none (the system could not blur: the same glass over an opaque wash) */
-:root[data-fx="frosted"], :root[data-fx="clear"], :root[data-fx="none"] {
+   data-fx: frosted (default, switch in Settings) · solid (plain Material surfaces) · none (the system could not blur: the same glass over an opaque wash) */
+:root[data-fx="frosted"], :root[data-fx="none"] {
   --glass-blur: 28px; --glass-sat: 1.6;
   --glass-edge: rgb(255 255 255 / .55); --glass-edge-b: rgb(255 255 255 / .12);
   --surface: color-mix(in srgb, var(--m-surface-container-lowest) 58%, transparent);
@@ -134,7 +134,7 @@
   --flyout: color-mix(in srgb, var(--m-surface-container-high) 80%, transparent);
   --outline-variant: color-mix(in srgb, var(--on-surface) 14%, transparent);
 }
-:root[data-fx="frosted"][data-scheme="dark"], :root[data-fx="clear"][data-scheme="dark"], :root[data-fx="none"][data-scheme="dark"] {
+:root[data-fx="frosted"][data-scheme="dark"], :root[data-fx="none"][data-scheme="dark"] {
   --glass-edge: rgb(255 255 255 / .16); --glass-edge-b: rgb(255 255 255 / .04);
   --surface: color-mix(in srgb, var(--m-surface-container-low) 58%, transparent);
   --surface-container-low: color-mix(in srgb, var(--m-surface-container) 58%, transparent);
@@ -144,11 +144,8 @@
   --flyout: color-mix(in srgb, var(--m-surface-container-high) 84%, transparent);
   --outline-variant: color-mix(in srgb, var(--on-surface) 16%, transparent);
 }
-/* Clear: more of the background shows through, a stronger blur keeps text readable */
-:root[data-fx="clear"] { --glass-blur: 40px; --glass-sat: 1.9; --surface: color-mix(in srgb, var(--m-surface-container-low) 40%, transparent); --surface-container-low: color-mix(in srgb, var(--m-surface-container-low) 38%, transparent); --surface-container-high: color-mix(in srgb, var(--m-surface-container-high) 66%, transparent); --flyout: color-mix(in srgb, var(--m-surface-container-high) 68%, transparent); }
-:root[data-fx="clear"][data-scheme="dark"] { --surface: color-mix(in srgb, var(--m-surface-container-low) 36%, transparent); --surface-container-low: color-mix(in srgb, var(--m-surface-container) 34%, transparent); --surface-container-high: color-mix(in srgb, var(--m-surface-container-high) 70%, transparent); }
 /* the tonal wash that gives the glass something to blur (Material You colours: primary, tertiary and secondary containers) */
-:root[data-fx="frosted"] body, :root[data-fx="clear"] body {
+:root[data-fx="frosted"] body {
   background:
     radial-gradient(60rem 42rem at 8% -6%, color-mix(in srgb, var(--primary-container) 80%, transparent), transparent 62%),
     radial-gradient(52rem 40rem at 104% 8%, color-mix(in srgb, var(--tertiary-container) 70%, transparent), transparent 60%),
@@ -188,7 +185,7 @@ body {
   margin: 0; overflow: hidden; background: var(--m-surface-container); color: var(--on-surface);
   font: 400 0.875rem/1.25rem var(--font); letter-spacing: .01em; -webkit-font-smoothing: antialiased; user-select: none; -webkit-user-select: none;
 }
-:root[data-fx="frosted"], :root[data-fx="clear"], :root[data-fx="none"] { background: transparent; }
+:root[data-fx="frosted"], :root[data-fx="none"] { background: transparent; }
 input, textarea { cursor: text; user-select: text; font: inherit; color: inherit; }
 button { font: inherit; color: inherit; cursor: default; }
 svg { flex: none; }
@@ -270,13 +267,15 @@ kbd { font: inherit; font-size: .75rem; color: var(--on-surface-variant); }
 /* ---------------------------------------------------------------- M3E motion: springs (overshoot on movement and shape, none on colour and opacity) */
 @keyframes fade-in { from { opacity: 0; } }
 @keyframes fade-out { to { opacity: 0; } }
-@keyframes pop-in { from { opacity: 0; transform: scale(.86) translateY(12px); } }
-@keyframes pop-out { to { opacity: 0; transform: scale(.94); } }
+@keyframes pop-in { from { opacity: 0; transform: translateY(28px); } }
+@keyframes scrim-in { from { background-color: transparent; } }
+@keyframes scrim-out { to { background-color: transparent; } }
+@keyframes pop-out { to { opacity: 0; transform: translateY(12px); } }
 @keyframes sheet-in { from { opacity: 0; transform: translateY(40px); } }
-@keyframes menu-in { from { opacity: 0; transform: scale(.88, .72); } }
-@keyframes toast-in { from { opacity: 0; transform: translateY(24px) scale(.9); } }
-@keyframes toast-out { to { opacity: 0; transform: translateY(8px) scale(.96); } }
-@keyframes slide-r { from { opacity: 0; transform: translateX(20px); } }
+@keyframes menu-in { from { opacity: 0; transform: translateY(-10px); } }
+@keyframes toast-in { from { opacity: 0; transform: translateY(24px); } }
+@keyframes toast-out { to { opacity: 0; transform: translateY(8px); } }
+@keyframes slide-r { from { opacity: 0; transform: translateX(14px); } }
 @keyframes item-in { from { opacity: 0; transform: translateY(10px) scale(.97); } }
 @keyframes sel-in { from { transform: scale(.6); opacity: 0; } }
 @keyframes tab-in { from { opacity: 0; max-width: 0; } }
@@ -286,9 +285,11 @@ kbd { font: inherit; font-size: .75rem; color: var(--on-surface-variant); }
 .anim-pop { animation: pop-in var(--dur-spatial) var(--spring-spatial); }
 .anim-pop-out { animation: pop-out var(--dur-effects-fast) cubic-bezier(.3, 0, .8, .15) forwards; }
 .anim-sheet { animation: sheet-in var(--dur-spatial) var(--spring-spatial); }
-.anim-menu { animation: menu-in var(--dur-spatial-fast) var(--spring-spatial-fast); transform-origin: top left; }
+.anim-menu { animation: menu-in var(--dur-effects) var(--spring-effects); }
 .anim-slide { animation: slide-r var(--dur-spatial) var(--spring-spatial); }
 .anim-item { animation: item-in var(--dur-spatial) var(--spring-spatial) backwards; }
+/* surfaces that blur what is behind them are animated with opacity / translate on the element itself, never through a faded or scaled parent, so the blur never drops out */
+.glass, [role="menu"], [role="dialog"] { backface-visibility: hidden; }
 .skeleton { position: relative; overflow: hidden; background: var(--surface-container-highest); border-radius: 12px; }
 .skeleton::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--on-surface) 8%, transparent), transparent); animation: shimmer 1.4s infinite; }
 
@@ -384,29 +385,7 @@ kbd { font: inherit; font-size: .75rem; color: var(--on-surface-variant); }
 :root { --preview-bg: #FFFFFF; --preview-fg: #1D1B20; }
 :root[data-scheme="dark"] { --preview-bg: #1D1B20; --preview-fg: #E6E0E9; }
 
-/* ================================================================ Settings > Window material: miniature windows on a tonal wallpaper */
-.fxp { position: relative; overflow: hidden; aspect-ratio: 16 / 6.6; border-radius: 16px; background: linear-gradient(115deg, #6a54c8 0%, #b05ac0 48%, #f0906a 100%); --fx-line: rgb(255 255 255 / .3); --fx-tick: var(--primary); }
-.fxp-blob { position: absolute; border-radius: 50%; filter: blur(3px); opacity: 1; }
-.fxp-b1 { left: 20%; top: 28%; width: 12%; aspect-ratio: 1; background: #ffd35a; }
-.fxp-b2 { right: 14%; top: 42%; width: 9%; aspect-ratio: 1; background: #3ddc97; }
-.fxp-win { position: absolute; left: 7%; right: 7%; top: 14%; bottom: 0; display: flex; flex-direction: column; overflow: hidden; border-radius: 14px 14px 0 0; }
-.fxp-bar { flex: none; height: 15%; background: rgb(255 255 255 / .12); }
-.fxp-body { flex: 1; display: flex; gap: 6%; padding: 5% 6%; }
-.fxp-tick { flex: none; width: 3px; height: 14%; border-radius: 2px; background: var(--fx-tick); }
-.fxp-body > span { flex: 1; display: flex; flex-direction: column; gap: 9%; }
-.fxp-body s { display: block; height: 6px; border-radius: 3px; background: var(--fx-line); }
-.fxp-body s:nth-child(1) { width: 78%; } .fxp-body s:nth-child(2) { width: 52%; } .fxp-body s:nth-child(3) { width: 64%; }
-.fxp-check { position: absolute; right: 8px; top: 8px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--primary); color: var(--on-primary); box-shadow: 0 1px 3px rgb(0 0 0 / .3); }
-/* Frosted: translucent tinted glass with a strong blur: the two dots behind it melt into soft colour */
-.fxp[data-e="frosted"] .fxp-win { background: rgb(255 255 255 / .38); backdrop-filter: blur(10px) saturate(1.6); border: 1px solid rgb(255 255 255 / .5); border-bottom: 0; }
-.fxp[data-e="frosted"] .fxp-body s { background: rgb(255 255 255 / .7); }
-/* Clear: lighter tint, more of the scene shows */
-.fxp[data-e="clear"] .fxp-win { background: rgb(255 255 255 / .18); backdrop-filter: blur(14px) saturate(1.9); border: 1px solid rgb(255 255 255 / .45); border-bottom: 0; }
-.fxp[data-e="clear"] .fxp-body s { background: rgb(255 255 255 / .6); }
-/* Solid: an opaque Material surface */
-.fxp[data-e="solid"] .fxp-win { background: var(--m-surface-container-high); }
-.fxp[data-e="solid"] .fxp-body s { background: color-mix(in oklab, var(--on-surface) 18%, transparent); }
-.fxp[data-e="solid"] .fxp-bar { background: color-mix(in oklab, var(--on-surface) 6%, transparent); }
-
-/* M3E "cookie" shape (nine soft scallops) for badges and empty states */
-.shape-cookie { clip-path: polygon(98.76% 50.00%, 97.77% 54.18%, 95.30% 57.99%, 92.55% 61.40%, 90.63% 64.79%, 89.92% 68.62%, 89.84% 73.00%, 89.28% 77.50%, 87.35% 81.34%, 83.91% 83.91%, 79.57% 85.24%, 75.27% 86.08%, 71.62% 87.45%, 68.62% 89.92%, 65.73% 93.23%, 62.41% 96.32%, 58.47% 98.02%, 54.18% 97.77%, 50.00% 96.00%, 46.16% 93.88%, 42.49% 92.58%, 38.60% 92.55%, 34.27% 93.23%, 29.73% 93.46%, 25.62% 92.23%, 22.50% 89.28%, 20.43% 85.24%, 18.85% 81.15%, 16.88% 77.79%, 13.92% 75.27%, 10.16% 73.00%, 6.54% 70.27%, 4.18% 66.68%, 3.68% 62.41%, 4.70% 57.99%, 6.12% 53.84%, 6.76% 50.00%, 6.12% 46.16%, 4.70% 42.01%, 3.68% 37.59%, 4.18% 33.32%, 6.54% 29.73%, 10.16% 27.00%, 13.92% 24.73%, 16.88% 22.21%, 18.85% 18.85%, 20.43% 14.76%, 22.50% 10.72%, 25.62% 7.77%, 29.73% 6.54%, 34.27% 6.77%, 38.60% 7.45%, 42.49% 7.42%, 46.16% 6.12%, 50.00% 4.00%, 54.18% 2.23%, 58.47% 1.98%, 62.41% 3.68%, 65.73% 6.77%, 68.62% 10.08%, 71.62% 12.55%, 75.27% 13.92%, 79.57% 14.76%, 83.91% 16.09%, 87.35% 18.66%, 89.28% 22.50%, 89.84% 27.00%, 89.92% 31.38%, 90.63% 35.21%, 92.55% 38.60%, 95.30% 42.01%, 97.77% 45.82%); }
+/* slim variant for players: 8 px track, 28 px handle, a lighter band for what is buffered */
+.f-range.thin { height: 1.75rem; }
+.f-range.thin::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: linear-gradient(to right, var(--primary) 0, var(--primary) calc(var(--p, 0%) - 5px), transparent calc(var(--p, 0%) - 5px), transparent calc(var(--p, 0%) + 5px), color-mix(in oklab, var(--on-surface) 28%, transparent) calc(var(--p, 0%) + 5px), color-mix(in oklab, var(--on-surface) 28%, transparent) var(--b, 0%), var(--secondary-container) var(--b, 0%), var(--secondary-container) 100%); }
+.f-range.thin::-webkit-slider-thumb { height: 28px; margin-top: -10px; }

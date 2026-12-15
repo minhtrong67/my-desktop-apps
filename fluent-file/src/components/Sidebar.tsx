@@ -1,6 +1,7 @@
 import { FolderIcon } from './FolderIcon';
 import { memo, useMemo, useRef, useState } from 'react';
-import { ChevronRight, HardDrive, Home, Monitor, Trash2 } from '../lib/icons';
+import { ChevronRight, HardDrive, Home, Monitor, Palette, Trash2 } from '../lib/icons';
+import { Switch } from './ui/Controls';
 import { useExplorer, navigate, toggleTree, setActivePane } from '../store/explorer';
 import { useSettings } from '../store/settings';
 import { showMenu } from '../store/ui';
@@ -10,9 +11,9 @@ import type { Drive, PaneId } from '../lib/types';
 import { PLACE_ICON, driveLabel } from './Pages';
 import { sidebarMenuItems } from '../lib/menus';
 import { moveQuick, quickItems } from '../lib/quick';
-import type { LucideIcon } from '../lib/icons';
+import type { IconType } from '../lib/icons';
 
-function NavItem({ icon: Icon, tint, label, path, active, onClick, drive, id, depth = 0, folder, trailing, qk, onQuickDown, dragging, qline }: { qk?: string; onQuickDown?: (e: React.PointerEvent) => void; dragging?: boolean; qline?: 'before' | 'after'; tint?: string; icon?: LucideIcon; label: string; path: string; active: boolean; onClick: () => void; drive?: Drive; id: PaneId; depth?: number; folder?: boolean; trailing?: React.ReactNode }) {
+function NavItem({ icon: Icon, tint, label, path, active, onClick, drive, id, depth = 0, folder, trailing, qk, onQuickDown, dragging, qline }: { qk?: string; onQuickDown?: (e: React.PointerEvent) => void; dragging?: boolean; qline?: 'before' | 'after'; tint?: string; icon?: IconType; label: string; path: string; active: boolean; onClick: () => void; drive?: Drive; id: PaneId; depth?: number; folder?: boolean; trailing?: React.ReactNode }) {
   return (
     <div data-qk={qk} className={`group/n relative flex items-center rounded-md transition-colors duration-100 ${dragging ? 'opacity-45' : ''} ${active ? 'bg-on-surface/6' : 'hover:bg-on-surface/5'}`} style={{ paddingLeft: depth * 12 }}>
       {qline && <span aria-hidden className={`pointer-events-none absolute right-1 left-1 z-10 h-0.5 rounded-full bg-primary ${qline === 'before' ? '-top-[3px]' : '-bottom-[3px]'}`} />}
@@ -102,6 +103,10 @@ export function Sidebar() {
       {drives.map((d) => <TreeRow key={d.path} path={d.path} name={d.name} drive={d} depth={0} cur={cur} id={id} />)}
       <div className="mt-2 border-t border-outline-variant/50 pt-2">
         <NavItem id={id} icon={Trash2} tint={tc('recycle')} label={t('place.recycle')} path={RECYCLE} active={cur === RECYCLE} onClick={go(RECYCLE)} />
+      </div>
+      <div className="mt-auto flex items-center justify-between gap-2 border-t border-outline-variant/50 px-3 pt-3 text-xs text-on-surface-variant">
+        <span className="flex min-w-0 items-center gap-2"><Palette className="size-4 flex-none" /><span className="truncate">{t('sidebar.colorful')}</span></span>
+        <Switch label={t('sidebar.colorful')} checked={colorful} onChange={(v) => useSettings.getState().set({ colorIcons: v })} />
       </div>
       <span hidden>{parentOf('')}</span>
     </nav>

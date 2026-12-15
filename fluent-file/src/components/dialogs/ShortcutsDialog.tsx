@@ -12,11 +12,11 @@ const GROUPS: { en: string; vi: string; rows: Row[] }[] = [
     ['Refresh', 'Làm mới', 'F5'], ['Command palette', 'Bảng lệnh', 'Ctrl+K'], ['Search in this folder', 'Tìm trong thư mục này', 'Ctrl+F'], ['Advanced search', 'Tìm nâng cao', 'Ctrl+Shift+F'] ] },
   { en: 'Tabs and windows', vi: 'Thẻ và cửa sổ', rows: [
     ['New tab', 'Thẻ mới', 'Ctrl+T'], ['Close tab', 'Đóng thẻ', 'Ctrl+W'], ['Next / previous tab', 'Thẻ kế / thẻ trước', 'Ctrl+Tab / Ctrl+Shift+Tab'], ['New window', 'Cửa sổ mới', 'Ctrl+N'],
-    ['Dual pane', 'Hai ngăn', 'F9'], ['Sidebar', 'Thanh bên', 'Ctrl+B'], ['Details pane', 'Ngăn chi tiết', 'Alt+P'], ['Settings', 'Cài đặt', 'Ctrl+,'] ] },
+    ['Dual pane', 'Hai ngăn', 'F9'], ['Sidebar', 'Thanh bên', 'Ctrl+B'], ['Details pane', 'Ngăn chi tiết', 'Alt+P'], ['Dock', 'Dock', 'Ctrl+Shift+D'], ['Settings', 'Cài đặt', 'Ctrl+,'] ] },
   { en: 'Files', vi: 'Tệp', rows: [
     ['Open', 'Mở', 'Enter'], ['Quick look', 'Xem nhanh', 'Space'], ['Rename', 'Đổi tên', 'F2'], ['New folder', 'Thư mục mới', 'Ctrl+Shift+N'],
     ['Cut / copy / paste', 'Cắt / sao chép / dán', 'Ctrl+X / C / V'], ['Undo', 'Hoàn tác', 'Ctrl+Z'], ['Delete (Recycle Bin)', 'Xoá (vào Thùng rác)', 'Delete'], ['Delete permanently', 'Xoá vĩnh viễn', 'Shift+Delete'],
-    ['Copy path', 'Sao chép đường dẫn', 'Ctrl+Shift+C'], ['Properties', 'Thuộc tính', 'Alt+Enter'], ['Open terminal here', 'Mở terminal tại đây', 'Ctrl+Alt+T'] ] },
+    ['Copy path', 'Sao chép đường dẫn', 'Ctrl+Shift+C'], ['Properties', 'Thuộc tính', 'Alt+Enter'], ['Open PowerShell here', 'Mở PowerShell tại đây', 'Ctrl+Alt+T'] ] },
   { en: 'Select and view', vi: 'Chọn và xem', rows: [
     ['Select all', 'Chọn tất cả', 'Ctrl+A'], ['Extend selection', 'Mở rộng vùng chọn', 'Shift+↑ / ↓'], ['First / last item', 'Mục đầu / cuối', 'Home / End'], ['Jump to a name', 'Nhảy tới tên', 'Type its first letters'],
     ['Details view', 'Kiểu chi tiết', 'Ctrl+1'], ['Icon view', 'Kiểu biểu tượng', 'Ctrl+2'] ] },

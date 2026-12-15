@@ -1,36 +1,24 @@
-/* Big icon collections for the Customize-folder dialog. Everything is loaded with dynamic import() the first time a collection is
-   opened, so neither start-up nor normal browsing pays for ~14,000 icons. */
-export type VecKind = 'mdi' | 'fa' | 'brand';
+/* Icon collections of the Customize-folder dialog: Fluent System Icons (outline or solid) and brand logos. The glyph data is loaded with
+   dynamic import() the first time a tab needs it, so neither start-up nor normal browsing pays for thousands of icons. */
+export type VecKind = 'fluent' | 'solid' | 'logo';
 export interface VecIcon { path: string; w: number; h: number; hex?: string }
 export interface IconSet { names: string[]; search: string[]; label: (name: string) => string; get: (name: string) => VecIcon | null }
 
-const cache = new Map<VecKind, Promise<IconSet>>();
+const cache: Partial<Record<VecKind, Promise<IconSet>>> = {};
 const words = (s: string) => s.replace(/([a-z0-9])([A-Z])/g, '$1 $2');
 
 async function build(kind: VecKind): Promise<IconSet> {
-  if (kind === 'mdi') {
-    const m = (await import('@mdi/js')) as unknown as Record<string, string>;
-    const names = Object.keys(m).filter((k) => k.startsWith('mdi') && typeof m[k] === 'string' && !k.endsWith('Outline')); // solid glyphs only
-    const label = (n: string) => words(n.slice(3));
-    return { names, search: names.map((n) => label(n).toLowerCase()), label, get: (n) => (m[n] ? { path: m[n], w: 24, h: 24 } : null) };
+  if (kind === 'logo') {
+    const { LOGOS } = await import('./logoGlyphs.generated');
+    const names = Object.keys(LOGOS);
+    return { names, search: names.map((n) => LOGOS[n][0].toLowerCase()), label: (n) => LOGOS[n]?.[0] ?? n, get: (n) => (LOGOS[n] ? { path: LOGOS[n][2], w: 24, h: 24, hex: '#' + LOGOS[n][1] } : null) };
   }
-  if (kind === 'fa') {
-    const { fas } = await import('@fortawesome/free-solid-svg-icons');
-    const map = new Map<string, [number, number, string]>();
-    for (const def of Object.values(fas)) { const p = def.icon[4]; if (typeof p === 'string' && !map.has(def.iconName)) map.set(def.iconName, [def.icon[0], def.icon[1], p]); }
-    const names = [...map.keys()].sort();
-    const label = (n: string) => n.replace(/-/g, ' ');
-    return { names, search: names.map(label), label, get: (n) => { const d = map.get(n); return d ? { w: d[0], h: d[1], path: d[2] } : null; } };
-  }
-  const si = (await import('simple-icons')) as unknown as Record<string, { title: string; path: string; hex: string }>;
-  const POPULAR = ['tiktok', 'facebook', 'instagram', 'youtube', 'github', 'x', 'discord', 'telegram', 'whatsapp', 'spotify', 'google', 'gmail', 'googledrive', 'notion', 'figma', 'reddit', 'steam', 'netflix', 'apple', 'android', 'linux', 'docker', 'react', 'python', 'rust', 'typescript', 'javascript', 'pinterest', 'snapchat', 'zalo', 'messenger', 'paypal', 'twitch', 'dropbox', 'trello', 'gitlab', 'vercel', 'firebase', 'claude', 'anthropic'];
-  const entries = Object.entries(si).filter(([k, v]) => k.startsWith('si') && v && typeof v === 'object' && typeof v.path === 'string');
-  const rank = (k: string) => { const i = POPULAR.indexOf(k.slice(2).toLowerCase()); return i === -1 ? 9999 : i; };
-  entries.sort((a, b) => rank(a[0]) - rank(b[0]) || a[1].title.localeCompare(b[1].title));
-  const names = entries.map(([k]) => k); const by = Object.fromEntries(entries);
-  return { names, search: names.map((n) => by[n].title.toLowerCase()), label: (n) => by[n].title, get: (n) => (by[n] ? { path: by[n].path, w: 24, h: 24, hex: '#' + by[n].hex } : null) };
+  const data = kind === 'solid' ? (await import('./fluentSolidGlyphs.generated')).FLUENT_SOLID : (await import('./fluentGlyphs.generated')).FLUENT;
+  const names = Object.keys(data);
+  const label = (n: string) => words(n);
+  return { names, search: names.map((n) => label(n).toLowerCase()), label, get: (n) => (data[n] ? { path: data[n], w: 24, h: 24 } : null) };
 }
-export const loadSet = (kind: VecKind): Promise<IconSet> => { let p = cache.get(kind); if (!p) { p = build(kind); cache.set(kind, p); } return p; };
+export const loadSet = (kind: VecKind = 'fluent'): Promise<IconSet> => (cache[kind] ??= build(kind));
 
 export interface EmojiItem { e: string; q: string }
 export interface EmojiData { categories: { icon: string; list: EmojiItem[] }[]; all: EmojiItem[] }

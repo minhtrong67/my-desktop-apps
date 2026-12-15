@@ -44,7 +44,7 @@ Fluent File is a **free and fully open source** file manager for Windows. It kee
 | :---: | :---: | :---: |
 | 🗂️<br>**Tabs and dual pane**<br>Several folders at once | ⚡<br>**Fast**<br>100,000 files stay smooth | ⌘<br>**Command palette**<br>`Ctrl+K` finds anything |
 | 🪟<br>**Mica, Mica Alt, Acrylic, Smoke**<br>Light, dark, system accent | 🗑️<br>**Own Recycle Bin**<br>Restore, delete, empty | 📦<br>**Archives**<br>ZIP / RAR, extract many |
-| 🖱️<br>**Drag out to any app**<br>Chrome, Drive, chat apps | 🏷️<br>**Tags and folder icons**<br>Colour tags, custom looks | 🔍<br>**Quick look**<br>Images, video, PDF, code |
+| 📥<br>**Dock**<br>A temporary shelf: drop files, drag them into any folder | 🏷️<br>**Tags and folder icons**<br>Colour tags, custom looks | 🖼️<br>**Built-in viewer**<br>Photos with basic editing, video player |
 
 ## Screenshots
 
@@ -60,6 +60,8 @@ Fluent File is a **free and fully open source** file manager for Windows. It kee
 <summary><b>Browse</b></summary>
 
 - Tabs, breadcrumbs, folder tree, history, resizable sidebar, reorderable Quick access
+- **Dock** (`Ctrl+Shift+D`): drop files from the app or Explorer, browse to a folder, drag them out
+- **Viewer** for pictures and video (zoom, rotate, flip, crop, brightness / contrast / saturation, save a copy; speed, volume, full screen)
 - Details, small, medium and large icon views, grouping, filters, view memory per folder
 - Columns like Explorer: date modified / created / accessed, type, size, extension, attributes, tags, picture dimensions, folder. **Drag a column header to reorder it**
 - Thumbnails of the whole picture, real icons for programs and shortcuts, folder previews
@@ -181,4 +183,4 @@ Fluent File is released under the [MIT License](LICENSE): use it, change it, sha
 
 ## Credits
 
-Designed and developed by **minhtrong67**, built with **Claude Sonnet 5.5** (Anthropic). Icons from [Fluent System Icons](https://github.com/microsoft/fluentui-system-icons), [Lucide](https://lucide.dev) and [Simple Icons](https://simpleicons.org). Fonts: [Inter](https://rsms.me/inter/) and [Roboto](https://fonts.google.com/specimen/Roboto).
+Designed and developed by **minhtrong67**, built with **Claude Sonnet 5.5** (Anthropic). Icons: [Fluent System Icons](https://github.com/microsoft/fluentui-system-icons) (outline), the only icon set in the app. Fonts: [Inter](https://rsms.me/inter/) and [Roboto](https://fonts.google.com/specimen/Roboto).

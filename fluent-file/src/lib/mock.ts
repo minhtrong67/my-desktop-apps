@@ -19,6 +19,8 @@ const entries = (path: string): Entry[] => (TREE[path] || [f('Item 1.txt', 1200,
 export async function mockInvoke(cmd: string, a: Record<string, unknown> = {}): Promise<unknown> {
   switch (cmd) {
     case 'list_dir': return entries(String(a.path));
+    case 'read_file_b64': { const r = await fetch('/__file?p=' + encodeURIComponent(String(a.path))); const u = new Uint8Array(await r.arrayBuffer()); let b = ''; for (let i = 0; i < u.length; i += 0x8000) b += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(b); }
+    case 'write_file_b64': return null;
     case 'search_dir': return entries(HOMEP + '\\Documents').filter((e) => e.name.toLowerCase().includes(String(a.query).toLowerCase()));
     case 'get_places': return ['home', 'desktop', 'documents', 'downloads', 'pictures', 'music', 'videos'].map((id) => ({ id, path: id === 'home' ? HOMEP : HOMEP + '\\' + id[0].toUpperCase() + id.slice(1) }));
     case 'get_drives': return [{ name: 'Windows', path: 'C:\\', total: 512e9, free: 148e9, fs: 'NTFS' }, { name: 'Data', path: 'D:\\', total: 1e12, free: 910e9, fs: 'NTFS' }];

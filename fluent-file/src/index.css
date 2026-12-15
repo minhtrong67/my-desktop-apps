@@ -27,6 +27,9 @@
   --color-warning: var(--warning);
   --color-info: var(--info);
   --font-sans: var(--font);
+  /* Fluent motion: durations and curves (decelerate for things that appear, accelerate for things that leave) */
+  --dur-faster: 100ms; --dur-fast: 150ms; --dur-normal: 200ms; --dur-gentle: 250ms; --dur-slow: 300ms;
+  --ease-decel: cubic-bezier(.1, .9, .2, 1); --ease-accel: cubic-bezier(.9, .1, 1, .2); --ease-easy: cubic-bezier(.33, 0, .67, 1);
   --ease-fast: cubic-bezier(.1, .9, .2, 1);
   --ease-spring: var(--ease-fast);
   --ease-emph: cubic-bezier(0, 0, 0, 1);
@@ -195,26 +198,26 @@ kbd { font: inherit; font-size: .75rem; color: var(--on-surface-variant); }
 /* ---------------------------------------------------------------- overlay animations (short, decelerating – Fluent motion) */
 @keyframes fade-in { from { opacity: 0; } }
 @keyframes fade-out { to { opacity: 0; } }
-@keyframes pop-in { from { opacity: 0; transform: scale(.94) translateY(6px); } }
-@keyframes pop-out { to { opacity: 0; transform: scale(.97); } }
-@keyframes sheet-in { from { opacity: 0; transform: translateY(24px); } }
-@keyframes menu-in { from { opacity: 0; transform: translateY(-5px) scale(.97); } }
-@keyframes toast-in { from { opacity: 0; transform: translateY(14px) scale(.96); } }
+@keyframes pop-in { from { opacity: 0; transform: scale(.96); } }
+@keyframes pop-out { to { opacity: 0; transform: scale(.98); } }
+@keyframes sheet-in { from { opacity: 0; transform: translateY(32px); } }
+@keyframes menu-in { from { opacity: 0; transform: translateY(-8px); } }
+@keyframes toast-in { from { opacity: 0; transform: translateY(16px); } }
 @keyframes toast-out { to { opacity: 0; transform: translateY(6px); } }
-@keyframes slide-r { from { opacity: 0; transform: translateX(10px); } }
-@keyframes item-in { from { opacity: 0; transform: translateY(6px); } }
+@keyframes slide-r { from { opacity: 0; } } /* fade only: a moving panel makes the scrollbar flash while it settles */
+@keyframes item-in { from { opacity: 0; transform: translateY(8px); } }
 @keyframes sel-in { from { transform: scaleY(.2); opacity: 0; } }
 @keyframes tab-in { from { opacity: 0; max-width: 0; } }
 @keyframes shimmer { 100% { transform: translateX(100%); } }
 @keyframes indeterminate { 0% { left: -40%; } 100% { left: 100%; } }
 @keyframes spin { to { transform: rotate(360deg); } }
-.anim-fade { animation: fade-in .15s linear; }
-.anim-pop { animation: pop-in .22s cubic-bezier(.16, 1, .3, 1); }
-.anim-pop-out { animation: pop-out .1s linear forwards; }
-.anim-sheet { animation: sheet-in .25s var(--ease-fast); }
-.anim-menu { animation: menu-in .16s cubic-bezier(.16, 1, .3, 1); transform-origin: top left; }
-.anim-slide { animation: slide-r .25s var(--ease-fast); }
-.anim-item { animation: item-in .25s var(--ease-fast) backwards; }
+.anim-fade { animation: fade-in var(--dur-fast) linear; }
+.anim-pop { animation: pop-in var(--dur-gentle) var(--ease-decel); }
+.anim-pop-out { animation: pop-out var(--dur-fast) var(--ease-accel) forwards; }
+.anim-sheet { animation: sheet-in var(--dur-gentle) var(--ease-decel); }
+.anim-menu { animation: menu-in var(--dur-fast) var(--ease-decel); transform-origin: top left; }
+.anim-slide { animation: slide-r var(--dur-normal) var(--ease-decel); }
+.anim-item { animation: item-in var(--dur-normal) var(--ease-decel) backwards; }
 .skeleton { position: relative; overflow: hidden; background: var(--surface-container-highest); border-radius: 4px; }
 .skeleton::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--on-surface) 7%, transparent), transparent); animation: shimmer 1.3s infinite; }
 .indet { position: relative; overflow: hidden; }
@@ -329,13 +332,14 @@ kbd { font: inherit; font-size: .75rem; color: var(--on-surface-variant); }
 :root { --preview-bg: #FFFFFF; --preview-fg: #1A1A1A; }
 :root[data-scheme="dark"] { --preview-bg: #1E1E1E; --preview-fg: #E8E8E8; }
 
-/* ================================================================ Settings > Background effect: miniature windows on a wallpaper */
-.fxp { position: relative; overflow: hidden; aspect-ratio: 16 / 6.6; border-radius: 6px; background: linear-gradient(115deg, #2f6fe0 0%, #7a4fc2 46%, #e9795a 100%); --fx-line: rgb(255 255 255 / .22); --fx-tick: var(--primary); }
-.fxp-blob { position: absolute; border-radius: 50%; filter: blur(3px); opacity: 0; }
-.fxp-b1 { left: 20%; top: 28%; width: 12%; aspect-ratio: 1; background: #f0b429; }
-.fxp-b2 { right: 14%; top: 42%; width: 9%; aspect-ratio: 1; background: #12b886; }
+/* ================================================================ Settings > Background effect: miniature windows on a Windows 11 style wallpaper (blue bloom) */
+.fxp { position: relative; overflow: hidden; aspect-ratio: 16 / 6.6; border-radius: 6px; --fx-line: rgb(255 255 255 / .2); --fx-tick: var(--primary);
+  background: radial-gradient(70% 120% at 82% 8%, #5ea8f0 0%, rgb(94 168 240 / 0) 62%), radial-gradient(60% 110% at 12% 100%, #0d4fb3 0%, rgb(13 79 179 / 0) 66%), linear-gradient(160deg, #0b2f6b, #1b63c6); }
+.fxp-blob { position: absolute; border-radius: 50%; filter: blur(2px); opacity: 0; background: #bfe0ff; }
+.fxp-b1 { left: 18%; top: 22%; width: 22%; aspect-ratio: 1; opacity: 0; }
+.fxp-b2 { right: 10%; top: 34%; width: 14%; aspect-ratio: 1; opacity: 0; }
 .fxp-win { position: absolute; left: 7%; right: 7%; top: 12%; bottom: 0; display: flex; flex-direction: column; overflow: hidden; border-radius: 6px 6px 0 0; }
-.fxp-bar { flex: none; height: 15%; background: rgb(0 0 0 / .12); }
+.fxp-bar { flex: none; height: 15%; background: rgb(0 0 0 / .1); }
 .fxp-body { flex: 1; display: flex; gap: 6%; padding: 5% 6%; }
 .fxp-tick { flex: none; width: 2px; height: 14%; border-radius: 2px; background: var(--fx-tick); }
 .fxp-body > span { flex: 1; display: flex; flex-direction: column; gap: 9%; }
@@ -345,24 +349,28 @@ kbd { font: inherit; font-size: .75rem; color: var(--on-surface-variant); }
 /* Mica: a soft tint of the wallpaper */
 .fxp[data-e="mica"] .fxp-win { background: rgb(243 243 243 / .86); }
 .fxp[data-e="mica"] .fxp-body s { background: rgb(0 0 0 / .14); }
-:root[data-scheme="dark"] .fxp[data-e="mica"] .fxp-win { background: rgb(44 40 46 / .82); }
+:root[data-scheme="dark"] .fxp[data-e="mica"] .fxp-win { background: rgb(36 40 48 / .84); }
 :root[data-scheme="dark"] .fxp[data-e="mica"] .fxp-body s { background: var(--fx-line); }
 /* Mica Alt: deeper tint, the title bar is set apart */
-.fxp[data-e="micaAlt"] .fxp-win { background: rgb(232 232 242 / .9); }
-.fxp[data-e="micaAlt"] .fxp-bar { background: rgb(0 0 0 / .1); }
+.fxp[data-e="micaAlt"] .fxp-win { background: rgb(230 233 240 / .92); }
+.fxp[data-e="micaAlt"] .fxp-bar { background: rgb(0 0 0 / .09); }
 .fxp[data-e="micaAlt"] .fxp-body s { background: rgb(0 0 0 / .14); }
-:root[data-scheme="dark"] .fxp[data-e="micaAlt"] .fxp-win { background: rgb(30 27 48 / .9); }
-:root[data-scheme="dark"] .fxp[data-e="micaAlt"] .fxp-bar { background: rgb(0 0 0 / .34); }
+:root[data-scheme="dark"] .fxp[data-e="micaAlt"] .fxp-win { background: rgb(24 27 34 / .92); }
+:root[data-scheme="dark"] .fxp[data-e="micaAlt"] .fxp-bar { background: rgb(0 0 0 / .32); }
 :root[data-scheme="dark"] .fxp[data-e="micaAlt"] .fxp-body s { background: var(--fx-line); }
-/* Acrylic: frosted glass; two coloured dots behind the window show the blur */
-.fxp[data-e="acrylic"] .fxp-blob { opacity: 1; }
-.fxp[data-e="acrylic"] .fxp-win { background: rgb(255 255 255 / .34); backdrop-filter: blur(9px); border: 1px solid rgb(255 255 255 / .35); border-bottom: 0; }
+/* Acrylic: frosted glass; two soft light shapes of the wallpaper show through it, blurred */
+.fxp[data-e="acrylic"] .fxp-blob { opacity: .85; }
+.fxp[data-e="acrylic"] .fxp-win { background: rgb(255 255 255 / .3); backdrop-filter: blur(9px); border: 1px solid rgb(255 255 255 / .3); border-bottom: 0; }
 .fxp[data-e="acrylic"] .fxp-bar { background: rgb(255 255 255 / .12); }
 .fxp[data-e="acrylic"] .fxp-body s { background: rgb(255 255 255 / .5); }
-:root[data-scheme="dark"] .fxp[data-e="acrylic"] .fxp-win { background: rgb(255 255 255 / .1); }
+:root[data-scheme="dark"] .fxp[data-e="acrylic"] .fxp-win { background: rgb(255 255 255 / .09); }
 :root[data-scheme="dark"] .fxp[data-e="acrylic"] .fxp-body s { background: rgb(255 255 255 / .3); }
-/* Smoke: a dark scene with a dark translucent window floating on it */
-.fxp[data-e="smoke"] { background: linear-gradient(115deg, #16284a 0%, #2a1a34 55%, #4a2b25 100%); }
-.fxp[data-e="smoke"] .fxp-win { left: 14%; right: 14%; top: 18%; bottom: 14%; border-radius: 6px; background: rgb(44 44 44 / .94); box-shadow: 0 8px 22px rgb(0 0 0 / .55); }
+/* Smoke: the wallpaper, dimmed, with a dark translucent window on it */
+.fxp[data-e="smoke"] { background: linear-gradient(160deg, #0a1424, #16263d); }
+.fxp[data-e="smoke"] .fxp-win { left: 14%; right: 14%; top: 18%; bottom: 14%; border-radius: 6px; background: rgb(40 42 46 / .94); box-shadow: 0 8px 22px rgb(0 0 0 / .5); }
 .fxp[data-e="smoke"] .fxp-bar { background: rgb(255 255 255 / .05); }
 .fxp[data-e="smoke"] .fxp-body s { background: rgb(255 255 255 / .2); }
+
+/* Dock: the strip lights up while something is dragged over it */
+.dock-zone { transition: background-color var(--dur-fast) linear, border-color var(--dur-fast) linear; }
+.dock-zone.drop-target { border-style: solid; border-color: var(--primary); background: color-mix(in oklab, var(--primary) 10%, transparent); }

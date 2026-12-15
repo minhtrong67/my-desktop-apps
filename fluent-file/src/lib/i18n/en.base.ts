@@ -125,7 +125,6 @@ export const enBase: Record<string, string> = {
   "cmd.extractHere": "Extract here",
   "cmd.extractTo": "Extract to “{name}”",
   "cmd.openWith": "Open with",
-  "cmd.openTerminal": "Open in Terminal",
   "cmd.openCode": "Open with Code",
   "cmd.openPowershell": "Open in PowerShell",
   "cmd.openNotepad": "Notepad",

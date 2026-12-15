@@ -26,7 +26,9 @@ export async function mockInvoke(cmd: string, a: Record<string, unknown> = {}): 
     case 'startup_path': return null;
     case 'item_properties': return { name: 'item', path: String(a.path), isDir: true, size: 12400000, files: 24, folders: 3, created: now, modified: now, accessed: now, readonly: false, hidden: false };
     case 'preview_text': return '# Notes\n\nHello from Expressive File.\n- fast\n- simple\n- beautiful';
+    case 'file_data_url': { const c = document.createElement('canvas'); c.width = 1200; c.height = 800; const g = c.getContext('2d')!; const gr = g.createLinearGradient(0, 0, 1200, 800); gr.addColorStop(0, '#6750A4'); gr.addColorStop(1, '#F5B731'); g.fillStyle = gr; g.fillRect(0, 0, 1200, 800); g.fillStyle = '#fff'; g.beginPath(); g.arc(600, 400, 200, 0, 7); g.fill(); return c.toDataURL('image/png'); }
     case 'check_conflicts': return [];
+    case 'save_image': return String(a.path);
     case 'paste_items': return (a.sources as string[]).map((s) => s);
     case 'find_duplicates': return [{ size: 3120000, paths: [HOMEP + '\\Downloads\\photo-01.jpg', HOMEP + '\\Pictures\\photo-01 (copy).jpg'] }];
     case 'folder_sizes': return entries(String(a.path)).map((e) => ({ name: e.name, path: e.path, isDir: e.isDir, size: e.isDir ? 40e6 + e.name.length * 9e6 : e.size })).sort((x, y) => y.size - x.size);

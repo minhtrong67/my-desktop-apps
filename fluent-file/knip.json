@@ -11,5 +11,9 @@
   ],
   "ignoreBinaries": [
     "python"
+  ],
+  "ignoreDependencies": [
+    "@fluentui/svg-icons",
+    "simple-icons"
   ]
 }

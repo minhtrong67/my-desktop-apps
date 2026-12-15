@@ -5,6 +5,7 @@ import { extOf } from '../lib/paths';
 import { api, appWindow, IS_TAURI, listen, onFileDrop } from '../lib/api';
 import { applyTheme, AUTO_SEED, onSystemSchemeChange, setSystemAccent, type WindowEffect } from '../lib/theme';
 import { flushSettings, useSettings } from '../store/settings';
+import { addToDock } from '../store/dock';
 import { t } from '../lib/i18n';
 import { type FileOpEvent, newTab, onFileOp, pruneMissing, refresh, runPaste, toggleTreeRefresh, useExplorer, openNewWindow } from '../store/explorer';
 import { useUI, toast } from '../store/ui';
@@ -141,11 +142,12 @@ export function useAppEffects() {
     const mark = (el: HTMLElement | null) => { if (hover !== el) { hover?.classList.remove('drop-target'); hover = el; hover?.classList.add('drop-target'); } };
     void onFileDrop((e) => {
       if (isNativeDragActive()) { useUI.setState({ extDrop: { active: false } }); mark(null); return; } // our own drag-out coming back over the window
-      if (e.type === 'enter' || e.type === 'over') { useUI.setState({ extDrop: { active: true } }); const el = e.x !== undefined ? (document.elementFromPoint(e.x, e.y as number) as HTMLElement | null) : null; mark(el?.closest<HTMLElement>('[data-drop-path]:not([data-drop-path=""])') ?? null); }
+      if (e.type === 'enter' || e.type === 'over') { useUI.setState({ extDrop: { active: true } }); const el = e.x !== undefined ? (document.elementFromPoint(e.x, e.y as number) as HTMLElement | null) : null; mark(el?.closest<HTMLElement>('[data-dock-drop], [data-drop-path]:not([data-drop-path=""])') ?? null); }
       else if (e.type === 'leave') { useUI.setState({ extDrop: { active: false } }); mark(null); }
       else if (e.type === 'drop') {
         useUI.setState({ extDrop: { active: false } });
         const el = e.x !== undefined ? (document.elementFromPoint(e.x, e.y as number) as HTMLElement | null) : null;
+        if (el?.closest('[data-dock-drop]') && e.paths?.length) { mark(null); addToDock(e.paths); return; } // onto the Dock: keep them there for later
         const target = el?.closest<HTMLElement>('[data-drop-path]:not([data-drop-path=""])')?.dataset.dropPath || useExplorer.getState().panes[useExplorer.getState().activePane].path;
         mark(null);
         if (target && !isVirtual(target) && e.paths?.length) void runPaste(e.paths, target, false); else toast(t('msg.noTarget'), 'warning');
