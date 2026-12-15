@@ -158,8 +158,6 @@ export const viShort: Record<string, string> = {
   'dock.remove': "Bỏ khỏi dock",
   'dock.reveal': "Hiện trong File Explorer",
   'dock.nothing': "Mọi thứ trong dock đã nằm sẵn trong thư mục này",
-  'settings.viewer': "Trình xem tích hợp",
-  'settings.d.viewer': "Enter hoặc nhấp đúp sẽ mở ảnh và video ngay trong Expressive File, có chỉnh sửa ảnh cơ bản. Tắt: dùng ứng dụng mặc định",
   'viewer.edit': "Chỉnh sửa",
   'viewer.fit': "Vừa cửa sổ",
   'viewer.adjust': "Điều chỉnh",
@@ -189,5 +187,16 @@ export const viShort: Record<string, string> = {
   'viewer.mute': "Tắt tiếng",
   'viewer.speed': "Tốc độ phát",
   'viewer.loop': "Lặp lại",
-  'viewer.fullscreen': "Toàn màn hình"
+  'viewer.fullscreen': "Toàn màn hình",
+  'settings.extras': "Trình xem và Drop Dock",
+  'settings.viewer': "Trình xem ảnh và video tích hợp",
+  'settings.d.viewer': "Enter hoặc nhấp đúp sẽ mở ảnh và video ngay trong Expressive File, có chỉnh sửa ảnh cơ bản. Tắt: mở bằng ứng dụng mặc định",
+  'settings.dock': "Drop Dock",
+  'settings.d.dock': "Kệ tạm: thả file vào, đi tới thư mục khác rồi kéo ra thả vào đúng chỗ (Ctrl+Shift+D)",
+  'dock.peek': "Thả vào đây để để tạm",
+  'about.openSource': "Mã nguồn mở",
+  'about.authorRole': "Thiết kế và phát triển",
+  'about.aiNote': "Expressive File được xây dựng với sự hỗ trợ của trợ lý AI.",
+  'about.sourceNote': "Miễn phí sử dụng, xem và cải thiện. Mã nguồn có trên hồ sơ GitHub của tác giả.",
+  'about.sourceCode': "Mã nguồn"
 };

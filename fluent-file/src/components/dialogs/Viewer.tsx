@@ -29,19 +29,19 @@ async function blobToB64(b: Blob): Promise<string> {
 }
 
 /** zoom + pan stage: children are laid out at their natural size and scaled around the middle */
-function Stage({ w, h, children, onZoom, zoomRef, locked }: { w: number; h: number; children: React.ReactNode; onZoom?: (z: number) => void; zoomRef?: React.MutableRefObject<{ fit: () => void; set: (z: number) => void; by: (k: number) => void; z: number } | null>; locked?: boolean }) {
+function Stage({ w, h, children, onZoom, zoomRef, locked, hidden }: { w: number; h: number; hidden?: boolean; children: React.ReactNode; onZoom?: (z: number) => void; zoomRef?: React.MutableRefObject<{ fit: (animate?: boolean) => void; set: (z: number) => void; by: (k: number) => void; z: number } | null>; locked?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   const [z, setZ] = useState(1); const [p, setP] = useState({ x: 0, y: 0 }); const [anim, setAnim] = useState(true);
   const drag = useRef<{ x: number; y: number; ox: number; oy: number } | null>(null);
   const fitZ = useCallback(() => { const r = box.current?.getBoundingClientRect(); if (!r || !w || !h) return 1; return Math.min(1, (r.width - 48) / w, (r.height - 48) / h); }, [w, h]);
-  const fit = useCallback(() => { setAnim(true); setZ(fitZ()); setP({ x: 0, y: 0 }); }, [fitZ]);
-  useEffect(() => { fit(); }, [fit, w, h]);
+  const fit = useCallback((animate = true) => { setAnim(animate); setZ(fitZ()); setP({ x: 0, y: 0 }); }, [fitZ]);
+  useEffect(() => { fit(false); }, [fit, w, h]); // a new picture is placed at once, never zoomed from a wrong size
   useEffect(() => { onZoom?.(z); }, [z, onZoom]);
   const apply = useCallback((nz: number, m?: { x: number; y: number }) => {
     setAnim(false); const z2 = clamp(nz, 0.05, 16);
     setZ((cur) => { setP((pp) => (m ? { x: m.x - (m.x - pp.x) * (z2 / cur), y: m.y - (m.y - pp.y) * (z2 / cur) } : pp)); return z2; });
   }, []);
-  useEffect(() => { if (zoomRef) zoomRef.current = { fit, set: (v) => { setAnim(true); setZ(clamp(v, 0.05, 16)); setP({ x: 0, y: 0 }); }, by: (k) => { setAnim(true); setZ((c) => clamp(c * k, 0.05, 16)); }, z }; });
+  useEffect(() => { if (zoomRef) zoomRef.current = { fit: (a) => fit(a), set: (v) => { setAnim(true); setZ(clamp(v, 0.05, 16)); setP({ x: 0, y: 0 }); }, by: (k) => { setAnim(true); setZ((c) => clamp(c * k, 0.05, 16)); }, z }; });
   const rel = (e: { clientX: number; clientY: number }) => { const r = box.current!.getBoundingClientRect(); return { x: e.clientX - r.left - r.width / 2, y: e.clientY - r.top - r.height / 2 }; };
   return (
     <div ref={box} className="relative size-full touch-none overflow-hidden" style={{ cursor: locked ? 'crosshair' : drag.current ? 'grabbing' : 'grab' }}
@@ -49,8 +49,8 @@ function Stage({ w, h, children, onZoom, zoomRef, locked }: { w: number; h: numb
       onPointerDown={(e) => { if (locked || e.button !== 0) return; drag.current = { x: e.clientX, y: e.clientY, ox: p.x, oy: p.y }; setAnim(false); e.currentTarget.setPointerCapture(e.pointerId); }}
       onPointerMove={(e) => { const d = drag.current; if (d) setP({ x: d.ox + e.clientX - d.x, y: d.oy + e.clientY - d.y }); }}
       onPointerUp={() => { drag.current = null; }}
-      onDoubleClick={() => { if (!locked) { setAnim(true); if (Math.abs(z - 1) < 0.01) fit(); else { setZ(1); setP({ x: 0, y: 0 }); } } }}>
-      <div className="absolute top-1/2 left-1/2" style={{ width: w, height: h, transform: `translate(-50%,-50%) translate(${p.x}px,${p.y}px) scale(${z})`, transition: anim ? 'transform var(--dur-normal) var(--ease-decel)' : 'none' }}>{children}</div>
+      onDoubleClick={() => { if (!locked) { setAnim(true); if (Math.abs(z - 1) < 0.01) fit(true); else { setZ(1); setP({ x: 0, y: 0 }); } } }}>
+      <div className="absolute top-1/2 left-1/2" style={{ width: w, height: h, transform: `translate(-50%,-50%) translate(${p.x}px,${p.y}px) scale(${z})`, opacity: hidden ? 0 : 1, transition: anim ? 'transform var(--dur-normal) var(--ease-decel), opacity var(--dur-fast) linear' : 'opacity var(--dur-fast) linear', willChange: 'transform' }}>{children}</div>
     </div>
   );
 }
@@ -59,7 +59,7 @@ function ImageView({ e, editing, onDirty, saveRef, onSaved }: { e: Entry; editin
   const t = useT();
   const [nat, setNat] = useState({ w: 0, h: 0 }); const [bust, setBust] = useState(0);
   const src = convertFileSrc(e.path) + (bust ? `?v=${bust}` : '');
-  const zr = useRef<{ fit: () => void; set: (z: number) => void; by: (k: number) => void; z: number } | null>(null); const [zoom, setZoom] = useState(1);
+  const zr = useRef<{ fit: (animate?: boolean) => void; set: (z: number) => void; by: (k: number) => void; z: number } | null>(null); const [zoom, setZoom] = useState(1);
   // ---- edit state: pixels live in `base` (rotate / flip / crop change them); sliders are applied on save
   const base = useRef<HTMLCanvasElement | null>(null); const hist = useRef<HTMLCanvasElement[]>([]);
   const view = useRef<HTMLCanvasElement>(null);
@@ -158,11 +158,11 @@ function ImageView({ e, editing, onDirty, saveRef, onSaved }: { e: Entry; editin
       <div className="relative min-w-0 flex-1">
         {bad && <div className="grid size-full place-items-center text-white/80"><div className="text-center"><FileQuestion className="mx-auto mb-3 size-12 opacity-70" />{t('viewer.imgFail')}</div></div>}
         {!bad && (!editing || ready) && (
-          <Stage w={nat.w || 1} h={nat.h || 1} onZoom={setZoom} zoomRef={zr} locked={cropOn}>
+          <Stage w={nat.w || 1} h={nat.h || 1} onZoom={setZoom} zoomRef={zr} locked={cropOn} hidden={!nat.w}>
             <div ref={wrap} className="relative size-full" onPointerDown={cropDown}>
               {editing
                 ? <canvas ref={view} className="size-full" style={{ filter: filterOf(adj), imageRendering: zoom > 3 ? 'pixelated' : 'auto' }} />
-                : <img key={src} src={src} alt="" draggable={false} className="size-full select-none" onLoad={(ev) => setNat({ w: ev.currentTarget.naturalWidth, h: ev.currentTarget.naturalHeight })} onError={() => setBad(true)} style={{ imageRendering: zoom > 3 ? 'pixelated' : 'auto' }} />}
+                : <img key={src} src={src} alt="" draggable={false} className="size-full select-none" decoding="async" onLoad={(ev) => setNat({ w: ev.currentTarget.naturalWidth, h: ev.currentTarget.naturalHeight })} onError={() => setBad(true)} style={{ imageRendering: zoom > 3 ? 'pixelated' : 'auto' }} />}
               {editing && cropOn && (
                 <div className="absolute inset-0">
                   {crop && <div className="absolute border-2 border-white" style={{ left: `${(crop.x / nat.w) * 100}%`, top: `${(crop.y / nat.h) * 100}%`, width: `${(crop.w / nat.w) * 100}%`, height: `${(crop.h / nat.h) * 100}%`, boxShadow: '0 0 0 9999px rgb(0 0 0 / .55)' }}>
@@ -178,7 +178,7 @@ function ImageView({ e, editing, onDirty, saveRef, onSaved }: { e: Entry; editin
           <IconButton icon={ZoomOut} label={t('viewer.zoomOut')} side="top" small onClick={() => zr.current?.by(1 / 1.25)} className="!text-white" />
           <span className="w-12 text-center text-xs font-semibold tabular-nums">{Math.round(zoom * 100)}%</span>
           <IconButton icon={ZoomIn} label={t('viewer.zoomIn')} side="top" small onClick={() => zr.current?.by(1.25)} className="!text-white" />
-          <IconButton icon={Fit} label={t('viewer.fit')} side="top" small onClick={() => zr.current?.fit()} className="!text-white" />
+          <IconButton icon={Fit} label={t('viewer.fit')} side="top" small onClick={() => zr.current?.fit(true)} className="!text-white" />
           <button type="button" className="btn !h-7 !px-2 !text-white" onClick={() => zr.current?.set(1)}>100%</button>
         </div>
       </div>
@@ -254,7 +254,7 @@ function VideoView({ e, onOpenExternal }: { e: Entry; onOpenExternal: () => void
     <div ref={box} className={`relative size-full bg-black ${idle && playing ? 'cursor-none' : ''}`} onPointerMove={wake}>
       {bad
         ? <div className="grid size-full place-items-center text-white"><div className="text-center"><FileQuestion className="mx-auto mb-3 size-12 opacity-70" /><p className="mb-4">{t('viewer.videoFail')}</p><button type="button" className="btn" onClick={onOpenExternal}><ExternalLink className="size-4" />{t('cmd.open')}</button></div></div>
-        : <video ref={v} key={src} src={src} autoPlay className="size-full object-contain" onClick={toggle} onDoubleClick={fs}
+        : <video ref={v} key={src} src={src} autoPlay preload="auto" playsInline className="size-full object-contain" onClick={toggle} onDoubleClick={fs}
             onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} onError={() => setBad(true)}
             onTimeUpdate={(ev) => setCur(ev.currentTarget.currentTime)} onLoadedMetadata={(ev) => setDur(ev.currentTarget.duration)}
             onProgress={(ev) => { const b = ev.currentTarget.buffered; if (b.length) setBuf(b.end(b.length - 1)); }} />}
@@ -291,6 +291,10 @@ export function Viewer() {
   const go = (d: number) => guard(() => { if (list.length > 1 && idx >= 0) openModal('viewer', list[(idx + d + list.length) % list.length]); });
   const close = () => guard(() => closeModal('viewer'));
   const k = e ? previewKind(e) : 'none';
+  useEffect(() => { // warm the cache with the next and previous picture so browsing is instant
+    if (idx < 0 || list.length < 2) return;
+    for (const d of [1, -1]) { const n = list[(idx + d + list.length) % list.length]; if (previewKind(n) === 'img') new Image().src = convertFileSrc(n.path); }
+  }, [idx, list]);
   useEffect(() => {
     if (!e) return;
     const h = (ev: KeyboardEvent) => {
@@ -315,7 +319,7 @@ export function Viewer() {
         <IconButton icon={X} label={t('common.close')} kbd="Esc" onClick={close} className="!text-white" />
       </header>
       <div className="relative min-h-0 flex-1">
-        <div key={e.path + (editing ? 'e' : '')} className="size-full animate-[pop-in_var(--dur-normal)_var(--ease-decel)]">
+        <div key={e.path + (editing ? 'e' : '')} className="size-full animate-[fade-in_var(--dur-faster)_linear]">
           {k === 'img' && <ImageView e={e} editing={editing} onDirty={setDirty} saveRef={saveRef} onSaved={() => setDirty(false)} />}
           {k === 'vid' && <VideoView e={e} onOpenExternal={openExt} />}
         </div>

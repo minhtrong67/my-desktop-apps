@@ -1,10 +1,9 @@
 import { FolderIcon } from './FolderIcon';
 import { memo, useMemo, useRef, useState } from 'react';
-import { ChevronRight, HardDrive, Home, Monitor, Palette, Trash2 } from '../lib/icons';
-import { Switch } from './ui/Controls';
+import { ChevronRight, HardDrive, Home, Monitor, RotateLeft, Trash2 } from '../lib/icons';
 import { useExplorer, navigate, toggleTree, setActivePane } from '../store/explorer';
 import { useSettings } from '../store/settings';
-import { showMenu } from '../store/ui';
+import { showMenu, toast } from '../store/ui';
 import { useT } from '../lib/i18n';
 import { baseName, HOME, parentOf, pk, RECYCLE, samePath } from '../lib/paths';
 import type { Drive, PaneId } from '../lib/types';
@@ -104,9 +103,9 @@ export function Sidebar() {
       <div className="mt-2 border-t border-outline-variant/50 pt-2">
         <NavItem id={id} icon={Trash2} tint={tc('recycle')} label={t('place.recycle')} path={RECYCLE} active={cur === RECYCLE} onClick={go(RECYCLE)} />
       </div>
-      <div className="mt-auto flex items-center justify-between gap-2 border-t border-outline-variant/50 px-3 pt-3 text-xs text-on-surface-variant">
-        <span className="flex min-w-0 items-center gap-2"><Palette className="size-4 flex-none" /><span className="truncate">{t('sidebar.colorful')}</span></span>
-        <Switch label={t('sidebar.colorful')} checked={colorful} onChange={(v) => useSettings.getState().set({ colorIcons: v })} />
+      <div className="mt-auto border-t border-outline-variant/50 px-1 pt-2">
+        <button type="button" disabled={!unpinned.length && !order.length} onClick={() => { useSettings.getState().set({ unpinned: [], quickOrder: [] }); toast(t('quick.restored'), 'success'); }}
+          className="btn !h-9 w-full !justify-start gap-2 !border-transparent !bg-transparent px-3 text-xs text-on-surface-variant hover:!bg-on-surface/5 disabled:opacity-40"><RotateLeft className="size-4 flex-none" /><span className="truncate">{t('quick.restore')}</span></button>
       </div>
       <span hidden>{parentOf('')}</span>
     </nav>

@@ -46,6 +46,7 @@ export const api = {
   compressItems: (paths: string[], destDir: string, name: string, kind: string) => call<string>('compress_items', { paths, destDir, name, kind }),
   previewText: (path: string) => call<string>('preview_text', { path }),
   readText: (path: string, limit = 262144) => call<string>('read_text', { path, limit }),
+  wallpaper: () => call<{ seed: string; thumb: string }>('wallpaper_info'),
   saveImage: (path: string, dataUrl: string, copy: boolean) => call<string>('save_image', { path, dataUrl, copy }),
   listArchive: (path: string) => call<string[]>('list_archive', { path }),
   startupPath: () => call<string | null>('startup_path'),

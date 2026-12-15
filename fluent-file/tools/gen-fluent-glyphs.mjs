@@ -1,6 +1,7 @@
 // Generates the Fluent System Icons data the app draws itself (outline, 24 px):
 //   src/lib/fluentGlyphs.generated.ts       every outline icon: name -> SVG path (Customize folder dialog)
 //   src/lib/fluentSolidGlyphs.generated.ts  the same icons, solid
+//   src/lib/aboutLogos.generated.ts         six logos for the About page
 //   src/lib/logoGlyphs.generated.ts         brand logos from Simple Icons (needs the dev dependency simple-icons; SI_BASE=<folder> overrides)
 //   src/lib/fileGlyphs.generated.ts    a Fluent glyph + tint for common file extensions
 //   node tools/gen-fluent-glyphs.mjs        (needs the dev dependency @fluentui/svg-icons; FSI=<folder> overrides its location)
@@ -33,6 +34,10 @@ const si = createRequire(path.join(process.env.SI_BASE || process.cwd(), 'packag
 const logos = {};
 for (const [k, v] of Object.entries(si)) if (k.startsWith('si') && v && v.path) logos[k] = [v.title, v.hex, v.path];
 write('src/lib/logoGlyphs.generated.ts', 'LOGOS', logos);
+// the few logos the About page shows (small, always bundled)
+const about = {};
+for (const k of ['siClaude', 'siTauri', 'siReact', 'siTypescript', 'siTailwindcss', 'siGithub']) if (logos[k]) about[k] = logos[k];
+write('src/lib/aboutLogos.generated.ts', 'LOGOS', about);
 
 // file types: [fluent icon, tint, ...extensions]
 const G = {

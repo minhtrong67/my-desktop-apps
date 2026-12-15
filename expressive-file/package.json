@@ -46,17 +46,18 @@
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.7.0",
     "knip": "^5.0.0",
+    "simple-icons": "^16.41.0",
     "tailwindcss": "^4.1.13",
     "typescript": "~5.6.3",
     "vite": "^6.3.5"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/minhtrong67/my-tauri-apps.git",
+    "url": "https://github.com/minhtrong67",
     "directory": "expressive-file"
   },
   "bugs": {
-    "url": "https://github.com/minhtrong67/my-tauri-apps/issues"
+    "url": "https://github.com/minhtrong67"
   },
-  "homepage": "https://github.com/minhtrong67/my-tauri-apps"
+  "homepage": "https://github.com/minhtrong67"
 }

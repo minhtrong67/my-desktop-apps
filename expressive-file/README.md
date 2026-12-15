@@ -9,11 +9,11 @@
 <img src="assets/banner.svg" alt="Expressive File" width="100%">
 
 [![Get it from Microsoft Store](https://img.shields.io/badge/Microsoft%20Store-Get%20it-6750A4?style=for-the-badge&logo=microsoftstore&logoColor=white)](https://apps.microsoft.com/detail/9MXJT3LSR34W)
-[![Releases](https://img.shields.io/badge/Download-Releases-2EA043?style=for-the-badge&logo=github&logoColor=white)](https://github.com/minhtrong67/my-tauri-apps/releases)
+[![Source](https://img.shields.io/badge/Open%20source-GitHub-2EA043?style=for-the-badge&logo=github&logoColor=white)](https://github.com/minhtrong67)
 
 ![Version](https://img.shields.io/badge/version-1.3.0-6750A4)
 ![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011-6750A4?logo=windows&logoColor=white)
-![License](https://img.shields.io/badge/license-MIT-2EA043)
+![Open source](https://img.shields.io/badge/open%20source-MIT-2EA043)
 ![Open source](https://img.shields.io/badge/open%20source-100%25-2EA043)
 
 [Features](#features) · [Screenshots](#screenshots) · [Install](#install) · [Build](#build-from-source) · [Contribute](CONTRIBUTING.md)
@@ -56,8 +56,8 @@ Expressive File is a **free and fully open source** file manager for Windows. It
 
 ## Features
 
-- **Drop Dock** (Ctrl+Shift+D): a temporary shelf. Drop files or folders on it, browse elsewhere, then drag them out into the folder you want (move, Ctrl to copy), or use *Move all here* / *Copy all here*.
-- **Built-in viewer**: Enter or double-click opens pictures and videos in the app. Pictures can be rotated, flipped, cropped and tuned (brightness, contrast, saturation, filters) and saved over the original or as a copy. Video has a full Material player (seek, volume, speed, loop, full screen).
+- **Drop Dock** (Ctrl+Shift+D, can be switched off in Settings): a temporary shelf. Drop files or folders on it, browse elsewhere, then drag them out into the folder you want (move, Ctrl to copy), or use *Move all here* / *Copy all here*.
+- **Built-in viewer** (off by default, switch in Settings): Enter or double-click opens pictures and videos in the app. Pictures can be rotated, flipped, cropped and tuned (brightness, contrast, saturation, filters) and saved over the original or as a copy. Video has a full Material player (seek, volume, speed, loop, full screen).
 - **Fonts**: Google Sans Flex (the Material 3 Expressive standard), Roboto Flex, Roboto, Inter, Noto Sans, or the system font with one switch.
 - **Material Symbols everywhere**, including file and folder icons; folders can get a colour and a Material Symbol.
 
@@ -98,7 +98,7 @@ Expressive File is a **free and fully open source** file manager for Windows. It
 <summary><b>Make it yours</b></summary>
 
 - Light, dark or system theme, Windows accent colour that follows the system (or your own)
-- One switch for **frosted glass** (Android 17 style translucent, blurred surfaces); off gives the plain Material 3 Expressive look
+- One switch for **frosted glass** (Android 17 style): translucent, blurred surfaces tinted with your own wallpaper colours, which also seed the Material You palette; off gives the plain Material 3 Expressive look
 - Material You colours from one seed colour (or your Windows accent), with five palette styles: Tonal Spot, Vibrant, Expressive, Neutral, Fidelity
 - Ten readable fonts including bundled Inter and Roboto; solid, outline or thin icons
 - English and Tiếng Việt, or follow Windows
@@ -130,7 +130,7 @@ The full list is in **Settings → General → Keyboard shortcuts**.
 
 **Installer:**
 
-1. Download the installer from [Releases](https://github.com/minhtrong67/my-tauri-apps/releases).
+1. Get the installer from the author's [GitHub profile](https://github.com/minhtrong67).
 2. Run `Expressive-File-Setup.exe` (per user, no administrator rights).
 3. If SmartScreen warns about an unsigned app: **More info → Run anyway**.
 
@@ -139,8 +139,8 @@ Requires Windows 10 or 11 (64-bit) with WebView2 (included in Windows 11). The f
 ## Build from source
 
 ```bash
-git clone https://github.com/minhtrong67/my-tauri-apps.git
-cd my-tauri-apps/expressive-file
+# get the source code from the author's GitHub profile: https://github.com/minhtrong67
+cd expressive-file
 pnpm install
 pnpm dev              # desktop app with hot reload
 pnpm build            # installer in target/release/bundle/nsis
@@ -183,7 +183,7 @@ expressive-file/
 
 ## Open source
 
-Expressive File is released under the [MIT License](LICENSE): use it, change it, share it. Contributions of every size are welcome, from a translation to a bug fix. Read [CONTRIBUTING.md](CONTRIBUTING.md) to get started.
+**Expressive File is open source.** It is released under the [MIT License](LICENSE): use it, change it, share it. The source code and the author's other projects are on GitHub: **[github.com/minhtrong67](https://github.com/minhtrong67)**. Contributions of every size are welcome, from a translation to a bug fix. Read [CONTRIBUTING.md](CONTRIBUTING.md) to get started.
 
 ## Credits
 

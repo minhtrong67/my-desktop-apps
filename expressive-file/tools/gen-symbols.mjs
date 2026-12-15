@@ -17,7 +17,7 @@ const MAP = {
   Check: ['check'], CheckCircle2: ['check_circle'], CheckSquare: ['check_box'], ChevronDown: ['keyboard_arrow_down', 'expand_more'], ChevronLeft: ['chevron_left'],
   ChevronRight: ['chevron_right'], ChevronUp: ['keyboard_arrow_up', 'expand_less'], ClipboardCopy: ['copy_all', 'content_copy'], ClipboardPaste: ['content_paste'],
   Clock: ['schedule'], Code2: ['code'], Columns2: ['view_column_2', 'view_column'], Command: ['keyboard_command_key', 'search'], Copy: ['content_copy'], Download: ['download'],
-  ExternalLink: ['open_in_new'], Eye: ['visibility'], EyeOff: ['visibility_off'], File: ['draft', 'description'], FileArchive: ['folder_zip'], FileAudio: ['audio_file'],
+  ExternalLink: ['open_in_new'], Eye: ['visibility'], EyeOff: ['visibility_off'], File: ['draft', 'description'], FileArchive: ['inventory_2', 'folder_zip'], FileAudio: ['audio_file'],
   FileCode2: ['code_blocks', 'code'], FileImage: ['image'], FilePlus: ['note_add'], FileQuestion: ['help'], FileSearch: ['find_in_page'], FileSpreadsheet: ['table_chart'],
   FileText: ['description'], FileVideo: ['video_file'], Filter: ['filter_list'], Folder: ['folder'], FolderClosed: ['folder'], FolderInput: ['drive_file_move'],
   FolderOpen: ['folder_open'], FolderOutput: ['drive_file_move'], FolderPlus: ['create_new_folder'], FolderSearch: ['folder_managed', 'search'], FolderTree: ['account_tree'],

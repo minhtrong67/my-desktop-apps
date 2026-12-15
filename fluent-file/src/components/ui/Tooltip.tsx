@@ -27,7 +27,7 @@ function Bubble({ a, side, label, kbd }: { a: Anchor; side: Side; label: string;
     setAt({ x: Math.round(x), y: Math.round(y) });
   }, [a, side, label, kbd]);
   return (
-    <div ref={el} role="tooltip" className="pointer-events-none fixed top-0 left-0 z-[300] flex w-max max-w-[min(20rem,calc(100vw-12px))] animate-[fade-in_.1s_linear] items-center gap-2 rounded-md border border-outline-variant bg-surface-high px-2.5 py-1.5 text-xs text-on-surface shadow-[var(--shadow-2)]"
+    <div ref={el} role="tooltip" className="pointer-events-none fixed top-0 left-0 z-[300] flex w-max max-w-[min(20rem,calc(100vw-12px))] animate-[fade-in_.1s_linear] items-center gap-2 rounded-md border border-outline-variant flyout bg-surface-high px-2.5 py-1.5 text-xs text-on-surface shadow-[var(--shadow-2)]"
       style={{ transform: at ? `translate(${at.x}px, ${at.y}px)` : 'translate(0,0)', visibility: at ? 'visible' : 'hidden' }}>
       <span className="whitespace-pre-line">{label}</span>
       {kbd && <span className="flex-none rounded bg-on-surface/8 px-1.5 py-0.5 text-[0.6875rem] text-on-surface-variant">{kbd}</span>}

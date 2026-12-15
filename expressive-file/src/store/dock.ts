@@ -2,8 +2,7 @@ import { create } from 'zustand';
 import { api } from '../lib/api';
 import { baseName, extOf, samePath } from '../lib/paths';
 import { useExplorer } from './explorer';
-import { toast } from './ui';
-import { t } from '../lib/i18n';
+import { getSettings } from './settings';
 
 /** The Drop Dock: a temporary shelf. Files and folders are put on it by reference (nothing is copied), kept while the user browses to the
  *  place they belong, then dragged out into a folder. Items survive a restart. */
@@ -14,12 +13,13 @@ const load = (): DockState => { try { const o = JSON.parse(localStorage.getItem(
 export const useDock = create<DockState>(() => load());
 useDock.subscribe((s) => { try { localStorage.setItem(KEY, JSON.stringify({ open: s.open, items: s.items })); } catch { /* storage unavailable */ } });
 
-export const toggleDock = (open?: boolean) => useDock.setState((s) => ({ open: open ?? !s.open }));
+export const toggleDock = (open?: boolean) => { if (getSettings().dockEnabled) useDock.setState((s) => ({ open: open ?? !s.open })); };
 export const removeFromDock = (path: string) => useDock.setState((s) => ({ items: s.items.filter((i) => !samePath(i.path, path)) }));
 export const clearDock = () => useDock.setState({ items: [] });
 
 /** puts paths on the dock (duplicates are ignored) and opens it */
 export function addToDock(paths: string[]) {
+  if (!getSettings().dockEnabled) return;
   const st = useExplorer.getState(); const known = [st.panes.a, st.panes.b].flatMap((p) => p?.entries ?? []);
   const have = useDock.getState().items; const fresh: DockItem[] = [];
   for (const p of paths) {
@@ -29,7 +29,6 @@ export function addToDock(paths: string[]) {
   }
   if (!fresh.length) { useDock.setState({ open: true }); return; }
   useDock.setState((s) => ({ open: true, items: [...s.items, ...fresh] }));
-  toast(t('dock.added', { n: fresh.length }), 'info', 1600);
   for (const f of fresh) if (!known.some((k) => samePath(k.path, f.path))) void api.itemProperties(f.path).then((pr) => { if (pr.isDir !== f.isDir) useDock.setState((s) => ({ items: s.items.map((i) => (samePath(i.path, f.path) ? { ...i, isDir: pr.isDir } : i)) })); }).catch(() => {});
 }
 /** after a move out of the dock: items whose file is gone from its old place leave the shelf */

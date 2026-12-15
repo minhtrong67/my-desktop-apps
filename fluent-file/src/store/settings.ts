@@ -23,6 +23,8 @@ export interface Settings {
   colorIcons: boolean;
   /** open pictures and videos in the app's own viewer (off, the default: the Windows default app) */
   appViewer: boolean;
+  /** the Dock: a temporary shelf for files */
+  dockEnabled: boolean;
   /** default Quick access folders the user removed (ids) */
   unpinned: string[];
   /** date / time display: 'auto' (system) or a pattern such as dd/MM/yyyy; 'custom' uses dateCustom (a full pattern incl. time) */
@@ -97,7 +99,7 @@ function systemLang(): 'en' | 'vi' {
 export const resolveLang = (mode: 'system' | 'en' | 'vi'): 'en' | 'vi' => (mode === 'system' ? systemLang() : mode);
 
 export const DEFAULTS: Settings = {
-  theme: 'system', seed: AUTO_SEED, font: 'system', effect: 'mica', driveStyle: 'bar', colorIcons: true, appViewer: false, unpinned: [], dateFmt: 'auto', dateCustom: 'dd/MM/yyyy HH:mm', timeFmt: 'auto', showSeconds: false, autoFitCols: false, sidebarW: 240, quickOrder: [], uiFont: 14, listFont: 14, startTab: 'home', startPath: '', folderSizes: true, menu: {}, customMenu: [], openApps: [], appsHidden: [], randomStyles: [], density: 'comfortable',
+  theme: 'system', seed: AUTO_SEED, font: 'system', effect: 'mica', driveStyle: 'bar', colorIcons: true, appViewer: false, dockEnabled: true, unpinned: [], dateFmt: 'auto', dateCustom: 'dd/MM/yyyy HH:mm', timeFmt: 'auto', showSeconds: false, autoFitCols: false, sidebarW: 240, quickOrder: [], uiFont: 14, listFont: 14, startTab: 'home', startPath: '', folderSizes: true, menu: {}, customMenu: [], openApps: [], appsHidden: [], randomStyles: [], density: 'comfortable',
   lang: systemLang(), langMode: 'system',
   view: 'details', sortKey: 'name', sortDir: 'asc', groupBy: 'none',
   showHidden: false, showExt: true, showChecks: false, showNav: true, showDetails: false, autoExpandTree: false,
@@ -119,7 +121,7 @@ function load(): Settings {
     s.uiFont = Math.max(11, Math.min(20, Number(s.uiFont) || 14)); s.listFont = Math.max(11, Math.min(22, Number(s.listFont) || 14));
     s.menu = { ...(raw.menu || {}) };
     if (!EFFECTS.includes(s.effect)) s.effect = 'mica';
-    if (!['system', 'arial', 'tahoma', 'verdana', 'calibri', 'trebuchet', 'bahnschrift', 'georgia', 'inter', 'roboto'].includes(s.font)) s.font = 'system'; // fonts that were removed fall back to the system font
+    if (!['system', 'arial', 'tahoma', 'calibri', 'inter', 'roboto'].includes(s.font)) s.font = 'system'; // fonts that were removed fall back to the system font
     if (!['bar', 'line', 'ring', 'gauge', 'blocks', 'tile'].includes(s.driveStyle)) s.driveStyle = 'bar';
     // the accent used to default to Windows blue (#0078D4); Automatic (follow Windows) is the default now
     if (!raw.seed || String(raw.seed).toLowerCase() === DEFAULT_SEED.toLowerCase()) s.seed = AUTO_SEED;

@@ -20,7 +20,9 @@ export interface Settings {
   font: string;
   systemFont: boolean;
   /** Enter / double-click on a picture or video opens the built-in viewer instead of another app */
-  builtinViewer: boolean;
+  mediaViewer: boolean;
+  /** the Drop Dock (temporary shelf) is available */
+  dockEnabled: boolean;
   /** window material: Frosted glass (default), Clear glass or Solid */
   effect: WindowEffect;
   /** how drive capacity is drawn on This PC and Home */
@@ -101,7 +103,7 @@ function systemLang(): 'en' | 'vi' {
 export const resolveLang = (mode: 'system' | 'en' | 'vi'): 'en' | 'vi' => (mode === 'system' ? systemLang() : mode);
 
 export const DEFAULTS: Settings = {
-  theme: 'system', seed: AUTO_SEED, variant: 'tonalSpot', font: 'expressive', systemFont: false, builtinViewer: true, effect: 'frosted', driveStyle: 'bar', colorIcons: true, unpinned: [], dateFmt: 'auto', dateCustom: 'dd/MM/yyyy HH:mm', timeFmt: 'auto', showSeconds: false, autoFitCols: false, sidebarW: 240, quickOrder: [], uiFont: 14, listFont: 14, startTab: 'home', startPath: '', folderSizes: true, menu: {}, customMenu: [], openApps: [], appsHidden: [], randomStyles: [], density: 'comfortable',
+  theme: 'system', seed: AUTO_SEED, variant: 'tonalSpot', font: 'expressive', systemFont: false, mediaViewer: false, dockEnabled: true, effect: 'frosted', driveStyle: 'bar', colorIcons: true, unpinned: [], dateFmt: 'auto', dateCustom: 'dd/MM/yyyy HH:mm', timeFmt: 'auto', showSeconds: false, autoFitCols: false, sidebarW: 240, quickOrder: [], uiFont: 14, listFont: 14, startTab: 'home', startPath: '', folderSizes: true, menu: {}, customMenu: [], openApps: [], appsHidden: [], randomStyles: [], density: 'comfortable',
   lang: systemLang(), langMode: 'system',
   view: 'details', sortKey: 'name', sortDir: 'asc', groupBy: 'none',
   showHidden: false, showExt: true, showChecks: false, showNav: true, showDetails: false, autoExpandTree: false,

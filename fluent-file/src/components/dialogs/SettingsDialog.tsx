@@ -1,11 +1,12 @@
 import { ScrollArea } from '../ui/ScrollTop';
 import { useEffect, useState } from 'react';
-import { FolderOpen, Shuffle, Clock, ArrowLeftRight, AppWindow, Pin, HardDrive, Plus, Check, Columns2, Eye, EyeOff, FileText, FolderTree, Globe, ImageIcon, Info, Languages, LayoutGrid, Maximize2, Monitor, Moon, Palette, Pipette, RotateCcw, Ruler, Save, Settings as Gear, Sparkles, Sun, Trash2, Type, History, Keyboard, TextCursorInput, Rows3, Rows4, ListChecks, Check as CheckIcon, PanelRight, AppWindowMac, Command } from '../../lib/icons';
+import { ExternalLink, Dock, FolderOpen, Shuffle, Clock, ArrowLeftRight, AppWindow, Pin, HardDrive, Plus, Check, Columns2, Eye, EyeOff, FileText, FolderTree, Globe, ImageIcon, Info, Languages, LayoutGrid, Maximize2, Monitor, Moon, Palette, Pipette, RotateCcw, Ruler, Save, Settings as Gear, Sparkles, Sun, Trash2, Type, History, Keyboard, TextCursorInput, Rows3, Rows4, ListChecks, Check as CheckIcon, PanelRight, AppWindowMac, Command } from '../../lib/icons';
 import { useSettings, resolveLang } from '../../store/settings';
 import { useUI, toast, openModal } from '../../store/ui';
 import { useT } from '../../lib/i18n';
 import { FONTS, PALETTE, validHex, LIGHT_SWATCH, AUTO_SEED, DEFAULT_SEED, EFFECTS, type SwatchDef, type WindowEffect } from '../../lib/theme';
 import { Slider } from '../ui/Slider';
+import { LOGOS as ABOUT_LOGOS } from '../../lib/aboutLogos.generated';
 import { MENU_DEFS, menuOn } from '../../lib/menuCatalog';
 import { BUILTIN_STYLES, expandPattern } from '../../lib/randomRename';
 import { fmtDate, formatPattern } from '../../lib/format';
@@ -178,17 +179,17 @@ function Files() {
     const ok = await confirmDialog({ title: t('settings.resetBtn'), message: t('settings.resetConfirm'), confirmLabel: t('settings.resetBtn'), confirmIcon: RotateCcw, tone: 'warning', icon: RotateCcw });
     if (ok) { S.reset(); toast(t('msg.resetDone'), 'success'); }
   };
-  const row = (icon: typeof Eye, key: string, k: 'showHidden' | 'showExt' | 'showChecks' | 'confirmDelete' | 'showNav' | 'showDetails' | 'autoExpandTree' | 'thumbnails' | 'rememberLayouts' | 'folderSizes' | 'appViewer') => (
+  const row = (icon: typeof Eye, key: string, k: 'showHidden' | 'showExt' | 'showChecks' | 'confirmDelete' | 'showNav' | 'showDetails' | 'autoExpandTree' | 'thumbnails' | 'rememberLayouts' | 'folderSizes' | 'appViewer' | 'dockEnabled') => (
     <SettingRow icon={icon} title={t('settings.' + key)} desc={t('settings.d.' + key)}><Switch label={t('settings.' + key)} checked={S[k]} onChange={(v) => S.set({ [k]: v })} /></SettingRow>
   );
   return (
     <>
-      <SectionCard title={t('settings.files')} reset={["view", "showHidden", "showExt", "showChecks", "thumbnails", "folderSizes", "rememberLayouts", "appViewer"]}>
+      <SectionCard title={t('settings.files')} reset={["view", "showHidden", "showExt", "showChecks", "thumbnails", "folderSizes", "rememberLayouts", "appViewer", "dockEnabled"]}>
         <SettingRow icon={LayoutGrid} title={t('settings.defaultView')} desc={t('settings.d.view')}>
           <Select ariaLabel={t('settings.defaultView')} value={S.view} onChange={(v) => S.set({ view: v })} width={190} options={[{ value: 'details', label: t('view.details') }, { value: 'large', label: t('view.large') }, { value: 'grid', label: t('view.medium') }, { value: 'small', label: t('view.small') }]} />
         </SettingRow>
         {row(EyeOff, 'showHidden', 'showHidden')}{row(FileText, 'showExt', 'showExt')}{row(ListChecks, 'showChecks', 'showChecks')}
-        {row(ImageIcon, 'thumbnails', 'thumbnails')}{row(HardDrive, 'folderSizes', 'folderSizes')}{row(Rows3, 'rememberLayouts', 'rememberLayouts')}{row(ImageIcon, 'appViewer', 'appViewer')}
+        {row(ImageIcon, 'thumbnails', 'thumbnails')}{row(HardDrive, 'folderSizes', 'folderSizes')}{row(Rows3, 'rememberLayouts', 'rememberLayouts')}{row(ImageIcon, 'appViewer', 'appViewer')}{row(Dock, 'dockEnabled', 'dockEnabled')}
         <SettingRow icon={ImageIcon} title={t('settings.clearCache')} desc={t('settings.d.clearCache')}><Button tone="tonal" small icon={Trash2} label={t('settings.clearCacheBtn')} onClick={() => void clear()} /></SettingRow>
       </SectionCard>
       <SectionCard title={t('settings.datetime')} reset={["dateFmt", "dateCustom", "timeFmt", "showSeconds"]}>
@@ -407,15 +408,18 @@ function MenuPrefs() {
   );
 }
 
+const GITHUB = 'https://github.com/minhtrong67';
+/** a small brand logo from the bundled Simple Icons paths (GitHub follows the text colour) */
+function Logo({ id, size = 18 }: { id: string; size?: number }) {
+  const l = ABOUT_LOGOS[id]; if (!l) return null;
+  return <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden className="flex-none"><path d={l[2]} fill={id === 'siGithub' ? 'currentColor' : '#' + l[1]} /></svg>;
+}
 function About() {
   const t = useT();
-  const rows: [string, string][] = [
-    [t('about.version'), APP_VERSION],
-    [t('about.author'), 'minhtrong67'],
-    [t('about.aiTitle'), 'Claude Sonnet 5.5'],
-    [t('about.builtTitle'), 'Tauri 2, React, TypeScript, Tailwind CSS'],
-    [t('about.platform'), 'Windows 10 / 11']
-  ];
+  const open = (url: string) => void api.openItem(url).catch(() => {});
+  const stack: [string, string][] = [['siTauri', 'Tauri 2'], ['siReact', 'React'], ['siTypescript', 'TypeScript'], ['siTailwindcss', 'Tailwind CSS']];
+  const row = (label: string, node: React.ReactNode) => <div className="flex min-h-[3.25rem] items-center justify-between gap-6 px-4 py-2"><dt className="text-on-surface-variant">{label}</dt><dd className="flex min-w-0 flex-wrap items-center justify-end gap-2 text-right">{node}</dd></div>;
+  const chip = 'inline-flex items-center gap-2 rounded-full border border-outline-variant bg-surface-container-low px-3 py-1';
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-5">
@@ -423,10 +427,15 @@ function About() {
         <div className="min-w-0">
           <h3 className="text-2xl leading-8 font-semibold">Fluent File</h3>
           <p className="text-on-surface-variant">{t('about.desc')}</p>
+          <div className="mt-2 flex flex-wrap gap-2 text-xs"><span className="rounded-full bg-primary/15 px-2.5 py-0.5 text-primary">v{APP_VERSION}</span><span className="rounded-full bg-[#2EA043]/15 px-2.5 py-0.5 text-[#2EA043]">{t('about.openSource')}</span></div>
         </div>
       </div>
       <dl className="card divide-y divide-outline-variant overflow-hidden">
-        {rows.map(([k, v]) => <div key={k} className="flex items-center justify-between gap-6 px-4 py-3"><dt className="text-on-surface-variant">{k}</dt><dd className="min-w-0 text-right">{v}</dd></div>)}
+        {row(t('about.author'), <button type="button" onClick={() => open(GITHUB)} className={`${chip} transition-colors duration-100 hover:bg-on-surface/8`}><Logo id="siGithub" /><span>minhtrong67</span><ExternalLink className="size-3.5 text-on-surface-variant" /></button>)}
+        {row(t('about.aiTitle'), <span className={chip}><Logo id="siClaude" /><span>Claude Sonnet 5.5</span></span>)}
+        {row(t('about.builtTitle'), stack.map(([id, name]) => <span key={id} className={chip}><Logo id={id} /><span>{name}</span></span>))}
+        {row(t('about.source'), <button type="button" onClick={() => open(GITHUB)} className="btn"><Logo id="siGithub" size={16} />{t('about.sourceBtn')}</button>)}
+        {row(t('about.platform'), <span>Windows 10 / 11</span>)}
       </dl>
     </div>
   );

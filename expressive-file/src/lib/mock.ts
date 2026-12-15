@@ -27,6 +27,7 @@ export async function mockInvoke(cmd: string, a: Record<string, unknown> = {}): 
     case 'item_properties': return { name: 'item', path: String(a.path), isDir: true, size: 12400000, files: 24, folders: 3, created: now, modified: now, accessed: now, readonly: false, hidden: false };
     case 'preview_text': return '# Notes\n\nHello from Expressive File.\n- fast\n- simple\n- beautiful';
     case 'file_data_url': { const c = document.createElement('canvas'); c.width = 1200; c.height = 800; const g = c.getContext('2d')!; const gr = g.createLinearGradient(0, 0, 1200, 800); gr.addColorStop(0, '#6750A4'); gr.addColorStop(1, '#F5B731'); g.fillStyle = gr; g.fillRect(0, 0, 1200, 800); g.fillStyle = '#fff'; g.beginPath(); g.arc(600, 400, 200, 0, 7); g.fill(); return c.toDataURL('image/png'); }
+    case 'wallpaper_info': { const c = document.createElement('canvas'); c.width = 192; c.height = 108; const g = c.getContext('2d')!; const gr = g.createLinearGradient(0, 0, 192, 108); gr.addColorStop(0, '#1b3a8a'); gr.addColorStop(0.55, '#3a7bd5'); gr.addColorStop(1, '#e8a0bf'); g.fillStyle = gr; g.fillRect(0, 0, 192, 108); return { seed: '#3A7BD5', thumb: c.toDataURL('image/jpeg') }; }
     case 'check_conflicts': return [];
     case 'save_image': return String(a.path);
     case 'paste_items': return (a.sources as string[]).map((s) => s);

@@ -131,7 +131,7 @@ export function NavBar({ id }: { id: PaneId }) {
           className="h-full min-w-0 flex-1 bg-transparent outline-none placeholder:text-on-surface-variant/80" onFocus={() => setFocus(true)} onBlur={() => window.setTimeout(() => setFocus(false), 120)}
           onKeyDown={(e) => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); window.clearTimeout(timer.current); void deepSearch(id, q.trim()); } else if (e.key === 'Escape') { e.preventDefault(); setQ(''); clearSearch(id); (e.currentTarget.closest('[data-pane]')?.querySelector('[data-list]') as HTMLElement | null)?.focus(); } }} />
         {focus && !q && history.length > 0 && (
-          <div className="anim-menu absolute top-10 right-0 left-0 z-40 rounded-lg border border-outline-variant bg-surface-container-high p-1 shadow-[var(--shadow-3)]" onPointerDown={(e) => e.preventDefault()}>
+          <div className="anim-menu absolute top-10 right-0 left-0 z-40 rounded-lg border border-outline-variant flyout bg-surface-container-high p-1 shadow-[var(--shadow-3)]" onPointerDown={(e) => e.preventDefault()}>
             <div className="flex items-center justify-between px-2 py-1 text-xs font-semibold text-on-surface-variant">{t('search.recent')}<button type="button" className="rounded px-2 font-normal text-primary hover:bg-primary/10" onClick={() => useSettings.getState().set({ searchHistory: [] })}>{t('search.clearHistory')}</button></div>
             {history.slice(0, 8).map((h) => <button key={h} type="button" className="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left hover:bg-on-surface/6" onClick={() => { setQ(h); void deepSearch(id, h); setFocus(false); }}><History className="size-4 text-on-surface-variant" /><span className="truncate">{h}</span></button>)}
           </div>
@@ -167,7 +167,7 @@ export function StatusBar({ id }: { id: PaneId }) {
         <IconButton icon={LayoutGrid} label={t('view.medium')} kbd="Ctrl+2" small on={L.view !== 'details'} side="top" onClick={() => setLayout(path, { view: L.view === 'details' ? 'grid' : L.view })} />
       </>}
       <IconButton icon={Columns2} label={t('view.dual')} kbd="F9" small on={S.dualPane} side="top" onClick={() => void toggleDual()} />
-      <IconButton icon={Dock} label={t('dock.title')} kbd="Ctrl+Shift+D" small on={dockOpen} side="top" onClick={() => useDock.getState().toggle()} />
+      {S.dockEnabled && <IconButton icon={Dock} label={t('dock.title')} kbd="Ctrl+Shift+D" small on={dockOpen} side="top" onClick={() => useDock.getState().toggle()} />}
       <IconButton icon={PanelRight} label={t('view.detailsPane')} kbd="Alt+P" small on={S.showDetails} side="top" onClick={() => S.set({ showDetails: !S.showDetails })} />
     </div>
   );

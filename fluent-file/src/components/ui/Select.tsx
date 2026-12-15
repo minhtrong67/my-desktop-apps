@@ -35,7 +35,7 @@ export function Select<T extends string>({ value, options, onChange, width = 220
         <ChevronDown className="size-4 text-on-surface-variant" strokeWidth={1.75} />
       </button>
       {open && rect && createPortal(
-        <div ref={list} data-select-pop role="listbox" className="anim-menu fixed z-[260] overflow-y-auto rounded-lg border border-outline-variant bg-surface-high p-1 shadow-[var(--shadow-3)]"
+        <div ref={list} data-select-pop role="listbox" className="anim-menu fixed z-[260] overflow-y-auto rounded-lg border border-outline-variant flyout bg-surface-high p-1 shadow-[var(--shadow-3)]"
           style={{ left: Math.max(8, Math.min(rect.left, innerWidth - Math.min(Math.max(rect.width, width), innerWidth - 16) - 8)), width: Math.min(Math.max(rect.width, width), innerWidth - 16), maxHeight: 280, ...(up ? { bottom: innerHeight - rect.top + 8, transformOrigin: 'bottom left' } : { top: rect.bottom + 8 }) }}>
           {options.map((o, i) => (
             <button key={o.value} data-i={i} type="button" role="option" aria-selected={o.value === value}

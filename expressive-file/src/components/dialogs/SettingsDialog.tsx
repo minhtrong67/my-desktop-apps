@@ -1,6 +1,7 @@
 import { ScrollArea } from '../ui/ScrollTop';
 import { useEffect, useState } from 'react';
-import { FolderOpen, Shuffle, Clock, ArrowLeftRight, AppWindow, Pin, HardDrive, Plus, Check, Columns2, Eye, EyeOff, FileText, FolderTree, Globe, ImageIcon, Info, Languages, LayoutGrid, Maximize2, Monitor, Moon, Palette, Pipette, RotateCcw, Ruler, Save, Settings as Gear, Sparkles, Sun, Trash2, Type, History, Keyboard, TextCursorInput, Rows3, Rows4, ListChecks, Check as CheckIcon, PanelRight, AppWindowMac, Command } from '../../lib/icons';
+import { FolderOpen, Shuffle, Clock, ArrowLeftRight, AppWindow, Pin, HardDrive, Plus, Check, Columns2, Eye, EyeOff, FileText, FolderTree, Globe, ImageIcon, Info, Languages, LayoutGrid, Maximize2, Monitor, Moon, Palette, Pipette, RotateCcw, Ruler, Save, Settings as Gear, Sparkles, Sun, Trash2, Type, History, Keyboard, TextCursorInput, Rows3, Rows4, ListChecks, Check as CheckIcon, PanelRight, AppWindowMac, Command, DockBottom, ExternalLink, Code2 } from '../../lib/icons';
+import { BRANDS } from '../../lib/brandLogos.generated';
 import { useSettings, resolveLang } from '../../store/settings';
 import { useUI, toast, openModal } from '../../store/ui';
 import { useT } from '../../lib/i18n';
@@ -165,9 +166,12 @@ function Files() {
   );
   return (
     <>
-      <SectionCard title={t('settings.viewer')} reset={["builtinViewer"]}>
+      <SectionCard title={t('settings.extras')} reset={["mediaViewer", "dockEnabled"]}>
         <SettingRow icon={ImageIcon} title={t('settings.viewer')} desc={t('settings.d.viewer')}>
-          <Switch label={t('settings.viewer')} checked={S.builtinViewer} onChange={(v) => S.set({ builtinViewer: v })} />
+          <Switch label={t('settings.viewer')} checked={S.mediaViewer} onChange={(v) => S.set({ mediaViewer: v })} />
+        </SettingRow>
+        <SettingRow icon={DockBottom} title={t('settings.dock')} desc={t('settings.d.dock')}>
+          <Switch label={t('settings.dock')} checked={S.dockEnabled} onChange={(v) => S.set({ dockEnabled: v })} />
         </SettingRow>
       </SectionCard>
       <SectionCard title={t('settings.files')} reset={["view", "showHidden", "showExt", "showChecks", "thumbnails", "folderSizes", "rememberLayouts"]}>
@@ -394,27 +398,64 @@ function MenuPrefs() {
   );
 }
 
+const GITHUB = 'https://github.com/minhtrong67';
+/** brand logo from Simple Icons; near-black brands follow the text colour so they stay visible in dark mode */
+function Brand({ name, size = 24 }: { name: string; size?: number }) {
+  const b = BRANDS[name]; const c = b[1].toLowerCase(); const dark = c === '#000000' || c === '#181717' || c === '#191919';
+  return <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden fill={dark ? 'currentColor' : b[1]} className="flex-none"><path d={b[0]} /></svg>;
+}
+const STACK: { id: string; label: string; note: string }[] = [
+  { id: 'tauri', label: 'Tauri 2', note: 'Desktop shell' }, { id: 'rust', label: 'Rust', note: 'Backend' }, { id: 'react', label: 'React', note: 'Interface' },
+  { id: 'typescript', label: 'TypeScript', note: 'Language' }, { id: 'vite', label: 'Vite', note: 'Build tool' }, { id: 'tailwind', label: 'Tailwind CSS', note: 'Styling' },
+  { id: 'material', label: 'Material 3', note: 'Expressive design' }
+];
 function About() {
   const t = useT();
-  const rows: [string, string][] = [
-    [t('about.version'), APP_VERSION],
-    [t('about.author'), 'minhtrong67'],
-    [t('about.aiTitle'), 'Claude Sonnet 5.5'],
-    [t('about.builtTitle'), 'Tauri 2, React, TypeScript, Tailwind CSS'],
-    [t('about.platform'), 'Windows 10 / 11']
-  ];
+  const open = (url: string) => { void api.openItem(url).catch(() => {}); };
+  const chip = 'rounded-full bg-on-primary-container/12 px-3 py-1 text-xs font-medium';
   return (
-    <div className="space-y-6">
-      <div className="flex items-center gap-5">
-        <img src={logo} alt="" width={72} height={72} draggable={false} className="size-[72px] flex-none" />
-        <div className="min-w-0">
-          <h3 className="text-2xl leading-8 font-semibold">Expressive File</h3>
-          <p className="text-on-surface-variant">{t('about.desc')}</p>
+    <div className="space-y-4">
+      <div className="flex items-center gap-5 rounded-[28px] bg-primary-container p-6 text-on-primary-container">
+        <img src={logo} alt="" width={88} height={88} draggable={false} className="size-[88px] flex-none" />
+        <div className="min-w-0 flex-1">
+          <h3 className="text-3xl leading-9 font-medium">Expressive File</h3>
+          <p className="mt-1 text-sm opacity-80">{t('about.desc')}</p>
+          <div className="mt-3 flex flex-wrap gap-2"><span className={chip}>{t('about.version')} {APP_VERSION}</span><span className={chip}>{t('about.openSource')}</span><span className={chip}>Windows 10 / 11</span></div>
         </div>
       </div>
-      <dl className="card divide-y divide-outline-variant overflow-hidden">
-        {rows.map(([k, v]) => <div key={k} className="flex items-center justify-between gap-6 px-4 py-3"><dt className="text-on-surface-variant">{k}</dt><dd className="min-w-0 text-right">{v}</dd></div>)}
-      </dl>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <section className="rounded-3xl bg-surface p-5">
+          <h4 className="mb-3 text-xs font-medium tracking-wide text-primary">{t('about.author')}</h4>
+          <div className="flex items-center gap-3">
+            <span className="grid size-12 flex-none place-items-center rounded-full bg-secondary-container text-on-secondary-container"><Brand name="github" size={26} /></span>
+            <div className="min-w-0 flex-1"><div className="truncate text-base font-medium">minhtrong67</div><div className="text-xs text-on-surface-variant">{t('about.authorRole')}</div></div>
+          </div>
+          <button type="button" onClick={() => open(GITHUB)} className="btn btn-sm btn-filled mt-4 w-full"><Brand name="github" size={18} />minhtrong67<ExternalLink /></button>
+        </section>
+        <section className="rounded-3xl bg-surface p-5">
+          <h4 className="mb-3 text-xs font-medium tracking-wide text-primary">{t('about.aiTitle')}</h4>
+          <div className="flex items-center gap-3">
+            <span className="grid size-12 flex-none place-items-center rounded-2xl bg-secondary-container"><Brand name="claude" size={28} /></span>
+            <div className="min-w-0 flex-1"><div className="truncate text-base font-medium">Claude Sonnet 5.5</div><div className="flex items-center gap-1.5 text-xs text-on-surface-variant"><Brand name="anthropic" size={13} />Anthropic</div></div>
+          </div>
+          <p className="mt-4 text-xs leading-5 text-on-surface-variant">{t('about.aiNote')}</p>
+        </section>
+      </div>
+      <section className="rounded-3xl bg-surface p-5">
+        <h4 className="mb-3 text-xs font-medium tracking-wide text-primary">{t('about.builtTitle')}</h4>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {STACK.map((s) => (
+            <div key={s.id} className="flex items-center gap-3 rounded-2xl bg-surface-container-highest px-3 py-2.5">
+              <Brand name={s.id} size={26} /><div className="min-w-0"><div className="truncate text-sm font-medium">{s.label}</div><div className="truncate text-xs text-on-surface-variant">{s.note}</div></div>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="flex items-center gap-4 rounded-3xl bg-surface p-5">
+        <span className="grid size-12 flex-none place-items-center rounded-full bg-tertiary-container text-on-tertiary-container"><Code2 /></span>
+        <div className="min-w-0 flex-1"><div className="text-base font-medium">{t('about.openSource')}</div><div className="text-xs text-on-surface-variant">{t('about.sourceNote')}</div></div>
+        <button type="button" onClick={() => open(GITHUB)} className="btn btn-sm"><Brand name="github" size={18} />{t('about.sourceCode')}</button>
+      </section>
     </div>
   );
 }

@@ -50,6 +50,9 @@ export const uiScale = (uiFont: number) => (uiFont || BASE_UI_FONT) / BASE_UI_FO
 /** Windows accent colour, filled in by the app when the accent is set to "Dynamic". */
 let systemAccent: string | null = null;
 export const setSystemAccent = (hex: string | null) => { systemAccent = hex && /^#[0-9a-f]{6}$/i.test(hex) ? hex : null; };
+/** dominant colour of the desktop wallpaper (Material You "wallpaper colours"); preferred over the Windows accent when known */
+let wallpaperSeed: string | null = null;
+export const setWallpaperSeed = (hex: string | null) => { wallpaperSeed = hex && /^#[0-9a-f]{6}$/i.test(hex) ? hex : null; };
 export const AUTO_SEED = 'auto';
 
 export const validHex = (s: unknown): s is string => typeof s === 'string' && /^#[0-9a-f]{6}$/i.test(s);
@@ -75,7 +78,7 @@ interface ThemeInput { theme: string; seed: string; font: string; /** use the OS
 /** Applies mode, Material You colours, font, UI size and density to <html>. Returns true when dark. */
 export function applyTheme(s: ThemeInput): boolean {
   const root = document.documentElement;
-  const seed = s.seed === AUTO_SEED ? systemAccent || DEFAULT_SEED : validHex(s.seed) ? s.seed : DEFAULT_SEED;
+  const seed = s.seed === AUTO_SEED ? wallpaperSeed || systemAccent || DEFAULT_SEED : validHex(s.seed) ? s.seed : DEFAULT_SEED;
   const dark = isDark(s.theme);
   const scheme = schemeFor(seed, dark, s.variant ?? 'tonalSpot');
   const c = (d: { getArgb: (x: DynamicScheme) => number }) => hexFromArgb(d.getArgb(scheme));

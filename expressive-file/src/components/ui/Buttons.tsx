@@ -24,7 +24,7 @@ IconButton.displayName = 'IconButton';
 export const CmdButton = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement> & { icon: LucideIcon; label: string; kbd?: string; hideLabel?: boolean; danger?: boolean; extra?: ReactNode }>(
   ({ icon: Icon, label, kbd, hideLabel, danger, extra, className = '', ...rest }, ref) => (
     <Tooltip label={label} kbd={kbd}>
-      <button ref={ref} type="button" className={`cmd ripple ${danger ? 'danger' : ''} ${className}`} {...rest}>
+      <button ref={ref} type="button" className={`cmd ripple ${hideLabel ? 'sq' : ''} ${danger ? 'danger' : ''} ${className}`} {...rest}>
         <Icon strokeWidth={1.75} />{!hideLabel && <span className="max-[1040px]:hidden">{label}</span>}{extra}
       </button>
     </Tooltip>

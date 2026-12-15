@@ -3,6 +3,7 @@
 import { useUI } from '../store/ui';
 import { parentOf, samePath } from './paths';
 import { addToDock, useDock } from '../store/dock';
+import { getSettings } from '../store/settings';
 
 /** `dragging.target` while the pointer is over the Drop Dock */
 export const DOCK_TARGET = '::dock::';
@@ -19,7 +20,7 @@ export function beginDrag(startEvent: PointerEvent | React.PointerEvent, paths: 
   const targetAt = (x: number, y: number, el: HTMLElement | null) => {
     const hit = el ?? (document.elementFromPoint(x, y) as HTMLElement | null);
     const dock = hit?.closest<HTMLElement>('[data-dock-drop]');
-    if (dock) return paths.every((s) => useDock.getState().items.some((i) => samePath(i.path, s))) ? null : dock; // the dock accepts anything that is not already on it
+    if (dock && getSettings().dockEnabled) return paths.every((s) => useDock.getState().items.some((i) => samePath(i.path, s))) ? null : dock; // the dock accepts anything that is not already on it
     const t = hit?.closest<HTMLElement>('[data-drop-path]') ?? null;
     if (!t) return null;
     const p = t.dataset.dropPath as string;

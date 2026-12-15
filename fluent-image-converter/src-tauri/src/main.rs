@@ -86,7 +86,23 @@ fn image_pdf(rgb: &image::RgbImage, out: &Path, quality: u8) -> Res {
 }
 
 /// Decode and apply the camera rotation stored in EXIF
+fn svg(path: &Path) -> Result<DynamicImage, String> {
+    use resvg::{tiny_skia, usvg};
+    let mut options = usvg::Options { resources_dir: path.parent().map(Into::into), ..Default::default() };
+    options.fontdb_mut().load_system_fonts();
+    let tree = usvg::Tree::from_data(&fs::read(path).map_err(s)?, &options).map_err(s)?;
+    let size = tree.size().to_int_size();
+    let mut map = tiny_skia::Pixmap::new(size.width(), size.height()).ok_or("Invalid SVG size")?;
+    resvg::render(&tree, tiny_skia::Transform::identity(), &mut map.as_mut());
+    let data = map.pixels().iter().flat_map(|p| {
+        let c = p.demultiply();
+        [c.red(), c.green(), c.blue(), c.alpha()]
+    }).collect();
+    image::RgbaImage::from_raw(size.width(), size.height(), data).map(DynamicImage::ImageRgba8).ok_or("Invalid SVG".into())
+}
+
 fn open(path: &Path) -> Result<DynamicImage, String> {
+    if path.extension().is_some_and(|e| e.eq_ignore_ascii_case("svg")) { return svg(path); }
     let mut decoder = ImageReader::open(path).map_err(s)?.with_guessed_format().map_err(s)?.into_decoder().map_err(s)?;
     let orientation = decoder.orientation().map_err(s)?;
     let mut img = DynamicImage::from_decoder(decoder).map_err(s)?;
@@ -111,8 +127,22 @@ fn picture(input: &Path, target: &str, out: &Path, quality: u8) -> Result<(), St
         };
     }
     if target == "ico" && (img.width() > 256 || img.height() > 256) { img = img.thumbnail(256, 256); }
+    if target == "avif" {
+        let file = std::io::BufWriter::new(fs::File::create(out).map_err(s)?);
+        let encoder = image::codecs::avif::AvifEncoder::new_with_speed_quality(file, 8, quality);
+        return img.to_rgba8().write_with_encoder(encoder).map_err(s);
+    }
+    if target == "ppm" { return img.to_rgb8().save_with_format(out, image::ImageFormat::Pnm).map_err(s); }
     let format = image::ImageFormat::from_extension(target).ok_or("Unsupported format")?;
     DynamicImage::ImageRgba8(img.to_rgba8()).save_with_format(out, format).map_err(s)
+}
+
+/// Only the author's GitHub pages may be opened
+#[tauri::command]
+fn open_url(url: String) {
+    if url.starts_with("https://github.com/minhtrong67") {
+        let _ = Command::new("explorer").arg(url).spawn();
+    }
 }
 
 #[tauri::command(async)]
@@ -128,7 +158,7 @@ fn convert(input: String, target: String, out_dir: Option<String>, quality: u8) 
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
-        .invoke_handler(tauri::generate_handler![convert, accent, elevated, reveal])
+        .invoke_handler(tauri::generate_handler![convert, accent, elevated, reveal, open_url])
         .run(tauri::generate_context!())
         .expect("error while running Fluent Image Converter");
 }

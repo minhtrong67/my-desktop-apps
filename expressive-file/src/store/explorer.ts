@@ -404,7 +404,7 @@ export function clearSearch(id: PaneId): boolean {
 export async function openEntry(e: Entry | undefined, id: PaneId) {
   if (!e) return;
   if (e.isDir) { await navigate(id, e.path); return; }
-  if (getSettings().builtinViewer && viewerKind(e)) { openModal('media', e); addRecent(e.path); return; }
+  if (getSettings().mediaViewer && viewerKind(e)) { openModal('media', e); addRecent(e.path); return; }
   try { await api.openItem(e.path); addRecent(e.path); } catch (err) { toast(errText(err), 'error'); }
 }
 export function openSelection(id: PaneId) {

@@ -11,7 +11,7 @@ export function SelectionBar() {
   if (n < 2) return null;
   const zips = selectedEntries(id).filter((e) => isArchive(e));
   return (
-    <div key="bar" className="pointer-events-auto absolute bottom-12 left-1/2 z-30 flex -translate-x-1/2 items-center gap-1 rounded-lg border border-outline-variant bg-surface-container-high py-1 pr-1 pl-3 text-on-surface shadow-[var(--shadow-3)] animate-[toast-in_.25s_var(--ease-fast)]">
+    <div key="bar" className="flyout pointer-events-auto absolute bottom-12 left-1/2 z-30 flex -translate-x-1/2 items-center gap-1 rounded-lg border border-outline-variant bg-surface-container-high py-1 pr-1 pl-3 text-on-surface shadow-[var(--shadow-3)] animate-[toast-in_.25s_var(--ease-fast)]">
       <span className="mr-2 whitespace-nowrap">{t('status.selected', { n })}</span>
       {zips.length > 0 && <IconButton icon={FileArchive} label={t('cmd.extractEach', { n: zips.length })} side="top" onClick={() => void extractArchives(id, zips, true)} />}
       {[

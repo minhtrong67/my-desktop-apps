@@ -13,7 +13,8 @@ import { Slider } from '../ui/Slider';
 import { IconButton } from '../ui/Buttons';
 
 /* ------------------------------------------------------------------ image: view */
-const GLASS = 'glass bg-[color-mix(in_oklab,var(--m-surface-container-high)_78%,transparent)] text-on-surface';
+/* The viewer sits on a dark scrim and never uses backdrop blur: blurring a picture or a playing video on every frame is what made it flicker. */
+const GLASS = 'bg-[color-mix(in_oklab,var(--m-surface-container-high)_94%,transparent)] text-on-surface shadow-[var(--shadow-3)]';
 
 /** shared geometry of an edit: rotation in quarter turns, screen-space flips, tone and an optional crop (fractions of the rotated image) */
 interface Edit { rot: number; fx: boolean; fy: boolean; bright: number; contrast: number; sat: number; gray: number; sepia: number; crop: { x: number; y: number; w: number; h: number } | null }
@@ -75,14 +76,16 @@ const FILTERS: { id: string; en: string; vi: string; p: Partial<Edit> }[] = [
 
 function ImageStage({ e, src, onSaved }: { e: Entry; src: string; onSaved: (path: string) => void }) {
   const t = useT(); const lang = useSettings((s) => s.lang);
-  const [z, setZ] = useState(1); const [pan, setPan] = useState({ x: 0, y: 0 }); const drag = useRef<{ x: number; y: number; ox: number; oy: number } | null>(null);
+  const [z, setZ] = useState(1); const [smooth, setSmooth] = useState(false); const [nat, setNat] = useState<{ w: number; h: number } | null>(null); const [pan, setPan] = useState({ x: 0, y: 0 }); const drag = useRef<{ x: number; y: number; ox: number; oy: number } | null>(null);
   const [editing, setEditing] = useState(false); const [ed, setEd] = useState<Edit>(NEUTRAL); const [tab, setTab] = useState<'adjust' | 'transform' | 'crop'>('adjust');
   const [aspect, setAspect] = useState('free'); const [img, setImg] = useState<HTMLImageElement | null>(null); const [busy, setBusy] = useState(false); const [bad, setBad] = useState(false);
   const cv = useRef<HTMLCanvasElement>(null);
   const stage = useRef<HTMLDivElement>(null); const [box, setBox] = useState({ w: 0, h: 0 });
   useEffect(() => { const el = stage.current; if (!el) return; const ro = new ResizeObserver(() => setBox({ w: el.clientWidth, h: el.clientHeight })); ro.observe(el); setBox({ w: el.clientWidth, h: el.clientHeight }); return () => ro.disconnect(); }, [editing, img]);
-  useEffect(() => { setZ(1); setPan({ x: 0, y: 0 }); setEditing(false); setEd(NEUTRAL); setImg(null); setBad(false); }, [src]);
-  const zoom = (d: number) => setZ((v) => Math.min(8, Math.max(0.2, +(v * d).toFixed(3))));
+  const viewRef = useRef<HTMLDivElement>(null); const [vbox, setVbox] = useState({ w: 0, h: 0 });
+  useEffect(() => { const el = viewRef.current; if (!el) return; const ro = new ResizeObserver(() => setVbox({ w: el.clientWidth, h: el.clientHeight })); ro.observe(el); setVbox({ w: el.clientWidth, h: el.clientHeight }); return () => ro.disconnect(); }, [editing]);
+  useEffect(() => { setZ(1); setPan({ x: 0, y: 0 }); setEditing(false); setEd(NEUTRAL); setImg(null); setBad(false); setNat(null); setSmooth(false); }, [src]);
+  const zoom = (d: number, animate = false) => { setSmooth(animate); setZ((v) => Math.min(8, Math.max(0.2, +(v * d).toFixed(3)))); };
 
   // editing works on a data URL of the file: the asset protocol would taint the canvas and block exporting
   useEffect(() => {
@@ -116,13 +119,18 @@ function ImageStage({ e, src, onSaved }: { e: Entry; src: string; onSaved: (path
 
   return (
     <div className="relative flex min-h-0 flex-1">
-      <div className="relative min-w-0 flex-1 overflow-hidden"
-        onWheel={(ev) => { if (!editing) zoom(ev.deltaY < 0 ? 1.15 : 1 / 1.15); }}
-        onPointerDown={(ev) => { if (editing) return; drag.current = { x: ev.clientX, y: ev.clientY, ox: pan.x, oy: pan.y }; (ev.currentTarget as HTMLElement).setPointerCapture(ev.pointerId); }}
+      <div ref={viewRef} className="relative min-w-0 flex-1 overflow-hidden"
+        onWheel={(ev) => { if (!editing) zoom(ev.deltaY < 0 ? 1.12 : 1 / 1.12); }}
+        onPointerDown={(ev) => { if (editing) return; setSmooth(false); drag.current = { x: ev.clientX, y: ev.clientY, ox: pan.x, oy: pan.y }; (ev.currentTarget as HTMLElement).setPointerCapture(ev.pointerId); }}
         onPointerMove={(ev) => { const d = drag.current; if (d) setPan({ x: d.ox + ev.clientX - d.x, y: d.oy + ev.clientY - d.y }); }} onPointerUp={() => { drag.current = null; }}
-        onDoubleClick={() => { if (!editing) { setZ(z === 1 ? 2 : 1); setPan({ x: 0, y: 0 }); } }}>
+        onDoubleClick={() => { if (!editing) { setSmooth(true); setZ(z === 1 ? 2 : 1); setPan({ x: 0, y: 0 }); } }}>
         {bad && <div className="grid size-full place-items-center text-white/80"><div className="text-center"><BrokenImage className="mx-auto mb-3 size-14 opacity-70" />{t('preview.none')}</div></div>}
-        {!editing && !bad && <img src={src} alt="" draggable={false} onError={() => setBad(true)} className="absolute top-1/2 left-1/2 max-h-full max-w-full select-none" style={{ transform: `translate(-50%,-50%) translate(${pan.x}px,${pan.y}px) scale(${z})`, transition: drag.current ? 'none' : 'transform var(--dur-spatial) var(--spring-spatial)' }} />}
+        {!editing && !bad && (() => {
+          // the picture is laid out at its final fitted size before it is shown, so it never appears huge and then shrinks
+          const k = nat && vbox.w && vbox.h ? Math.min(vbox.w / nat.w, vbox.h / nat.h, 1) : 0; const fw = nat ? Math.max(1, Math.round(nat.w * k)) : 0, fh = nat ? Math.max(1, Math.round(nat.h * k)) : 0;
+          return <img src={src} alt="" draggable={false} decoding="async" onLoad={(ev) => setNat({ w: ev.currentTarget.naturalWidth || 1, h: ev.currentTarget.naturalHeight || 1 })} onError={() => setBad(true)}
+            className="absolute top-1/2 left-1/2 max-w-none select-none" style={{ width: fw || undefined, height: fh || undefined, opacity: k ? 1 : 0, transform: `translate(-50%,-50%) translate(${pan.x}px,${pan.y}px) scale(${z})`, transition: smooth ? 'transform var(--dur-spatial) var(--spring-spatial)' : 'none', willChange: 'transform' }} />;
+        })()}
         {editing && (
           <div ref={stage} className="absolute inset-6 grid place-items-center">
             {!img ? <div className="skeleton size-1/2" /> : (() => {
@@ -139,8 +147,8 @@ function ImageStage({ e, src, onSaved }: { e: Entry; src: string; onSaved: (path
         )}
         {!editing && !bad && (
           <div className={`absolute bottom-6 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full px-2 py-1.5 ${GLASS}`} onPointerDown={(ev) => ev.stopPropagation()} onDoubleClick={(ev) => ev.stopPropagation()}>
-            <IconButton icon={ZoomOut} label="−" side="top" onClick={() => zoom(1 / 1.25)} /><span className="w-14 text-center text-sm font-medium tabular-nums">{Math.round(z * 100)}%</span>
-            <IconButton icon={ZoomIn} label="+" side="top" onClick={() => zoom(1.25)} /><IconButton icon={FitScreen} label={t('viewer.fit')} side="top" onClick={() => { setZ(1); setPan({ x: 0, y: 0 }); }} />
+            <IconButton icon={ZoomOut} label="−" side="top" onClick={() => zoom(1 / 1.25, true)} /><span className="w-14 text-center text-sm font-medium tabular-nums">{Math.round(z * 100)}%</span>
+            <IconButton icon={ZoomIn} label="+" side="top" onClick={() => zoom(1.25, true)} /><IconButton icon={FitScreen} label={t('viewer.fit')} side="top" onClick={() => { setSmooth(true); setZ(1); setPan({ x: 0, y: 0 }); }} />
             <i className="mx-1 h-6 w-px bg-outline-variant" />
             <button type="button" onClick={() => setEditing(true)} className="ripple inline-flex h-10 items-center gap-2 rounded-full bg-primary px-5 font-medium text-on-primary active:rounded-xl"><Pencil className="size-5" />{t('viewer.edit')}</button>
           </div>
@@ -267,7 +275,7 @@ export function MediaViewer() {
   if (!e || !kind) return null;
   const src = convertFileSrc(e.path) + (ver ? `?v=${ver}` : '');
   return createPortal(
-    <div className="fixed inset-0 z-[120] flex flex-col bg-[color-mix(in_oklab,black_86%,var(--primary))] anim-fade" style={{ backdropFilter: 'blur(24px) saturate(1.4)' }} role="dialog" aria-modal="true" aria-label={e.name}>
+    <div className="fixed inset-0 z-[120] flex flex-col bg-[color-mix(in_oklab,black_90%,var(--primary))] animate-[scrim-in_var(--dur-effects)_linear]" role="dialog" aria-modal="true" aria-label={e.name}>
       <header className="flex flex-none items-center gap-1 px-4 py-3 text-white">
         <IconButton icon={ArrowLeft} label={t('common.close')} kbd="Esc" onClick={() => closeModal('media')} className="!text-white" />
         <span className="ml-2 min-w-0 flex-1 truncate text-lg font-medium">{e.name}</span>
@@ -276,7 +284,7 @@ export function MediaViewer() {
         <IconButton icon={ExternalLink} label={t('cmd.open')} onClick={() => { void api.openItem(e.path).catch((err) => toast(errText(err), 'error')); }} className="!text-white" />
         <IconButton icon={X} label={t('common.close')} onClick={() => closeModal('media')} className="!text-white" />
       </header>
-      <div key={e.path} className="flex min-h-0 flex-1 animate-[fade-in_var(--dur-effects)_linear]">
+      <div key={e.path} className="flex min-h-0 flex-1">
         {kind === 'img' ? <ImageStage e={e} src={src} onSaved={() => setVer((v) => v + 1)} /> : <VideoStage e={e} src={src} onExternal={() => { void api.openItem(e.path).catch((err) => toast(errText(err), 'error')); }} />}
       </div>
     </div>, document.body);

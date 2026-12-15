@@ -267,7 +267,7 @@ export function itemMenuItems(id: PaneId): MenuItem[] {
   items.push({ sep: true });
   if (one?.isDir && ex().clip && p.path && !p.search) items.push({ label: t('cmd.pasteInto'), icon: ClipboardPaste, run: () => pasteClipboard(id, one.path) });
   if (one?.isDir && on('pin')) items.push({ label: isPinned(one.path) ? t('cmd.unpin') : t('cmd.pin'), icon: isPinned(one.path) ? PinOff : Pin, run: () => togglePin(one.path) });
-  items.push({ label: t('dock.add'), icon: DockBottom, run: () => addToDock(paths) });
+  if (getSettings().dockEnabled) items.push({ label: t('dock.add'), icon: DockBottom, run: () => addToDock(paths) });
   if (dirs && on('customize')) items.push({ label: t('cmd.customizeFolder'), icon: PaletteIcon, run: () => openModal('folderStyle', { paths }) });
   if (on('tag')) items.push({ label: t('tag.title'), icon: Tag, items: tagMenu(paths) });
   if (on('random')) items.push({ label: t('cmd.randomRename'), icon: Shuffle, items: randomMenu(id) });

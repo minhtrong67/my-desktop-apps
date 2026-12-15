@@ -16,7 +16,7 @@ export function ScrollTop({ target, className = 'bottom-4 right-5' }: { target: 
   return (
     <button type="button" aria-label={t('scroll.top')} title={t('scroll.top')} tabIndex={show ? 0 : -1}
       onClick={() => target.current?.scrollTo({ top: 0, behavior: 'smooth' })}
-      className={`absolute z-30 grid size-9 place-items-center rounded-full border border-outline-variant bg-surface-container-high text-on-surface shadow-[var(--shadow-2)] transition-[opacity,transform,background-color] duration-200 ease-fast hover:bg-surface-container-highest ${className} ${show ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-3 opacity-0'}`}>
+      className={`absolute z-30 grid size-9 place-items-center rounded-full border border-outline-variant flyout bg-surface-container-high text-on-surface shadow-[var(--shadow-2)] transition-[opacity,transform,background-color] duration-200 ease-fast hover:bg-surface-container-highest ${className} ${show ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-3 opacity-0'}`}>
       <ChevronUp className="size-5" strokeWidth={2} />
     </button>
   );

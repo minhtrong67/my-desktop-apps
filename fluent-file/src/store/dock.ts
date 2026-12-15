@@ -1,7 +1,5 @@
 import { create } from 'zustand';
 import { samePath } from '../lib/paths';
-import { toast } from './ui';
-import { t } from '../lib/i18n';
 
 /** Dock: a temporary shelf. Drop files here, browse to the folder you need, then drag them out. Items are paths (nothing is copied). */
 const KEY = 'fluent-file.dock.v1';
@@ -38,9 +36,6 @@ export const useDock = create<DockState>((set, get) => ({
 let timer = 0;
 useDock.subscribe((s) => { window.clearTimeout(timer); timer = window.setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify({ items: s.items, open: s.open })); } catch { /* quota */ } }, 200); });
 
-/** add files to the Dock and say so (used by in-app drags and by files dropped from Explorer) */
-export function addToDock(paths: string[]) {
-  const n = useDock.getState().add(paths);
-  toast(n === 0 ? t('dock.dup') : n === 1 ? t('dock.added1') : t('dock.addedN', { n }), n === 0 ? 'info' : 'success');
-}
+/** add files to the Dock (silently: the strip itself shows them) */
+export function addToDock(paths: string[]) { useDock.getState().add(paths); }
 export const inDock = (p: string) => useDock.getState().items.some((x) => samePath(x, p));

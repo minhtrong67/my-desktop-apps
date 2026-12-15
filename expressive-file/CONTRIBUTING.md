@@ -4,7 +4,7 @@ Thank you for helping. Expressive File is free and open source (MIT), and every 
 
 ## Ways to help
 
-- **Report a bug** or **suggest a feature** in [Issues](https://github.com/minhtrong67/my-tauri-apps/issues). A screenshot and your Windows version help a lot.
+- **Report a bug** or **suggest a feature** on the author's [GitHub profile](https://github.com/minhtrong67). A screenshot and your Windows version help a lot.
 - **Translate**: strings live in `src/lib/i18n` (`en.*.ts`, `vi.*.ts`). Add a language by copying one of them.
 - **Send a pull request**: fixes, small improvements and new features.
 

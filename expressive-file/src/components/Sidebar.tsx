@@ -19,7 +19,7 @@ function NavItem({ icon: Icon, tint, label, path, active, onClick, drive, id, de
       {trailing}
       <button type="button" title={path || label} data-drop-path={path && path !== HOME && path !== RECYCLE ? path : undefined} onClick={onClick} onPointerDown={onQuickDown}
         onContextMenu={(e) => { e.preventDefault(); showMenu(sidebarMenuItems(id, path, drive), e.clientX, e.clientY); }}
-        className="flex min-h-10 min-w-0 flex-1 items-center gap-3 rounded-[inherit] py-1.5 pr-4 pl-4 text-left">
+        className="flex min-h-9 min-w-0 flex-1 items-center gap-3 rounded-[inherit] py-1 pr-3 pl-3.5 text-left">
         {folder || !Icon ? <FolderIcon path={path} size={20} /> : <Icon solid={active} className={`size-[1.375rem] ${active && !tint ? 'text-on-secondary-container' : ''}`} style={tint ? { color: tint } : undefined} />}
         <span className="min-w-0 flex-1">
           <span className="block truncate">{label}</span>
@@ -88,9 +88,9 @@ export function Sidebar() {
   const qline = (i: number): 'before' | 'after' | undefined => (drag ? (drag.slot === i ? 'before' : drag.slot === quick.length && i === quick.length - 1 ? 'after' : undefined) : undefined);
   const tc = (k: string) => (colorful ? `var(--pc-${k})` : undefined);
   const go = (p: string) => () => void navigate(id, p);
-  const Sec = ({ children }: { children: string }) => <div className="px-4 pt-4 pb-1.5 text-xs font-medium tracking-wide text-on-surface-variant">{children}</div>;
+  const Sec = ({ children }: { children: string }) => <div className="px-3.5 pt-3 pb-1 text-xs font-medium tracking-wide text-on-surface-variant">{children}</div>;
   return (
-    <nav ref={navRef} aria-label={t('sidebar.aria')} className="glass flex h-full w-full flex-none flex-col gap-0.5 overflow-y-auto rounded-[28px] bg-surface px-2.5 pt-2.5 pb-3">
+    <nav ref={navRef} aria-label={t('sidebar.aria')} className="glass flex h-full w-full flex-none flex-col gap-0.5 overflow-y-auto rounded-[28px] bg-surface px-2 pt-2 pb-2">
       <NavItem id={id} icon={Home} tint={tc('home')} label={t('place.home')} path={HOME} active={cur === HOME} onClick={go(HOME)} />
       <Sec>{t('sidebar.quick')}</Sec>
       {quick.map((q, i) => q.placeId

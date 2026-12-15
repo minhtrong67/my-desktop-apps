@@ -9,7 +9,7 @@
 <img src="assets/banner.svg" alt="Fluent File" width="100%">
 
 [![Get it from Microsoft Store](https://img.shields.io/badge/Microsoft%20Store-Get%20it-0078D4?style=for-the-badge&logo=microsoftstore&logoColor=white)](https://apps.microsoft.com/detail/9MXJT3LSR34W)
-[![Releases](https://img.shields.io/badge/Download-Releases-2EA043?style=for-the-badge&logo=github&logoColor=white)](https://github.com/minhtrong67/my-tauri-apps/releases)
+[![Source code](https://img.shields.io/badge/Source%20code-minhtrong67-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/minhtrong67)
 
 ![Version](https://img.shields.io/badge/version-1.3.0-0067C0)
 ![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?logo=windows&logoColor=white)
@@ -22,7 +22,7 @@
 
 ---
 
-Fluent File is a **free and fully open source** file manager for Windows. It keeps what you use in File Explorer every day and adds what Explorer lacks, in a small native app built with Tauri.
+Fluent File is a **free and fully open source** (MIT) file manager for Windows. It keeps what you use in File Explorer every day and adds what Explorer lacks, in a small native app built with Tauri.
 
 ## Tech stack
 
@@ -126,7 +126,7 @@ The full list is in **Settings → General → Keyboard shortcuts**.
 
 **Installer:**
 
-1. Download the installer from [Releases](https://github.com/minhtrong67/my-tauri-apps/releases).
+1. Download the installer from the project page on my [GitHub profile](https://github.com/minhtrong67).
 2. Run `Fluent-File-Setup.exe` (per user, no administrator rights).
 3. If SmartScreen warns about an unsigned app: **More info → Run anyway**.
 
@@ -134,9 +134,10 @@ Requires Windows 10 or 11 (64-bit) with WebView2 (included in Windows 11). Mica 
 
 ## Build from source
 
+The source code is open (MIT). Find it on my GitHub profile: **[github.com/minhtrong67](https://github.com/minhtrong67)**.
+
 ```bash
-git clone https://github.com/minhtrong67/my-tauri-apps.git
-cd my-tauri-apps/fluent-file
+cd fluent-file
 pnpm install
 pnpm dev              # desktop app with hot reload
 pnpm build            # installer in target/release/bundle/nsis

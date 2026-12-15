@@ -25,11 +25,7 @@ export const FONTS: FontDef[] = [
   { id: 'system', label: null, stack: 'system-ui, "Segoe UI Variable Text", "Segoe UI", -apple-system, "Helvetica Neue", Arial, "Noto Sans", sans-serif' },
   { id: 'arial', label: 'Arial', stack: 'Arial, "Helvetica Neue", Helvetica, sans-serif' },
   { id: 'tahoma', label: 'Tahoma', stack: 'Tahoma, Geneva, sans-serif' },
-  { id: 'verdana', label: 'Verdana', stack: 'Verdana, Geneva, sans-serif' },
   { id: 'calibri', label: 'Calibri', stack: 'Calibri, Carlito, system-ui, sans-serif' },
-  { id: 'trebuchet', label: 'Trebuchet MS', stack: '"Trebuchet MS", system-ui, sans-serif' },
-  { id: 'bahnschrift', label: 'Bahnschrift', stack: 'Bahnschrift, "Segoe UI", system-ui, sans-serif' },
-  { id: 'georgia', label: 'Georgia', stack: 'Georgia, "Times New Roman", serif' },
   { id: 'inter', label: 'Inter', stack: '"Inter Variable", Inter, system-ui, sans-serif' },
   { id: 'roboto', label: 'Roboto', stack: '"Roboto Variable", Roboto, system-ui, sans-serif' }
 ];

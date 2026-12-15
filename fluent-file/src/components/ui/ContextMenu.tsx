@@ -6,7 +6,7 @@ import { closeMenu, useUI, type MenuItem } from '../../store/ui';
 function MenuList({ items, onClose, depth = 0 }: { items: MenuItem[]; onClose: () => void; depth?: number }) {
   const [open, setOpen] = useState<{ i: number; rect: DOMRect } | null>(null);
   return (
-    <div role="menu" className="min-w-[13.5rem] max-w-[22rem] rounded-lg border border-outline-variant bg-surface-container-high p-1 shadow-[var(--shadow-3)]" style={{ maxHeight: 'calc(100vh - 16px)', overflowY: 'auto' }}>
+    <div role="menu" className="min-w-[13.5rem] max-w-[22rem] rounded-lg border border-outline-variant flyout bg-surface-container-high p-1 shadow-[var(--shadow-3)]" style={{ maxHeight: 'calc(100vh - 16px)', overflowY: 'auto' }}>
       {items.map((it, i) => {
         if (it.sep) return <div key={i} className="mx-1 my-1 h-px bg-outline-variant" />;
         if (it.row) return (

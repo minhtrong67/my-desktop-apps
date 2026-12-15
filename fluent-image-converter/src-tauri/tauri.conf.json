@@ -4,7 +4,10 @@
   "version": "1.0.0",
   "identifier": "com.gnort67.fluentimageconverter",
   "build": {
-    "frontendDist": "../src"
+    "frontendDist": "../dist",
+    "devUrl": "http://localhost:1420",
+    "beforeDevCommand": "pnpm exec vite",
+    "beforeBuildCommand": "pnpm exec vite build"
   },
   "app": {
     "withGlobalTauri": true,
@@ -35,5 +38,6 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ]
-  }
+  },
+  "mainBinaryName": "fluent-image-converter"
 }

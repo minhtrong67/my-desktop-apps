@@ -158,8 +158,6 @@ export const enShort: Record<string, string> = {
   'dock.remove': "Remove from dock",
   'dock.reveal': "Show in File Explorer",
   'dock.nothing': "Everything on the dock is already in this folder",
-  'settings.viewer': "Built-in viewer",
-  'settings.d.viewer': "Enter or double-click opens pictures and videos in Expressive File, with basic editing for pictures. Off: use the default app",
   'viewer.edit': "Edit",
   'viewer.fit': "Fit to window",
   'viewer.adjust': "Adjust",
@@ -189,5 +187,16 @@ export const enShort: Record<string, string> = {
   'viewer.mute': "Mute",
   'viewer.speed': "Playback speed",
   'viewer.loop': "Loop",
-  'viewer.fullscreen': "Full screen"
+  'viewer.fullscreen': "Full screen",
+  'settings.extras': "Viewer and Drop Dock",
+  'settings.viewer': "Built-in image and video viewer",
+  'settings.d.viewer': "Enter or double-click opens pictures and videos in Expressive File, with basic picture editing. Off: they open in your default app",
+  'settings.dock': "Drop Dock",
+  'settings.d.dock': "A temporary shelf: drop files on it, browse elsewhere, then drag them out into a folder (Ctrl+Shift+D)",
+  'dock.peek': "Drop here to set aside",
+  'about.openSource': "Open source",
+  'about.authorRole': "Designer and developer",
+  'about.aiNote': "Expressive File was built with the help of an AI assistant.",
+  'about.sourceNote': "Free to use, read and improve. The source code is on the author GitHub profile.",
+  'about.sourceCode': "Source code"
 };

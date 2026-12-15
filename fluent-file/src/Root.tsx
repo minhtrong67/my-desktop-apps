@@ -107,7 +107,7 @@ export default function App() {
         <div aria-hidden={!nav} className={`flex-none overflow-hidden ${nav ? 'opacity-100' : 'opacity-0'}`}
           style={{ width: nav ? `min(${sidebarW}px, 45vw)` : 0, visibility: nav ? 'visible' : 'hidden', transition: resizing ? 'none' : `width .22s var(--ease-fast), opacity .18s linear, visibility 0s linear ${nav ? '0s' : '.22s'}` }}><Sidebar /></div>
         {nav && <SidebarGrip onResizing={setResizing} />}
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
+        <div className="relative flex min-h-0 min-w-0 flex-1 flex-col gap-2">
           <main className="relative flex min-h-0 min-w-0 flex-1 gap-2">
             {ready ? <><FilePane id="a" />{dual && <FilePane id="b" />}</> : <div className="grid flex-1 place-items-center"><Loader /></div>}
             <SelectionBar />

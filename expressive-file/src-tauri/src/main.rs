@@ -993,6 +993,96 @@ async fn save_image(path: String, data_url: String, copy: bool) -> Result<String
     .map_err(|e| e.to_string())?
 }
 
+/// What the frosted glass is made from: the dominant colour and a small copy of the user's desktop wallpaper.
+#[derive(serde::Serialize)]
+struct Wallpaper {
+    seed: String,
+    thumb: String,
+}
+
+fn wallpaper_path() -> Option<PathBuf> {
+    #[cfg(windows)]
+    {
+        if let Ok(out) = quiet(Command::new("reg")).args(["query", r"HKCU\Control Panel\Desktop", "/v", "WallPaper"]).output() {
+            let text = String::from_utf8_lossy(&out.stdout).to_string();
+            if let Some(line) = text.lines().find(|l| l.contains("WallPaper")) {
+                if let Some(v) = line.splitn(2, "REG_SZ").nth(1) {
+                    let p = PathBuf::from(v.trim());
+                    if p.is_file() {
+                        return Some(p);
+                    }
+                }
+            }
+        }
+        if let Some(d) = dirs::data_dir() {
+            let p = d.join("Microsoft").join("Windows").join("Themes").join("TranscodedWallpaper");
+            if p.is_file() {
+                return Some(p);
+            }
+        }
+    }
+    None
+}
+
+fn wp_b64(data: &[u8]) -> String {
+    const T: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity(data.len() / 3 * 4 + 4);
+    for c in data.chunks(3) {
+        let n = ((c[0] as u32) << 16) | ((*c.get(1).unwrap_or(&0) as u32) << 8) | (*c.get(2).unwrap_or(&0) as u32);
+        out.push(T[((n >> 18) & 63) as usize] as char);
+        out.push(T[((n >> 12) & 63) as usize] as char);
+        out.push(if c.len() > 1 { T[((n >> 6) & 63) as usize] as char } else { '=' });
+        out.push(if c.len() > 2 { T[(n & 63) as usize] as char } else { '=' });
+    }
+    out
+}
+
+/// Reads the desktop wallpaper and returns its most vivid dominant colour (the Material You seed) and a 192 px copy for the glass background.
+#[tauri::command]
+async fn wallpaper_info() -> Result<Wallpaper, String> {
+    tauri::async_runtime::spawn_blocking(|| {
+        let p = wallpaper_path().ok_or_else(|| "no wallpaper".to_string())?;
+        let img = image::ImageReader::open(&p)
+            .map_err(|e| e.to_string())?
+            .with_guessed_format()
+            .map_err(|e| e.to_string())?
+            .decode()
+            .map_err(|e| e.to_string())?;
+        let thumb = img.resize(192, 108, image::imageops::FilterType::Triangle).to_rgb8();
+        // dominant colour: 4096 colour buckets, each weighted by saturation and brightness so a vivid colour beats a large grey area
+        let mut score = vec![0f64; 4096];
+        let mut sum = vec![(0u64, 0u64, 0u64, 0u64); 4096];
+        for px in thumb.pixels() {
+            let [r, g, b] = px.0;
+            let mx = r.max(g).max(b) as f64;
+            let mn = r.min(g).min(b) as f64;
+            let sat = if mx > 0.0 { (mx - mn) / mx } else { 0.0 };
+            let val = mx / 255.0;
+            if val < 0.12 {
+                continue;
+            }
+            let k = (((r >> 4) as usize) << 8) | (((g >> 4) as usize) << 4) | ((b >> 4) as usize);
+            score[k] += 0.2 + sat * sat * 3.0 * (0.4 + 0.6 * val);
+            let s = &mut sum[k];
+            s.0 += r as u64;
+            s.1 += g as u64;
+            s.2 += b as u64;
+            s.3 += 1;
+        }
+        let best = (0..4096usize).max_by(|a, b| score[*a].partial_cmp(&score[*b]).unwrap_or(std::cmp::Ordering::Equal)).unwrap_or(0);
+        let s = sum[best];
+        let n = s.3.max(1);
+        let seed = format!("#{:02X}{:02X}{:02X}", s.0 / n, s.1 / n, s.2 / n);
+        let mut buf: Vec<u8> = Vec::new();
+        image::DynamicImage::ImageRgb8(thumb)
+            .write_to(&mut std::io::Cursor::new(&mut buf), image::ImageFormat::Jpeg)
+            .map_err(|e| e.to_string())?;
+        Ok(Wallpaper { seed, thumb: format!("data:image/jpeg;base64,{}", wp_b64(&buf)) })
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 /// Names inside an archive (zip, 7z, tar, rar, iso, cab ...), read with the `tar` that ships with Windows 10 / 11. At most 3000 entries.
 #[tauri::command]
 async fn list_archive(path: String) -> Result<Vec<String>, String> {
@@ -1229,6 +1319,7 @@ fn main() {
             preview_text,
             read_text,
             save_image,
+            wallpaper_info,
             list_archive,
             startup_path,
             cancel_op,
