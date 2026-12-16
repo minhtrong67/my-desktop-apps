@@ -732,8 +732,56 @@ async fn tools_available() -> Tools {
     }
 }
 
+/// PowerShell 7 (Microsoft Store alias or the MSI install), when it is installed.
+fn find_pwsh() -> Option<String> {
+    let local = std::env::var("LOCALAPPDATA").unwrap_or_default();
+    let pf = std::env::var("ProgramFiles").unwrap_or_default();
+    [
+        format!(r"{local}\Microsoft\WindowsApps\pwsh.exe"),
+        format!(r"{pf}\PowerShell\7\pwsh.exe"),
+    ]
+    .into_iter()
+    .find(|c| std::path::Path::new(c.as_str()).exists())
+}
+
+#[derive(serde::Serialize)]
+struct ShellInfo {
+    id: String,
+    label: String,
+}
+
+/// Command lines available on this PC for "Open in PowerShell": PowerShell 7 (with its version), Windows PowerShell, Windows Terminal, Command Prompt.
+#[tauri::command]
+async fn detect_shells() -> Result<Vec<ShellInfo>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut v: Vec<ShellInfo> = Vec::new();
+        if let Some(p) = find_pwsh() {
+            let label = quiet(Command::new(&p))
+                .arg("-v")
+                .output()
+                .ok()
+                .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+                .filter(|s| !s.is_empty())
+                .unwrap_or_else(|| "PowerShell 7".to_string());
+            v.push(ShellInfo { id: "pwsh".to_string(), label });
+        }
+        let root = std::env::var("SystemRoot").unwrap_or_else(|_| r"C:\Windows".to_string());
+        if std::path::Path::new(&format!(r"{root}\System32\WindowsPowerShell\v1.0\powershell.exe")).exists() {
+            v.push(ShellInfo { id: "winps".to_string(), label: "Windows PowerShell 5.1".to_string() });
+        }
+        let local = std::env::var("LOCALAPPDATA").unwrap_or_default();
+        if std::path::Path::new(&format!(r"{local}\Microsoft\WindowsApps\wt.exe")).exists() {
+            v.push(ShellInfo { id: "terminal".to_string(), label: "Windows Terminal".to_string() });
+        }
+        v.push(ShellInfo { id: "cmd".to_string(), label: "Command Prompt".to_string() });
+        Ok(v)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 /// Open an item with a well-known tool. `tool` is one of:
-/// terminal, powershell (PowerShell 7 when installed), code, notepad, winrar.
+/// terminal, powershell (PowerShell 7 when installed), pwsh, winps (Windows PowerShell), cmd, code, notepad, winrar.
 #[tauri::command]
 async fn open_with(tool: String, path: String) -> Result<(), String> {
     let p = PathBuf::from(&path);
@@ -767,6 +815,18 @@ async fn open_with(tool: String, path: String) -> Result<(), String> {
                 .find(|c| std::path::Path::new(c.as_str()).exists())
                 .cloned()
                 .unwrap_or_else(|| "powershell.exe".to_string());
+            quiet(Command::new("cmd"))
+                .args(["/C", "start", "", "/D", &dir_s, &exe])
+                .spawn()
+                .map(|_| ())
+                .map_err(|e| e.to_string())
+        }
+        "pwsh" | "winps" | "cmd" => {
+            let exe = match tool.as_str() {
+                "pwsh" => find_pwsh().ok_or_else(|| "no-pwsh".to_string())?,
+                "winps" => "powershell.exe".to_string(),
+                _ => "cmd.exe".to_string(),
+            };
             quiet(Command::new("cmd"))
                 .args(["/C", "start", "", "/D", &dir_s, &exe])
                 .spawn()
@@ -1468,6 +1528,7 @@ fn main() {
             preview_text,
             read_text,
             list_fonts,
+            detect_shells,
             shell_verbs,
             run_shell_verb,
             read_file_b64,

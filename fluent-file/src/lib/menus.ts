@@ -1,3 +1,4 @@
+import { shellLabel } from './shell';
 import {
   AppWindow, ArrowDownUp, CheckSquare, ClipboardCopy, ClipboardPaste, Columns2, Copy, Eye, FileArchive, FilePlus, Filter, FolderInput, FolderOpen,
   FolderPlus, FolderSearch, Image as ImageIcon, Info, LayoutGrid, List, Pencil, Pin, PinOff, Plus, RefreshCw, Scissors, SquareArrowOutUpRight,
@@ -142,7 +143,7 @@ function tagMenu(paths: string[]): MenuItem[] {
 }
 function toolItems(path: string): MenuItem[] {
   const T = ex().tools; const items: MenuItem[] = [];
-  items.push({ label: t('cmd.openPowerShell'), icon: Terminal, run: () => openWith('powershell', path) });
+  items.push({ label: shellLabel(), icon: Terminal, run: () => openWith('powershell', path) });
   if (T.code) items.push({ label: t('cmd.openCode'), icon: Code2, run: () => openWith('code', path) });
   return items;
 }
@@ -237,7 +238,7 @@ export function itemMenuItems(id: PaneId): MenuItem[] {
   if (one?.isDir) {
     if (on('newTab')) items.push({ label: t('cmd.openNewTab'), icon: Plus, run: () => newTab(id, one.path) });
     if (on('newWindow')) items.push({ label: t('cmd.openNewWindow'), icon: SquareArrowOutUpRight, run: () => openNewWindow(one.path) });
-    if (on('powershell')) items.push({ label: t('cmd.openPowerShell'), icon: Terminal, img: appIcon(POWERSHELL), kbd: 'Ctrl+Alt+T', run: () => openWith('powershell', one.path) });
+    if (on('powershell')) items.push({ label: shellLabel(), icon: Terminal, img: appIcon(POWERSHELL), kbd: 'Ctrl+Alt+T', run: () => openWith('powershell', one.path) });
     if (on('code') && T.code) items.push({ label: t('cmd.openCode'), icon: Code2, img: appIcon(knownApp('code')?.exe), run: () => openWith('code', one.path) });
   }
   if ((dirs || sel.every((e) => !e.isDir)) && on('openWith')) {
@@ -293,7 +294,7 @@ export function backgroundMenuItems(id: PaneId): MenuItem[] {
   if (on('paste')) items.push({ label: t('cmd.paste'), icon: ClipboardPaste, kbd: 'Ctrl+V', disabled: !ex().clip, run: () => pasteClipboard(id) });
   if (on('undo')) items.push({ label: t('cmd.undo'), icon: Undo2, kbd: 'Ctrl+Z', disabled: ex().undo.length === 0, run: undoLast });
   items.push({ sep: true });
-  if (on('powershell')) items.push({ label: t('cmd.openPowerShell'), icon: Terminal, img: appIcon(POWERSHELL), kbd: 'Ctrl+Alt+T', run: () => openWith('powershell', path) });
+  if (on('powershell')) items.push({ label: shellLabel(), icon: Terminal, img: appIcon(POWERSHELL), kbd: 'Ctrl+Alt+T', run: () => openWith('powershell', path) });
   if (on('code') && T.code) items.push({ label: t('cmd.openCode'), icon: Code2, img: appIcon(knownApp('code')?.exe), run: () => openWith('code', path) });
   if (on('openWith')) { const w = openWithItems([path], true, []); if (w.length) items.push({ label: t('cmd.openWith'), icon: AppWindow, items: w }); }
   if (on('newTab')) items.push({ label: t('cmd.openNewTab'), icon: Plus, run: () => newTab(id, path) });

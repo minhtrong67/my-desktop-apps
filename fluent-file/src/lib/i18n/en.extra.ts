@@ -175,7 +175,7 @@ export const enExtra: Record<string, string> = {
   "home.drivesFree": "{n} drives · {free} free",
   "home.recentCount": "{n} recent files",
   "status.hint": "Press Ctrl+K to open the command palette",
-  "cmd.customizeFolder": "Customize folder…",
+  "cmd.customizeFolder": "Customize folder",
   "folder.title": "Customize folder",
   "folder.color": "Color",
   "folder.glyph": "Icon",

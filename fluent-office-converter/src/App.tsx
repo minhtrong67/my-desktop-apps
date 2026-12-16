@@ -3,16 +3,30 @@ import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow, Effect, LogicalSize } from "@tauri-apps/api/window";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { open } from "@tauri-apps/plugin-dialog";
-import { openUrl } from "@tauri-apps/plugin-opener";
+import logo from "./assets/logo.png";
 
 const win = getCurrentWindow();
+
+const COLORS: [string, string][] = [["docx docm odt", "#185abd"], ["xls xlsx xlsm ods csv", "#107c41"], ["pptx pptm odp", "#c43e1c"], ["pdf", "#d93025"], ["png jpg jpeg bmp", "#8764b8"], ["txt md", "#5f6b7a"]];
+const FileIcon = ({ type }: { type: string }) => {
+  const color = COLORS.find(([list]) => list.split(" ").includes(type))?.[1] ?? "#5f6b7a";
+  return (
+    <svg width="32" height="38" viewBox="0 0 32 38" className="shrink-0" role="img" aria-label={type}>
+      <path d="M4 1h17l10 10v23a3 3 0 0 1-3 3H4a3 3 0 0 1-3-3V4a3 3 0 0 1 3-3z" fill="#fff" stroke={color} />
+      <path d="M21 1v10h10z" fill={color} opacity=".4" />
+      <rect x="1" y="20" width="30" height="12" fill={color} />
+      <text x="16" y="29" textAnchor="middle" fontSize="8" fontWeight="700" fill="#fff">{type.toUpperCase()}</text>
+    </svg>
+  );
+};
+const folderOf = (p: string) => p.replace(/[\\/][^\\/]*$/, "");
 const DEF = { lang: "system", theme: "system", accent: "auto", size: 14, bg: "mica", remember: true, max: false, out: "", dpi: 150 };
 type S = typeof DEF;
 type Item = { path: string; to: string; state: "" | "run" | "ok" | "err"; msg?: string };
 
 const T = {
-  en: { convert: "Convert", settings: "Settings", add: "Add files", drop: "Drop documents, sheets, slides, PDFs or images here", all: "Convert all", clear: "Clear list", done: "Conversion finished", fail: "Some files failed. Hover ✕ for details.", bad: "Unsupported file type", lang: "Language", theme: "Theme", system: "System", light: "Light", dark: "Dark", accent: "Accent color", auto: "Auto", text: "Text size", small: "Small", medium: "Medium", large: "Large", bg: "Window background", remember: "Remember window size", max: "Always start maximized", out: "Save to", same: "Same folder as source", pick: "Choose", reset: "Reset settings", about: "Converts office files offline on your PC. Open source, made with help from Claude Sonnet 5.5.", keep: "keep layout", merge: "Merge PDFs", split: "Split PDFs", ranges: "Pages: 1-3,5 (empty = every page)", dpi: "Image quality (DPI)", up: "Move up" },
-  vi: { convert: "Chuyển đổi", settings: "Cài đặt", add: "Thêm tệp", drop: "Kéo thả văn bản, bảng tính, trình chiếu, PDF hoặc ảnh vào đây", all: "Chuyển đổi tất cả", clear: "Xóa danh sách", done: "Đã chuyển đổi xong", fail: "Có tệp bị lỗi. Rê chuột vào ✕ để xem.", bad: "Định dạng không hỗ trợ", lang: "Ngôn ngữ", theme: "Giao diện", system: "Theo hệ thống", light: "Sáng", dark: "Tối", accent: "Màu nhấn", auto: "Tự động", text: "Cỡ chữ", small: "Nhỏ", medium: "Vừa", large: "Lớn", bg: "Nền cửa sổ", remember: "Ghi nhớ kích thước cửa sổ", max: "Luôn phóng to khi mở", out: "Lưu vào", same: "Cùng thư mục tệp gốc", pick: "Chọn", reset: "Khôi phục mặc định", about: "Chuyển đổi tệp văn phòng ngoại tuyến trên máy bạn. Mã nguồn mở, có sự hỗ trợ của Claude Sonnet 5.5.", keep: "giữ bố cục", merge: "Gộp PDF", split: "Tách PDF", ranges: "Trang: 1-3,5 (trống = từng trang)", dpi: "Độ nét ảnh (DPI)", up: "Đưa lên" },
+  en: { convert: "Convert", settings: "Settings", add: "Add files", drop: "Drop documents, sheets, slides, PDFs or images here", all: "Convert all", clear: "Clear list", done: "Conversion finished", fail: "Some files failed. Hover ✕ for details.", bad: "Unsupported file type", lang: "Language", theme: "Theme", system: "System", light: "Light", dark: "Dark", accent: "Accent color", auto: "Auto", text: "Text size", small: "Small", medium: "Medium", large: "Large", bg: "Window background", remember: "Remember window size", max: "Always start maximized", out: "Save to", same: "Same folder as source", pick: "Choose", reset: "Reset settings", about: "Converts documents, spreadsheets, slides, PDFs and images offline on your PC.", author: "Author", keep: "keep layout", merge: "Merge PDFs", split: "Split PDFs", ranges: "Pages: 1-3,5 (empty = every page)", dpi: "Image quality (DPI)", up: "Move up" },
+  vi: { convert: "Chuyển đổi", settings: "Cài đặt", add: "Thêm tệp", drop: "Kéo thả văn bản, bảng tính, trình chiếu, PDF hoặc ảnh vào đây", all: "Chuyển đổi tất cả", clear: "Xóa danh sách", done: "Đã chuyển đổi xong", fail: "Có tệp bị lỗi. Rê chuột vào ✕ để xem.", bad: "Định dạng không hỗ trợ", lang: "Ngôn ngữ", theme: "Giao diện", system: "Theo hệ thống", light: "Sáng", dark: "Tối", accent: "Màu nhấn", auto: "Tự động", text: "Cỡ chữ", small: "Nhỏ", medium: "Vừa", large: "Lớn", bg: "Nền cửa sổ", remember: "Ghi nhớ kích thước cửa sổ", max: "Luôn phóng to khi mở", out: "Lưu vào", same: "Cùng thư mục tệp gốc", pick: "Chọn", reset: "Khôi phục mặc định", about: "Chuyển đổi văn bản, bảng tính, trình chiếu, PDF và ảnh ngoại tuyến trên máy bạn.", author: "Tác giả", keep: "giữ bố cục", merge: "Gộp PDF", split: "Tách PDF", ranges: "Trang: 1-3,5 (trống = từng trang)", dpi: "Độ nét ảnh (DPI)", up: "Đưa lên" },
 };
 
 const GROUPS: [string, string][] = [
@@ -35,6 +49,7 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState("");
   const [ranges, setRanges] = useState("");
+  const [last, setLast] = useState("");
   const t = T[(s.lang === "system" ? (navigator.language.startsWith("vi") ? "vi" : "en") : s.lang) as "en" | "vi"];
   const set = (p: Partial<S>) => setS((o) => ({ ...o, ...p }));
 
@@ -91,9 +106,10 @@ export default function App() {
   const pdfs = items.filter((i) => ext(i.path) === "pdf").map((i) => i.path);
   const tool = async (jobs: Promise<string>[]) => {
     setBusy(true);
-    try { const done = await Promise.all(jobs); setToast(`${t.done}: ${done[0]}`); } catch (e) { setToast(String(e)); }
+    try { const done = await Promise.all(jobs); setLast(done[0]); setToast(t.done); } catch (e) { setToast(String(e)); }
     setBusy(false);
   };
+  const show = (path: string) => invoke("show", { path }).catch((e) => setToast(String(e)));
   const up = (n: number) => setItems((o) => { const a = [...o]; [a[n - 1], a[n]] = [a[n], a[n - 1]]; return a; });
   const finished = items.filter((i) => i.state === "ok" || i.state === "err").length;
   const percent = items.length ? Math.round((finished / items.length) * 100) : 0;
@@ -108,7 +124,7 @@ export default function App() {
   return (
     <div className="flex h-full flex-col">
       <header data-tauri-drag-region className="flex h-10 shrink-0 items-center gap-2 pl-3">
-        <span className="pointer-events-none grid size-5 place-items-center rounded bg-(--acc) text-xs text-white">⇄</span>
+        <img src={logo} alt="" className="pointer-events-none size-5" />
         <span className="pointer-events-none">Fluent Office Converter</span>
         <span data-tauri-drag-region className="h-full flex-1" />
         {([["─", () => win.minimize(), "Minimize"], ["▢", () => win.toggleMaximize(), "Maximize"], ["✕", () => win.close(), "Close"]] as const).map(([i, f, l]) => (
@@ -124,9 +140,10 @@ export default function App() {
         <main key="c" className="page flex min-h-0 flex-1 flex-col gap-3 px-4 pb-4">
           <div className="flex gap-2">
             <button disabled={busy} onClick={pick}>＋ {t.add}</button>
-            <button disabled={busy || !items.length} onClick={() => setItems([])}>🗑 {t.clear}</button>
+            <button disabled={busy || !items.length} onClick={() => { setItems([]); setLast(""); }}>🗑 {t.clear}</button>
             <button className="on ml-auto" disabled={busy || !items.some((i) => i.state !== "ok")} onClick={run}>▶ {t.all}</button>
           </div>
+          {last && <button title={last} onClick={() => show(last)} className="card page truncate text-left">📂 {last}</button>}
           {pdfs.length > 0 && <div className="card flex flex-wrap items-center gap-2">
             <button disabled={busy || pdfs.length < 2} onClick={() => tool([invoke<string>("merge", { inputs: pdfs, outDir: s.out })])}>⧉ {t.merge}</button>
             <input className="ml-auto w-64" placeholder={t.ranges} value={ranges} onChange={(e) => setRanges(e.target.value)} />
@@ -137,8 +154,11 @@ export default function App() {
             {!items.length && <button onClick={pick} className="h-full w-full !border-2 !border-dashed">{t.drop}</button>}
             {items.map((i, n) => (
               <div key={i.path} className="card page flex items-center gap-3">
-                <b className="w-12 text-(--acc)">{ext(i.path)}</b>
-                <span className="flex-1 truncate" title={i.path}>{i.path.split(/[\\/]/).pop()}</span>
+                <FileIcon type={ext(i.path)} />
+                <div className="min-w-0 flex-1">
+                  <div className="truncate" title={i.path}>{i.path.split(/[\\/]/).pop()}</div>
+                  {i.state === "ok" && i.msg && <button title={i.msg} onClick={() => show(i.msg!)} className="mt-1 block max-w-full truncate !border-0 !bg-transparent !p-0 text-xs text-(--acc) underline">📂 {folderOf(i.msg)}</button>}
+                </div>
                 <button title={t.up} disabled={busy || !n} onClick={() => up(n)}>↑</button>
                 <span title={i.msg}>{{ "": "", run: "⏳", ok: "✓", err: "✕" }[i.state]}</span>
                 <select disabled={busy} value={i.to} onChange={(e) => patch(i.path, { to: e.target.value, state: "" })}>
@@ -167,11 +187,15 @@ export default function App() {
             {s.out && <button onClick={() => set({ out: "" })}>✕</button>}
           </Row>
           <Row label={t.dpi}>{[96, 150, 300].map((d) => <button key={d} className={s.dpi === d ? "on" : ""} onClick={() => set({ dpi: d })}>{d}</button>)}</Row>
-          <div className="card space-y-2">
-            <b>⇄ Fluent Office Converter 1.2.0</b><p>{t.about}</p>
-            <button onClick={() => openUrl("https://github.com/minhtrong67")}>GitHub: minhtrong67</button>
+          <div className="card flex items-center gap-4">
+            <img src={logo} alt="" className="size-14" />
+            <div className="space-y-1">
+              <b className="text-base">Fluent Office Converter</b> <span className="opacity-60">1.3.0</span>
+              <p>{t.about}</p>
+              <p className="opacity-70">{t.author}: minhtrong67 · AI: Claude Sonnet 5.5</p>
+            </div>
           </div>
-          <button onClick={() => setS(DEF)}>↺ {t.reset}</button>
+          <button onClick={() => setS(DEF)} className="!border-[#c42b1c] !bg-[#c42b1c] font-semibold text-white">↺ {t.reset}</button>
         </main>
       )}
       {toast && <div className="card page fixed bottom-4 right-4 !bg-(--acc) text-white">{toast}</div>}

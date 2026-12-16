@@ -1,5 +1,11 @@
 /* Chữ ngắn gọn cho Cài đặt và các mục menu mới. Nạp sau cùng nên ghi đè vi.base / vi.extra. */
 export const viShort: Record<string, string> = {
+  'dock.full': 'Dock đã đầy (tối đa {n} mục)',
+  'cmd.openTerminal': 'Mở trong Terminal',
+  'cmd.openCmd': 'Mở trong Command Prompt',
+  'settings.shell': 'Dòng lệnh',
+  'settings.d.shell': 'Được mở bởi Open in PowerShell',
+  'shell.auto': 'Tự động',
   'settings.winIcons': 'Dùng icon Windows cho tệp và thư mục',
   'settings.d.winIcons': 'Tắt: dùng icon Fluent',
   'menu.shell': 'Mục menu của chương trình',

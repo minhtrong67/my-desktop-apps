@@ -7,6 +7,7 @@ import { baseName, BIN_PREFIX, crumbsOf, HOME, isVirtual, parentOf, pk, RECYCLE,
 import { computeView, layoutOf, type ViewOpts, type ViewResult } from '../lib/view';
 import { coll } from '../lib/format';
 import { isArchive, previewKind } from '../lib/fileTypes';
+import { shellTool } from '../lib/shell';
 import { getSettings, useSettings, type Layout } from './settings';
 import { t } from '../lib/i18n';
 import { dialog, openModal, patchOp, setLoading, setOp, toast } from './ui';
@@ -418,7 +419,7 @@ export async function openRecent(path: string) {
 }
 export const openNewWindow = (path: string | null) => api.newWindow(path).catch((err) => toast(errText(err), 'error'));
 export const revealItem = (path: string) => api.revealItem(path).catch((err) => toast(errText(err), 'error'));
-export const openWith = (tool: string, path: string) => api.openWith(tool, path).catch((err) => toast(errText(err), 'error'));
+export const openWith = (tool: string, path: string) => api.openWith(tool === 'powershell' ? shellTool() : tool, path).catch((err) => toast(errText(err), 'error'));
 export async function setWallpaper(path: string) { try { await api.setWallpaper(path); toast(t('msg.wallpaper'), 'success'); } catch (err) { toast(errText(err), 'error'); } }
 
 export function copyToClipboard(id: PaneId, cut: boolean) {

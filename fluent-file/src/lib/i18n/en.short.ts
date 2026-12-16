@@ -1,5 +1,11 @@
 /* Short, plain wording for Settings and the newer menu entries. Loaded last, so it overrides en.base / en.extra. */
 export const enShort: Record<string, string> = {
+  'dock.full': 'Dock is full (max {n} items)',
+  'cmd.openTerminal': 'Open in Terminal',
+  'cmd.openCmd': 'Open in Command Prompt',
+  'settings.shell': 'Command line',
+  'settings.d.shell': 'Started by Open in PowerShell',
+  'shell.auto': 'Automatic',
   'settings.winIcons': 'Windows icons for files and folders',
   'settings.d.winIcons': 'Off: Fluent icons',
   'menu.shell': 'Programs\' menu entries',

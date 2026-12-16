@@ -22,12 +22,11 @@ const GROUPS: { en: string; vi: string; rows: Row[] }[] = [
     ['Details view', 'Kiểu chi tiết', 'Ctrl+1'], ['Icon view', 'Kiểu biểu tượng', 'Ctrl+2'] ] },
 ];
 
-/** the list of every keyboard shortcut of the app */
-export function ShortcutsDialog() {
-  const t = useT(); const open = !!useUI((s) => s.modals.shortcuts); const vi = useSettings((s) => s.lang) === 'vi';
+/** every keyboard shortcut of the app, in groups (used by the dialog and by Settings > Keyboard shortcuts) */
+export function ShortcutsList() {
+  const vi = useSettings((s) => s.lang) === 'vi';
   return (
-    <Modal open={open} onClose={() => closeModal('shortcuts')} title={t('kb.title')} width={760} footer={<Button tone="filled" icon={Check} label={t('common.close')} onClick={() => closeModal('shortcuts')} data-autofocus />}>
-      <div className="grid max-h-[min(34rem,calc(100vh-13rem))] gap-x-8 gap-y-5 overflow-y-auto px-6 pb-4 sm:grid-cols-2">
+    <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
         {GROUPS.map((g) => (
           <section key={g.en}>
             <h3 className="mb-2 text-xs font-semibold tracking-wide text-on-surface-variant uppercase">{vi ? g.vi : g.en}</h3>
@@ -39,7 +38,16 @@ export function ShortcutsDialog() {
             </ul>
           </section>
         ))}
-      </div>
+    </div>
+  );
+}
+
+/** the list of every keyboard shortcut of the app */
+export function ShortcutsDialog() {
+  const t = useT(); const open = !!useUI((s) => s.modals.shortcuts);
+  return (
+    <Modal open={open} onClose={() => closeModal('shortcuts')} title={t('kb.title')} width={760} footer={<Button tone="filled" icon={Check} label={t('common.close')} onClick={() => closeModal('shortcuts')} data-autofocus />}>
+      <div className="max-h-[min(34rem,calc(100vh-13rem))] overflow-y-auto px-6 pb-4"><ShortcutsList /></div>
     </Modal>
   );
 }

@@ -1,8 +1,8 @@
 import { ScrollArea } from '../ui/ScrollTop';
 import { useEffect, useMemo, useState } from 'react';
-import { FileText as FileIconSvg, ExternalLink, Dock, Search as SearchIcon, FolderOpen, Clock, ArrowLeftRight, AppWindow, Pin, HardDrive, Plus, Check, Columns2, Eye, EyeOff, FileText, FolderTree, Globe, ImageIcon, Info, Languages, LayoutGrid, Maximize2, Monitor, Moon, Palette, Pipette, RotateCcw, Ruler, Save, Settings as Gear, Sparkles, Sun, Trash2, Type, History, Keyboard, TextCursorInput, Rows3, Rows4, ListChecks, Check as CheckIcon, PanelRight, AppWindowMac, Command } from '../../lib/icons';
+import { Terminal, FileText as FileIconSvg, ExternalLink, Dock, Search as SearchIcon, FolderOpen, Clock, ArrowLeftRight, AppWindow, Pin, HardDrive, Plus, Check, Columns2, Eye, EyeOff, FileText, FolderTree, Globe, ImageIcon, Info, Languages, LayoutGrid, Maximize2, Monitor, Moon, Palette, Pipette, RotateCcw, Ruler, Save, Settings as Gear, Sparkles, Sun, Trash2, Type, History, Keyboard, TextCursorInput, Rows3, Rows4, ListChecks, Check as CheckIcon, PanelRight, AppWindowMac  } from '../../lib/icons';
 import { useSettings, resolveLang } from '../../store/settings';
-import { useUI, toast, openModal } from '../../store/ui';
+import { useUI, toast } from '../../store/ui';
 import { useT } from '../../lib/i18n';
 import { SYSTEM_FONT_STACK, fontStack, PALETTE, validHex, LIGHT_SWATCH, AUTO_SEED, DEFAULT_SEED, EFFECTS, type SwatchDef, type WindowEffect } from '../../lib/theme';
 import { NumberField } from '../ui/NumberField';
@@ -18,6 +18,7 @@ import { Segmented, SectionCard, SettingRow, Switch } from '../ui/Controls';
 import { Button } from '../ui/Buttons';
 import { closeModal } from '../../store/ui';
 import { api } from '../../lib/api';
+import { ShortcutsList } from './ShortcutsDialog';
 import { appExists, appIcon, ensureIcons, refreshApps, useApps } from '../../lib/apps';
 import { confirmDialog, errText } from '../../store/explorer';
 import { fmtSize } from '../../lib/format';
@@ -25,7 +26,7 @@ import logo from '../../assets/logo.svg';
 import { toggleDual, TAGS } from '../../lib/menus';
 import { APP_VERSION } from '../../lib/constants';
 
-type PanelId = 'appearance' | 'general' | 'files' | 'menu' | 'about';
+type PanelId = 'appearance' | 'general' | 'files' | 'menu' | 'shortcuts' | 'about';
 
 /** One tile of the background-effect picker: a miniature window drawn on a colourful wallpaper, so the difference is visible at a glance. */
 function EffectPicker() {
@@ -147,9 +148,6 @@ function General() {
         <SettingRow icon={Pin} title={t('settings.quick')} desc={t('settings.d.quick')}>
           <Button tone="tonal" small icon={RotateCcw} label={t('settings.quickRestore')} disabled={S.unpinned.length === 0 && S.quickOrder.length === 0} onClick={() => S.set({ unpinned: [], quickOrder: [] })} />
         </SettingRow>
-      </SectionCard>
-      <SectionCard title={t('kb.title')}>
-        <SettingRow icon={Command} title={t('kb.title')} desc={t('kb.desc')}><Button tone="tonal" small icon={Command} label={t('kb.view')} onClick={() => openModal('shortcuts')} /></SettingRow>
       </SectionCard>
       {!packaged && (
         <SectionCard title={t('fm.title')}>
@@ -350,6 +348,22 @@ function ShellEntries() {
   );
 }
 
+/** which command line "Open in PowerShell" starts: only the ones installed on this PC are offered */
+function ShellChoice() {
+  const t = useT(); const S = useSettings();
+  const [shells, setShells] = useState<{ id: string; label: string }[]>([]);
+  useEffect(() => { let off = false; void api.detectShells().then((l) => { if (!off) setShells(l); }).catch(() => {}); return () => { off = true; }; }, []);
+  const cur = S.shellApp === 'auto' || shells.length === 0 || shells.some((x) => x.id === S.shellApp) ? S.shellApp : 'auto'; // a command line that is gone shows as Automatic
+  return (
+    <SectionCard title={t('settings.shell')} reset={['shellApp']}>
+      <SettingRow icon={Terminal} title={t('settings.shell')} desc={t('settings.d.shell')}>
+        <Select ariaLabel={t('settings.shell')} value={cur} width={260} onChange={(v) => S.set({ shellApp: v as typeof S.shellApp })}
+          options={[{ value: 'auto', label: t('shell.auto') }, ...shells.map((x) => ({ value: x.id, label: x.label }))]} />
+      </SettingRow>
+    </SectionCard>
+  );
+}
+
 function MenuPrefs() {
   const t = useT(); const S = useSettings(); useApps((a) => a.icons);
   const addCmd = async () => {
@@ -360,6 +374,7 @@ function MenuPrefs() {
   const groups = [['file', t('menu.file')], ['folder', t('menu.folder')], ['bg', t('menu.bg')]] as const;
   return (
     <>
+      <ShellChoice />
       {groups.map(([g, title]) => (
         <SectionCard key={g} title={title} reset={['menu']}>
           <div className="grid gap-1 sm:grid-cols-2">
@@ -457,6 +472,7 @@ export function SettingsDialog() {
     { id: 'general', icon: TextCursorInput, label: t('settings.general'), sub: t('settings.sub.general') },
     { id: 'files', icon: FolderTree, label: t('settings.files'), sub: t('settings.sub.files') },
     { id: 'menu', icon: Rows4, label: t('settings.menu'), sub: t('settings.sub.menu') },
+    { id: 'shortcuts', icon: Keyboard, label: t('kb.title'), sub: t('kb.desc') },
     { id: 'about', icon: Info, label: t('settings.about'), sub: t('settings.sub.about') }
   ];
   const cur = items.find((i) => i.id === panel) || items[0];
@@ -482,7 +498,7 @@ export function SettingsDialog() {
             {q.trim() ? (
               <div className="space-y-1.5">{hits.length === 0 ? <p className="px-2 py-6 text-center text-on-surface-variant">{t('settings.noResults')}</p> : hits.map((h, i) => (
                 <button key={i} type="button" onClick={() => jump(h)} className="flex w-full items-center justify-between gap-4 rounded-md border border-outline-variant bg-surface px-4 py-3 text-left transition-colors duration-100 hover:bg-on-surface/5"><span className="min-w-0"><span className="block truncate">{h.title}</span>{h.desc && <span className="block truncate text-xs text-on-surface-variant">{h.desc}</span>}</span><span className="flex-none rounded-full bg-primary/12 px-2.5 py-0.5 text-xs text-primary">{items.find((x) => x.id === h.panel)?.label}</span></button>))}</div>
-            ) : <>{panel === 'appearance' && <Appearance />}{panel === 'general' && <General />}{panel === 'files' && <Files />}{panel === 'menu' && <MenuPrefs />}{panel === 'about' && <About />}</>}
+            ) : <>{panel === 'appearance' && <Appearance />}{panel === 'general' && <General />}{panel === 'files' && <Files />}{panel === 'menu' && <MenuPrefs />}{panel === 'shortcuts' && <ShortcutsList />}{panel === 'about' && <About />}</>}
           </ScrollArea>
         </div>
       </div>

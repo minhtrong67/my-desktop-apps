@@ -23,6 +23,7 @@ export async function mockInvoke(cmd: string, a: Record<string, unknown> = {}): 
     case 'write_file_b64': return null;
     case 'shell_verbs': return [{ id: 'file|VSCode', label: 'Open with Code', scope: 'file', command: '"C:\\Code.exe" "%1"', exe: 'C:\\Code.exe' }, { id: 'folder|git_shell', label: 'Git Bash Here', scope: 'folder', command: '"C:\\git-bash.exe" "--cd=%1"', exe: 'C:\\git-bash.exe' }];
     case 'run_shell_verb': return null;
+    case 'detect_shells': return [{ id: 'pwsh', label: 'PowerShell 7.7.1' }, { id: 'winps', label: 'Windows PowerShell 5.1' }, { id: 'terminal', label: 'Windows Terminal' }, { id: 'cmd', label: 'Command Prompt' }];
     case 'list_fonts': return ['Arial', 'Calibri', 'Cambria', 'Consolas', 'Segoe UI', 'Tahoma', 'Verdana'];
     case 'search_dir': return entries(HOMEP + '\\Documents').filter((e) => e.name.toLowerCase().includes(String(a.query).toLowerCase()));
     case 'get_places': return ['home', 'desktop', 'documents', 'downloads', 'pictures', 'music', 'videos'].map((id) => ({ id, path: id === 'home' ? HOMEP : HOMEP + '\\' + id[0].toUpperCase() + id.slice(1) }));

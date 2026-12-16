@@ -1,3 +1,4 @@
+import { shellLabel } from '../../lib/shell';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FileSearch, Filter, FolderPlus, Palette, Pin, Plus, RefreshCw, Search, Settings as Gear, Columns2, Folder, FilePlus, Home, Monitor, Terminal, Undo2, SquareArrowOutUpRight } from '../../lib/icons';
 import { closeModal, openModal, useUI } from '../../store/ui';
@@ -35,7 +36,7 @@ export function CommandPalette() {
       { key: 'c-adv', label: t('cmd.advSearch'), icon: Filter, hint: 'Ctrl+Shift+F', run: () => openModal('search') },
       ...systemToolsMenu().filter((i) => !i.sep && i.run).map((i, n) => ({ key: 'c-sys' + n, label: `${t('sys.title')}: ${i.label}`, icon: i.icon!, hint: i.kbd, run: i.run! }))
     ];
-    if (real) cmds.push({ key: 'c-nf', label: t('new.folder'), icon: FolderPlus, hint: 'Ctrl+Shift+N', run: () => newItem(id, 'folder') }, { key: 'c-nt2', label: t('new.text'), icon: FilePlus, run: () => newItem(id, 'text') }, { key: 'c-term', label: t('cmd.openPowerShell'), icon: Terminal, run: () => openWith('powershell', path as string) });
+    if (real) cmds.push({ key: 'c-nf', label: t('new.folder'), icon: FolderPlus, hint: 'Ctrl+Shift+N', run: () => newItem(id, 'folder') }, { key: 'c-nt2', label: t('new.text'), icon: FilePlus, run: () => newItem(id, 'text') }, { key: 'c-term', label: shellLabel(), icon: Terminal, run: () => openWith('powershell', path as string) });
     const dirs: Cmd[] = [];
     const seen = new Set<string>();
     const add = (p: string, icon: IconType = Folder, hint?: string) => { if (seen.has(pk(p))) return; seen.add(pk(p)); dirs.push({ key: 'd-' + p, label: baseName(p), hint: hint || p, icon, run: () => navigate(id, p) }); };

@@ -75,11 +75,18 @@ async fn convert(input: String, to: String, out_dir: String, dpi: u32) -> Result
     blocking(move || run(&input, &to, &out_dir, dpi)).await
 }
 
+/// Opens an output folder, or reveals an output file inside its folder.
+#[tauri::command]
+fn show(path: String) -> Result<(), String> {
+    let result = if Path::new(&path).is_dir() { tauri_plugin_opener::open_path(&path, None::<&str>) } else { tauri_plugin_opener::reveal_item_in_dir(&path) };
+    result.map_err(|e| e.to_string())
+}
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![accent_color, convert, merge, split])
+        .invoke_handler(tauri::generate_handler![accent_color, convert, merge, split, show])
         .run(tauri::generate_context!())
         .expect("error while running app");
 }

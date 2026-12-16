@@ -380,7 +380,9 @@ kbd { font: inherit; font-size: .75rem; color: var(--on-surface-variant); }
 
 /* Dock: the strip lights up while something is dragged over it */
 .dock-zone { transition: background-color var(--dur-fast) linear, border-color var(--dur-fast) linear; }
-.dock-zone.drop-target { border-style: solid; border-color: var(--primary); background: color-mix(in oklab, var(--primary) 10%, transparent); }
+.dock-zone.drop-target { border-style: solid; border-color: var(--primary); background-image: linear-gradient(color-mix(in oklab, var(--primary) 12%, transparent), color-mix(in oklab, var(--primary) 12%, transparent)); } /* tint on top: the background colour (opaque while floating) stays */
+.dock-float { background-color: var(--flyout); } 
+:root[data-fx]:not([data-fx="none"]) .dock-float { background-color: var(--dialog); }
 
 /* a setting found through search flashes once */
 @keyframes row-flash { 0%, 60% { background-color: color-mix(in oklab, var(--primary) 22%, transparent); } }

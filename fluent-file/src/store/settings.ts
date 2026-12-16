@@ -1,6 +1,7 @@
 import type { FolderDesign } from '../lib/folderDesign';
 import { create } from 'zustand';
 import type { GroupBy, SortKey, TagId, ViewMode } from '../lib/types';
+import type { ShellApp } from '../lib/shell';
 import { AUTO_SEED, DEFAULT_SEED, type WindowEffect, EFFECTS } from '../lib/theme';
 
 export interface Layout { view?: ViewMode; sortKey?: SortKey; sortDir?: 'asc' | 'desc'; groupBy?: GroupBy }
@@ -54,6 +55,8 @@ export interface Settings {
   /** detected programs the user switched off in the "Open with" menu */
   appsHidden: string[];
   /** entries of installed programs (from the Windows menu) the user turned on, kept with their command so the menu needs no lookup */
+  /** command line started by "Open in PowerShell" */
+  shellApp: ShellApp;
   shellEntries: { id: string; label: string; scope: 'file' | 'folder' | 'bg'; command: string; exe: string }[];
   customMenu: { id: string; label: string; program: string; args: string; scope: 'file' | 'folder' | 'any' | 'bg' }[];
   density: 'comfortable' | 'compact';
@@ -102,7 +105,7 @@ function systemLang(): 'en' | 'vi' {
 export const resolveLang = (mode: 'system' | 'en' | 'vi'): 'en' | 'vi' => (mode === 'system' ? systemLang() : mode);
 
 export const DEFAULTS: Settings = {
-  theme: 'system', seed: AUTO_SEED, font: 'system', effect: 'mica', driveStyle: 'bar', colorIcons: true, winIcons: false, appViewer: false, shellEntries: [], dockEnabled: true, unpinned: [], dateFmt: 'auto', dateCustom: 'dd/MM/yyyy HH:mm', timeFmt: 'auto', showSeconds: false, autoFitCols: false, sidebarW: 240, quickOrder: [], uiFont: 14, listFont: 14, startTab: 'home', startPath: '', folderSizes: true, menu: {}, customMenu: [], openApps: [], appsHidden: [], density: 'comfortable',
+  theme: 'system', seed: AUTO_SEED, font: 'system', effect: 'mica', driveStyle: 'bar', colorIcons: true, winIcons: false, appViewer: false, shellEntries: [], shellApp: 'auto', dockEnabled: true, unpinned: [], dateFmt: 'auto', dateCustom: 'dd/MM/yyyy HH:mm', timeFmt: 'auto', showSeconds: false, autoFitCols: false, sidebarW: 240, quickOrder: [], uiFont: 14, listFont: 14, startTab: 'home', startPath: '', folderSizes: true, menu: {}, customMenu: [], openApps: [], appsHidden: [], density: 'comfortable',
   lang: systemLang(), langMode: 'system',
   view: 'details', sortKey: 'name', sortDir: 'asc', groupBy: 'none',
   showHidden: false, showExt: true, showChecks: false, showNav: true, showDetails: false, autoExpandTree: false,
@@ -134,6 +137,7 @@ function load(): Settings {
     if (!Array.isArray(s.openApps)) s.openApps = [];
     if (!Array.isArray(s.appsHidden)) s.appsHidden = [];
     if (!Array.isArray(s.shellEntries)) s.shellEntries = [];
+    if (!['auto', 'pwsh', 'winps', 'terminal', 'cmd'].includes(s.shellApp)) s.shellApp = 'auto';
     delete (s as { randomStyles?: unknown }).randomStyles; // custom random rename styles were removed
     if (!Array.isArray(s.unpinned)) s.unpinned = [];
     if (!Array.isArray(s.quickOrder)) s.quickOrder = [];

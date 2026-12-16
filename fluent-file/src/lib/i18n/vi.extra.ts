@@ -175,7 +175,7 @@ export const viExtra: Record<string, string> = {
   "home.drivesFree": "{n} ổ đĩa · còn trống {free}",
   "home.recentCount": "{n} tệp gần đây",
   "status.hint": "Nhấn Ctrl+K để mở bảng lệnh",
-  "cmd.customizeFolder": "Tùy chỉnh thư mục…",
+  "cmd.customizeFolder": "Tùy chỉnh thư mục",
   "folder.title": "Tùy chỉnh thư mục",
   "folder.color": "Màu sắc",
   "folder.glyph": "Biểu tượng",

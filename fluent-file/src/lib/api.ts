@@ -47,6 +47,7 @@ export const api = {
   previewText: (path: string) => call<string>('preview_text', { path }),
   shellVerbs: () => call<{ id: string; label: string; scope: 'file' | 'folder' | 'bg'; command: string; exe: string }[]>('shell_verbs'),
   runShellVerb: (command: string, path: string) => call<void>('run_shell_verb', { command, path }),
+  detectShells: () => call<{ id: string; label: string }[]>('detect_shells'),
   listFonts: () => call<string[]>('list_fonts'),
   readFileB64: (path: string) => call<string>('read_file_b64', { path }),
   writeFileB64: (path: string, data: string) => call<void>('write_file_b64', { path, data }),

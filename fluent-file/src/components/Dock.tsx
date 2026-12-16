@@ -37,7 +37,7 @@ function Zone({ overlay }: { overlay?: boolean }) {
   const t = useT();
   const items = useDock((s) => s.items); const clear = useDock((s) => s.clear);
   return (
-    <section data-dock-drop aria-label={t('dock.title')} className={`dock-zone flex h-[4.25rem] items-center gap-3 rounded-lg border border-dashed border-outline px-3 ${overlay ? 'pointer-events-auto flyout bg-[var(--flyout)] shadow-[var(--shadow-3)] anim-fade' : ''}`}>
+    <section data-dock-drop aria-label={t('dock.title')} className={`dock-zone flex h-[4.25rem] items-center gap-3 rounded-lg border border-dashed border-outline px-3 ${overlay ? 'dock-float pointer-events-auto shadow-[var(--shadow-3)] anim-fade' : ''}`}>
       <div className="flex flex-none items-center gap-2 text-on-surface-variant"><DockIcon className="size-5" /><span className="font-semibold text-on-surface">{t('dock.title')}</span>{items.length > 0 && <span className="rounded-full bg-primary/15 px-2 text-xs text-primary">{items.length}</span>}</div>
       {items.length === 0
         ? <div className="min-w-0 flex-1 truncate text-on-surface-variant">{t('dock.empty')}</div>

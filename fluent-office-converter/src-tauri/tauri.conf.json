@@ -1,4 +1,46 @@
-{"$schema":"https://schema.tauri.app/config/2","productName":"fluent-office-converter","version":"1.2.0","identifier":"com.gnort67.fluentofficeconverter",
-"build":{"beforeDevCommand":"pnpm dev","devUrl":"http://localhost:1420","beforeBuildCommand":"pnpm build","frontendDist":"../dist"},
-"app":{"windows":[{"title":"Fluent Office Converter","width":900,"height":620,"minWidth":640,"minHeight":440,"decorations":false,"transparent":true,"center":true}],"security":{"csp":null}},
-"bundle":{"active":true,"targets":["nsis","msi"],"icon":["icons/icon.png","icons/icon.ico"]}}
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "fluent-office-converter",
+  "version": "1.3.0",
+  "identifier": "com.gnort67.fluentofficeconverter",
+  "build": {
+    "beforeDevCommand": "pnpm dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "pnpm build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Fluent Office Converter",
+        "width": 900,
+        "height": 620,
+        "minWidth": 640,
+        "minHeight": 440,
+        "decorations": false,
+        "transparent": true,
+        "center": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis",
+      "msi"
+    ],
+    "icon": [
+      "icons/icon.png",
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "nsis": {
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico"
+      }
+    }
+  }
+}
