@@ -1,5 +1,14 @@
 /* Short, plain wording for Settings and the newer menu entries. Loaded last, so it overrides en.base / en.extra. */
 export const enShort: Record<string, string> = {
+  'settings.winIcons': 'Windows icons for files and folders',
+  'settings.d.winIcons': 'Off: Fluent icons',
+  'menu.shell': 'Programs\' menu entries',
+  'menu.shell.hint': 'Entries that installed programs add to the Windows right-click menu. Turn one on to show it here too.',
+  'menu.shell.none': 'No entries found',
+  'menu.addProgram': 'Add a program…',
+  'menu.advanced': 'Advanced',
+  'settings.search': 'Search settings',
+  'settings.noResults': 'No matching settings',
   'about.openSource': 'Open source',
   'about.source': 'Source code',
   'about.sourceBtn': 'GitHub profile',

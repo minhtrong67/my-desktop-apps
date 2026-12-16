@@ -1,4 +1,4 @@
-import { FolderIcon } from './FolderIcon';
+import { FileIcon } from './FileIcon';
 import { memo, useMemo, useRef, useState } from 'react';
 import { ChevronRight, HardDrive, Home, Monitor, RotateLeft, Trash2 } from '../lib/icons';
 import { useExplorer, navigate, toggleTree, setActivePane } from '../store/explorer';
@@ -21,7 +21,7 @@ function NavItem({ icon: Icon, tint, label, path, active, onClick, drive, id, de
       <button type="button" title={path || label} data-drop-path={path && path !== HOME && path !== RECYCLE ? path : undefined} onClick={onClick} onPointerDown={onQuickDown}
         onContextMenu={(e) => { e.preventDefault(); showMenu(sidebarMenuItems(id, path, drive), e.clientX, e.clientY); }}
         className="flex min-h-8 min-w-0 flex-1 items-center gap-3 rounded-[inherit] py-1 pr-3 pl-3 text-left">
-        {folder || !Icon ? <FolderIcon path={path} size={20} /> : <Icon className={`size-[1.125rem] ${active && !tint ? 'text-primary' : ''}`} strokeWidth={1.6} style={tint ? { color: tint } : undefined} />}
+        {folder || !Icon ? <FileIcon entry={{ name: baseName(path), isDir: true, path }} size={20} /> : <Icon className={`size-[1.125rem] ${active && !tint ? 'text-primary' : ''}`} strokeWidth={1.6} style={tint ? { color: tint } : undefined} />}
         <span className="min-w-0 flex-1">
           <span className="block truncate">{label}</span>
           {drive && drive.total > 0 && (() => { const u = Math.round(((drive.total - drive.free) / drive.total) * 100); return <span className="mt-1 block h-1 overflow-hidden rounded-full bg-on-surface/15"><span className={`block h-full rounded-full transition-[width] duration-150 ease-emph ${u >= 90 ? 'bg-error' : 'bg-primary'}`} style={{ width: u + '%' }} /></span>; })()}

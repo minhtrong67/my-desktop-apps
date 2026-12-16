@@ -18,7 +18,7 @@ export { NOTEPAD, EXPLORER, POWERSHELL };
 const canLoad = (url: string) => new Promise<boolean>((res) => { const i = new Image(); i.onload = () => res(true); i.onerror = () => res(false); i.src = url; });
 const asked = new Set<string>();
 /** fetches the icons of these programs once; only icons that really load are kept */
-async function ensureIcons(paths: string[]) {
+export async function ensureIcons(paths: string[]) {
   const want = [...new Set(paths)].filter((p) => !useApps.getState().icons[key(p)] && !asked.has(key(p)));
   want.forEach((p) => asked.add(key(p)));
   const got = await Promise.all(want.map(async (p) => {
@@ -36,7 +36,7 @@ export async function refreshApps() {
   try {
     const S = getSettings();
     // the user's programs, plus absolute program paths used by custom menu entries
-    const custom = [...new Set([...S.openApps.map((a) => a.exe), ...S.customMenu.map((c) => c.program).filter((p) => /^[A-Za-z]:[\\/]/.test(p))])];
+    const custom = [...new Set([...S.openApps.map((a) => a.exe), ...S.customMenu.map((c) => c.program).filter((p) => /^[A-Za-z]:[\\/]/.test(p)), ...S.shellEntries.map((e) => e.exe)])];
     const out = await api.detectApps(custom);
     const exists: Record<string, boolean> = {}; custom.forEach((p, i) => { exists[key(p)] = !!out.exists[i]; });
     // handlers that were looked up earlier may have been uninstalled since: forget the ones whose program is gone (looked up again on demand)

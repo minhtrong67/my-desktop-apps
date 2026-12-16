@@ -1,10 +1,10 @@
 # Cargo workspace shared by every Tauri project in this folder.
 # All projects reuse ONE build cache: ./target
 # Any subfolder that contains src-tauri/Cargo.toml is picked up automatically.
+
 [workspace]
 resolver = "2"
 members = ["*/src-tauri"]
-exclude = ["lite-task"]
 
 # Profiles must live here (Cargo ignores them in member crates).
 [profile.dev]

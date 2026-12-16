@@ -19,17 +19,10 @@ export const PALETTE: SwatchDef[] = [
 export const DEFAULT_SEED = '#0078D4';
 export const LIGHT_SWATCH = new Set(['#ffb900', '#ff8c00', '#00b7c3', '#00b294', '#8e8cd8']);
 
-interface FontDef { id: string; label: string | null; stack: string }
-/** The default is the operating-system UI font (Segoe UI Variable on Windows 11); the others are readable fonts (Windows ones, plus Inter and Roboto which are bundled with the app); all cover Vietnamese. At most 10 in total. */
-export const FONTS: FontDef[] = [
-  { id: 'system', label: null, stack: 'system-ui, "Segoe UI Variable Text", "Segoe UI", -apple-system, "Helvetica Neue", Arial, "Noto Sans", sans-serif' },
-  { id: 'arial', label: 'Arial', stack: 'Arial, "Helvetica Neue", Helvetica, sans-serif' },
-  { id: 'tahoma', label: 'Tahoma', stack: 'Tahoma, Geneva, sans-serif' },
-  { id: 'calibri', label: 'Calibri', stack: 'Calibri, Carlito, system-ui, sans-serif' },
-  { id: 'inter', label: 'Inter', stack: '"Inter Variable", Inter, system-ui, sans-serif' },
-  { id: 'roboto', label: 'Roboto', stack: '"Roboto Variable", Roboto, system-ui, sans-serif' }
-];
-const fontById = (id: string) => FONTS.find((f) => f.id === id) || FONTS[0];
+/** The default is the operating-system UI font (Segoe UI Variable on Windows 11). Any font installed on the PC can be chosen instead. */
+const SYSTEM_STACK = 'system-ui, "Segoe UI Variable Text", "Segoe UI", -apple-system, "Helvetica Neue", Arial, "Noto Sans", sans-serif';
+export const SYSTEM_FONT_STACK = SYSTEM_STACK;
+export const fontStack = (id: string) => (id === 'system' || !id ? SYSTEM_STACK : `"${id.replace(/["\\]/g, '')}", ${SYSTEM_STACK}`);
 
 /** Material behind the window. Mica is the default; Smoke is a dark see-through layer in both light and dark mode. */
 export const EFFECTS = ['mica', 'micaAlt', 'acrylic', 'smoke'] as const;
@@ -84,7 +77,7 @@ export function applyTheme(s: ThemeInput): boolean {
   const seed = s.seed === AUTO_SEED ? systemAccent || DEFAULT_SEED : validHex(s.seed) ? s.seed : DEFAULT_SEED;
   const dark = s.effect === 'smoke' || isDark(s.theme);
   root.dataset.scheme = dark ? 'dark' : 'light';
-  root.style.setProperty('--font', fontById(s.font).stack);
+  root.style.setProperty('--font', fontStack(s.font));
   const a = accentFor(seed, dark);
   root.style.setProperty('--primary', a.primary);
   root.style.setProperty('--on-primary', a.on);

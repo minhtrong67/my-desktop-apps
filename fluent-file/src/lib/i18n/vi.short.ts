@@ -1,5 +1,14 @@
 /* Chữ ngắn gọn cho Cài đặt và các mục menu mới. Nạp sau cùng nên ghi đè vi.base / vi.extra. */
 export const viShort: Record<string, string> = {
+  'settings.winIcons': 'Dùng icon Windows cho tệp và thư mục',
+  'settings.d.winIcons': 'Tắt: dùng icon Fluent',
+  'menu.shell': 'Mục menu của chương trình',
+  'menu.shell.hint': 'Các mục chương trình đã cài thêm vào menu chuột phải của Windows. Bật để hiện ở đây.',
+  'menu.shell.none': 'Không tìm thấy mục nào',
+  'menu.addProgram': 'Thêm chương trình…',
+  'menu.advanced': 'Nâng cao',
+  'settings.search': 'Tìm trong cài đặt',
+  'settings.noResults': 'Không có cài đặt phù hợp',
   'about.openSource': 'Mã nguồn mở',
   'about.source': 'Mã nguồn',
   'about.sourceBtn': 'Hồ sơ GitHub',

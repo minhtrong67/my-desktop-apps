@@ -2,7 +2,9 @@ import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AppWindow, File, FileArchive, FileAudio, FileCode2, FileImage, FileSpreadsheet, FileText, FileVideo, Presentation, type IconType } from '../lib/icons';
 import type { Entry } from '../lib/types';
 import { FolderIcon } from './FolderIcon';
-import { catOf, hasNativeIcon, isRaster, isSvg } from '../lib/fileTypes';
+import { catOf, isRaster, isSvg } from '../lib/fileTypes';
+import { useSettings } from '../store/settings';
+import { pk } from '../lib/paths';
 import { EXT_GLYPH, GLYPHS } from '../lib/fileGlyphs.generated';
 import { extOf } from '../lib/paths';
 import { api, convertFileSrc } from '../lib/api';
@@ -11,23 +13,38 @@ const ICONS: Record<string, IconType> = {
   image: FileImage, video: FileVideo, audio: FileAudio, archive: FileArchive, doc: FileText, sheet: FileSpreadsheet,
   slide: Presentation, code: FileCode2, exe: AppWindow, text: FileText, file: File
 };
+/* Default: Fluent icons (outline glyphs tinted by type, the app's folder), with Windows' own icon only for programs and shortcuts.
+   With "Windows icons" on, every file and folder shows the icon Explorer shows (empty until it arrives; the Fluent icon if Windows has none). */
+const OWN_NATIVE = new Set(['lnk', 'exe', 'url', 'msi', 'appref-ms', 'scr', 'cpl', 'msc', 'bat', 'cmd']);
 export const FileIcon = memo(function FileIcon({ entry: given, size = 20, className = '' }: { entry: Pick<Entry, 'name' | 'isDir'> & { path?: string; binReal?: string }; size?: number; className?: string }) {
+  const win = useSettings((s) => s.winIcons);
   // Recycle Bin items are drawn from the stored copy (real thumbnails and folder previews) when Windows lets the app read it
   const entry = given.binReal ? { ...given, path: given.binReal } : given;
   const cat = catOf(entry);
-  if (hasNativeIcon(entry)) return <NativeIcon entry={entry} size={size} className={className} />;
-  if (cat === 'folder') return <FolderIcon path={entry.path} size={size} className={className} />;
-  /* well-known file types (html, css, js, json, xml, py, sql ...) get their own coloured glyph */
+  if (cat === 'folder') return win ? <FolderEntryIcon entry={entry} size={size} className={className} /> : <FolderIcon path={entry.path} size={size} className={className} />;
+  const glyph = <Glyph entry={entry} cat={cat} size={size} className={className} />;
+  if (win || OWN_NATIVE.has(extOf(entry.name))) return <NativeIcon entry={entry} size={size} className={className} fallback={glyph} waiting={win ? undefined : glyph} />;
+  return glyph;
+});
+
+/** a folder with its own look (Customize folder) keeps it; every other folder uses the Windows folder icon */
+function FolderEntryIcon({ entry, size, className }: { entry: Pick<Entry, 'name' | 'isDir'> & { path?: string }; size: number; className: string }) {
+  const design = useSettings((s) => (entry.path ? s.folderStyles[pk(entry.path)] : undefined));
+  if (design || !entry.path) return <FolderIcon path={entry.path} size={size} className={className} />;
+  return <NativeIcon entry={entry} size={size} className={className} fallback={<FolderIcon path={entry.path} size={size} className={className} />} />;
+}
+
+/** Fluent outline glyph, tinted by file type (the fallback when Windows has no icon to give) */
+function Glyph({ entry, cat, size, className }: { entry: Pick<Entry, 'name'>; cat: string; size: number; className: string }) {
   const lower = entry.name.toLowerCase();
   const gk = EXT_GLYPH[extOf(entry.name)] ?? (lower === 'dockerfile' ? 'Docker' : undefined);
   const glyph = gk ? GLYPHS[gk] : undefined;
-  /* Fluent outline glyphs, tinted by file type. Large views give the glyph some air (viewBox grows), small ones fill the box. */
   const big = size >= 40;
   if (glyph) return <svg viewBox={big ? '-3 -3 30 30' : '0 0 24 24'} width={size} height={size} aria-hidden className={`flex-none ${className}`}><path d={glyph.p} fill={glyph.c} /></svg>;
   const I = ICONS[cat] || File;
   if (big) return <span className={`inline-grid flex-none place-items-center ${className}`} style={{ width: size, height: size, color: `var(--k-${cat})` }}><I size={Math.round(size * 0.78)} /></span>;
   return <I size={size} className={className} style={{ color: `var(--k-${cat})` }} />;
-});
+}
 
 /* Thumbnails and shell icons come from Rust (Windows shell, cached on disk). The queue is LIFO - what is on screen now is
    requested first - requests of rows that scrolled away are dropped, and results live in a small LRU so memory stays flat. */
@@ -49,21 +66,27 @@ function requestImage(path: string, key: string, size: number, kind: 'thumb' | '
   return { promise, cancel: () => { if (!started) { job.dead = true; resolveFn(null); } } };
 }
 
-/** Icon of a shortcut / program taken from Windows (falls back to the generic glyph until it arrives or when unavailable). */
-function NativeIcon({ entry, size, className }: { entry: Pick<Entry, 'name' | 'isDir'> & { path?: string }; size: number; className: string }) {
+/** Files whose icon belongs to the file itself (programs, shortcuts); every other file shares the icon of its extension, which saves a lot of requests. */
+const OWN_ICON = new Set(['exe', 'lnk', 'ico', 'url', 'msi', 'cpl', 'scr', 'appref-ms', 'cur']);
+/** folders that Windows draws with their own icon (the rest share one) */
+const SPECIAL_DIRS = new Set(['desktop', 'documents', 'downloads', 'music', 'pictures', 'videos', 'onedrive', 'favorites', 'links', 'contacts', 'saved games', 'searches', '3d objects']);
+function NativeIcon({ entry, size, className, fallback, waiting }: { entry: Pick<Entry, 'name' | 'isDir'> & { path?: string }; size: number; className: string; fallback: React.ReactNode; waiting?: React.ReactNode }) {
   const px = size >= 72 ? 256 : size >= 40 ? 128 : size >= 24 ? 64 : 48;
-  const key = `${entry.path}|icon|${px}`;
-  const [src, setSrc] = useState<string | null>(() => (entry.path ? cache.get(key) ?? null : null));
+  const ext = extOf(entry.name);
+  const shared = entry.isDir ? !SPECIAL_DIRS.has(entry.name.toLowerCase()) : !OWN_ICON.has(ext);
+  const key = shared ? `${entry.isDir ? '<dir>' : '.' + ext}|icon|${px}` : `${entry.path}|icon|${px}`;
+  const [src, setSrc] = useState<string | null | undefined>(() => (entry.path ? cache.get(key) : null));
   useEffect(() => {
-    if (!entry.path) return;
+    if (!entry.path) { setSrc(null); return; }
     const hit = cache.get(key); if (hit !== undefined) { setSrc(hit); return; }
-    setSrc(null);
+    setSrc(undefined);
     const r = requestImage(entry.path, key, px, 'icon'); let live = true;
     void r.promise.then((v) => { if (live) setSrc(v); });
     return () => { live = false; r.cancel(); };
   }, [entry.path, key, px]);
   if (src) return <img src={src} alt="" draggable={false} decoding="async" onError={() => { cache.set(key, null); setSrc(null); }} className={`flex-none object-contain ${className}`} style={{ width: size, height: size }} />;
-  return <AppWindow size={size} className={className} style={{ color: 'var(--k-exe)' }} />;
+  if (src === undefined) return waiting ? <>{waiting}</> : <span className="inline-block flex-none" style={{ width: size, height: size }} />;
+  return <>{fallback}</>;
 }
 
 /** Shows a whole image inside its box: the size is worked out from the image's own proportions, so it is never cropped or zoomed

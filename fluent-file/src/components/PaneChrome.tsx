@@ -1,4 +1,4 @@
-import { FolderIcon } from './FolderIcon';
+import { FileIcon } from './FileIcon';
 import { useEffect, useRef, useState } from 'react';
 import { Dock, ArrowLeft, ArrowRight, ArrowUp, ChevronRight, Copy, Filter, History, FolderClosed, HardDrive, Home, LayoutGrid, List, Monitor, PanelRight, Columns2, Plus, RefreshCw, Search, X, Trash2, Pencil } from '../lib/icons';
 import { useExplorer, moveTab, activeTab, goBack, goForward, goUp, refresh, navigate, newTab, closeTab, switchTab, setFilter, deepSearch, clearSearch, copyText, getView, setLayout, setActivePane } from '../store/explorer';
@@ -27,7 +27,7 @@ export function TabsBar({ id }: { id: PaneId }) {
     if (p === null || p === '') return <Monitor className="size-4" strokeWidth={1.6} />;
     if (parentOf(p) === '') return <HardDrive className="size-4" strokeWidth={1.6} />;
     const pl = places.find((x) => samePath(x.path, p)); const I = pl ? PLACE_ICON[pl.id] : null;
-    return I ? <I className="size-4" strokeWidth={1.6} /> : <FolderIcon path={p} size={18} />;
+    return I ? <I className="size-4" strokeWidth={1.6} /> : <FileIcon entry={{ name: baseName(p), isDir: true, path: p }} size={18} />;
   };
   const ref = useRef<HTMLDivElement>(null);
   const [dragging, setDragging] = useState<number | null>(null);

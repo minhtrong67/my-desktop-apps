@@ -50,8 +50,8 @@ export function Toast({ message }: { message: string }) {
   );
 }
 
-export const Row = ({ icon, label, children }: { icon: number; label: string; children?: ReactNode }) => (
-  <label className="grid min-h-13 grid-cols-[20px_1fr_auto] items-center gap-3 px-3.5 py-2">
+export const Row = ({ icon, label, children, as: As = "div" }: { icon: number; label: string; children?: ReactNode; as?: "div" | "label" }) => (
+  <As className="grid min-h-13 grid-cols-[20px_1fr_auto] items-center gap-3 px-3.5 py-2">
     <Ic c={icon} /><span>{label}</span><div className="flex items-center gap-1.5 justify-self-end">{children}</div>
-  </label>
+  </As>
 );

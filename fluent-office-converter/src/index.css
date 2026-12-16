@@ -1,0 +1,14 @@
+@import "tailwindcss";
+:root{--fg:#1b1b1b;--card:#ffffffb3;--line:#0000001a;--bg:#f3f3f300;--acc:#0078d4;color-scheme:light}
+:root[data-theme=dark]{--fg:#fff;--card:#ffffff0f;--line:#ffffff1a;color-scheme:dark}
+html,body,#root{height:100%;margin:0;background:transparent;overflow:hidden}
+body{color:var(--fg);font:14px system-ui,"Segoe UI Variable",sans-serif;user-select:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px}
+button,select,input{border:1px solid var(--line);border-radius:5px;padding:5px 12px;background:var(--card);transition:.15s}
+option{background:Canvas;color:CanvasText}
+button:hover{filter:brightness(1.12);border-color:var(--acc)}
+button:disabled{opacity:.45}
+.on{background:var(--acc);color:#fff}
+.page{animation:in .22s ease-out}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

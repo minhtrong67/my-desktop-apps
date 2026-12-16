@@ -6,11 +6,29 @@ import type { Fx, Settings } from "./settings";
 import { Btn, Ic, Row } from "./ui";
 
 const COLORS = ["#ffb900", "#f7630c", "#e81123", "#ea005e", "#881798", "#744da9", "#0078d4", "#038387", "#107c10", "#69797e"];
-const FX: [Fx, string, string][] = [
-  ["mica", "Mica", "linear-gradient(135deg,#8883,#4a6fa544)"], ["alt", "Mica Alt", "linear-gradient(135deg,#8887,#4a6fa588)"],
-  ["acrylic", "Acrylic", "radial-gradient(circle at 30% 30%,#c239b399,#0078d466,#8883)"], ["smoke", "Smoke", "linear-gradient(#0008,#000b)"],
-];
+const FX: Fx[] = ["mica", "alt", "acrylic", "smoke"];
+const NAME: Record<Fx, string> = { mica: "Mica", alt: "Mica Alt", acrylic: "Acrylic", smoke: "Smoke" };
 const GH = "https://github.com/minhtrong67";
+
+/** Mini desktop: wallpaper with a window drawn the way each material looks */
+function FxCard({ v, on, t, onClick }: { v: Fx; on: boolean; t: ReturnType<typeof makeT>; onClick: () => void }) {
+  const win: Record<Fx, string> = {
+    mica: "bg-[#3a3436]", alt: "bg-[#2b2a4a]/90", acrylic: "bg-white/20 backdrop-blur-md", smoke: "bg-black/70",
+  };
+  return (
+    <button onClick={onClick} className={`flex flex-col gap-2 rounded-md border bg-card p-2 text-left transition duration-200 hover:bg-[#8881] active:scale-[.98] ${on ? "border-2 border-accent" : "border-line"}`}>
+      <div className={`relative h-18 overflow-hidden rounded-sm ${v === "smoke" ? "bg-[linear-gradient(135deg,#16254a,#3b1d3a_60%,#4a2a22)]" : "bg-[linear-gradient(120deg,#2f6fd6,#8a4fc4_55%,#e0745a)]"}`}>
+        {v === "acrylic" && <><i className="absolute left-12 top-5 size-6 rounded-full bg-amber-400 blur-sm" /><i className="absolute right-6 top-8 size-5 rounded-full bg-emerald-500 blur-sm" /></>}
+        <div className={`absolute inset-x-3 top-3 bottom-0 grid content-start gap-1.5 rounded-t-sm p-2 shadow-lg ${win[v]}`}>
+          <i className="h-1 w-3/5 rounded bg-white/30" /><i className="h-1 w-2/5 rounded bg-white/20" /><i className="h-1 w-1/2 rounded bg-white/20" />
+        </div>
+        {on && <span className="absolute right-1.5 top-1.5 grid size-5 place-items-center rounded-full bg-accent text-[10px] text-on"><Ic c={0xE73E} /></span>}
+      </div>
+      <div className="flex items-center gap-2 font-semibold">{NAME[v]}{v === "mica" && <span className="rounded-full bg-accent/20 px-2 py-px text-[11px] font-normal text-accent">{t("defaultTag")}</span>}</div>
+      <small className="text-dim">{t(v)}</small>
+    </button>
+  );
+}
 
 type P = { s: Settings; set: (p: Partial<Settings>) => void; dlg: RefObject<HTMLDialogElement | null> };
 
@@ -27,11 +45,11 @@ export default function SettingsDialog({ s, set, dlg }: P) {
   const folder = s.dir?.split(/[\\/]/).filter(Boolean).pop();
   const link = (icon: number, label: string, url: string) => <Btn icon={icon} onClick={() => invoke("open_url", { url })}>{label}</Btn>;
   return (
-    <dialog ref={dlg} className="m-auto h-[min(640px,88vh)] w-[min(520px,92vw)] flex-col overflow-hidden rounded-lg border border-line bg-sub p-0 text-(--fg) shadow-2xl open:flex open:animate-pop">
+    <dialog ref={dlg} tabIndex={-1} onClick={(e) => e.target === dlg.current && dlg.current?.close()} className="outline-none m-auto h-[min(640px,88vh)] w-[min(520px,92vw)] flex-col overflow-hidden rounded-lg border border-line bg-sub p-0 text-(--fg) shadow-2xl open:flex open:animate-pop">
       <div className="flex items-center justify-between py-3.5 pl-5 pr-4 text-xl font-semibold">
-        {t("settings")}<button className="btn w-8 border-0 bg-transparent p-0" onClick={() => dlg.current?.close()}><Ic c={0xE8BB} /></button>
+        {t("settings")}<button className="btn size-8 border-0 bg-transparent p-0 text-xs focus-visible:outline-0" aria-label="Close" onClick={() => dlg.current?.close()}><Ic c={0xE8BB} /></button>
       </div>
-      <div autoFocus tabIndex={-1} className="flex-1 overflow-auto px-4 pb-4 outline-none">
+      <div className="flex-1 overflow-auto px-4 pb-4">
         <H k="general" />
         <Card><Row icon={0xE774} label={t("lang")}><Pick k="lang" vals={["system", "en", "vi"]} /></Row></Card>
         <Card><Row icon={0xE793} label={t("theme")}><Pick k="theme" vals={["system", "light", "dark"]} /></Row></Card>
@@ -43,22 +61,17 @@ export default function SettingsDialog({ s, set, dlg }: P) {
               className={`size-7 rounded-full ${s.accent === c ? "outline-2 outline-offset-2 outline-(--fg)" : ""}`} />)}
           </div>
         </Card>
-        <Card>
-          <Row icon={0xE91B} label={t("fx")} />
-          <div className="grid grid-cols-4 gap-2 px-3.5 pb-3.5">
-            {FX.map(([v, label, bg]) => (
-              <button key={v} onClick={() => set({ fx: v })} className={`btn flex-col gap-1 p-1.5 text-xs ${s.fx === v ? "border-2 border-accent" : ""}`}>
-                <span className="h-10 w-full rounded-sm" style={{ background: bg }} />{label}
-              </button>
-            ))}
-          </div>
-        </Card>
+        <h3 className="mx-1 mb-0.5 mt-3 text-[13px] font-semibold">{t("fx")}</h3>
+        <p className="mx-1 mb-2 text-xs text-dim">{t("fxHint")}</p>
+        <div className="grid grid-cols-2 gap-2">
+          {FX.map((v) => <FxCard key={v} v={v} on={s.fx === v} t={t} onClick={() => set({ fx: v })} />)}
+        </div>
         <H k="window" />
-        <Card><Row icon={0xE740} label={t("remember")}><Toggle k="remember" /></Row></Card>
-        <Card><Row icon={0xE922} label={t("max")}><Toggle k="max" /></Row></Card>
+        <Card><Row as="label" icon={0xE740} label={t("remember")}><Toggle k="remember" /></Row></Card>
+        <Card><Row as="label" icon={0xE922} label={t("max")}><Toggle k="max" /></Row></Card>
         <H k="output" />
         <Card><Row icon={0xE9E9} label={t("quality")}>
-          <input type="range" min={40} max={100} defaultValue={s.quality} onPointerUp={(e) => set({ quality: +e.currentTarget.value })} />
+          <input type="range" min={40} max={100} value={s.quality} onChange={(e) => set({ quality: +e.target.value })} />
           <span className="w-6 text-right">{s.quality}</span></Row></Card>
         <Card><Row icon={0xE8B7} label={t("folder")}>
           <button className="btn" data-tip={s.dir ?? t("same")} onClick={async () => { const d = await open({ directory: true }); if (typeof d === "string") set({ dir: d }); }}>{folder ?? t("same")}</button>

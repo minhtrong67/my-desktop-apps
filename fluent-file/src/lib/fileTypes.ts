@@ -24,9 +24,6 @@ export const isArchive = (e: Pick<Entry, 'name' | 'isDir'>) => !e.isDir && ARCHI
 /** images decoded by the shell/Rust, plus video / PDF / Office files that the Windows shell can thumbnail */
 export const THUMB_EXT = new Set(['png', 'jpg', 'jpeg', 'jfif', 'gif', 'webp', 'bmp', 'ico', 'tif', 'tiff', 'heic', 'heif', 'avif', 'mp4', 'mkv', 'mov', 'avi', 'webm', 'wmv', 'm4v', 'pdf', 'docx', 'xlsx', 'pptx']);
 export const isRaster = (e: Entry) => !e.isDir && THUMB_EXT.has(extOf(e.name));
-/** files whose own icon (shortcuts, programs) should come from the Windows shell */
-const NATIVE_ICON_EXT = new Set(['lnk', 'exe', 'url', 'msi', 'appref-ms', 'scr', 'cpl', 'msc', 'bat', 'cmd']);
-export const hasNativeIcon = (e: Pick<Entry, 'name' | 'isDir'>) => !e.isDir && NATIVE_ICON_EXT.has(extOf(e.name));
 export const isSvg = (e: Entry) => !e.isDir && extOf(e.name) === 'svg';
 
 export const KIND_CATS: Record<string, string[]> = {

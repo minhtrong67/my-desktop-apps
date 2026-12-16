@@ -146,14 +146,9 @@ function toolItems(path: string): MenuItem[] {
   if (T.code) items.push({ label: t('cmd.openCode'), icon: Code2, run: () => openWith('code', path) });
   return items;
 }
-/** Random rename styles: built-in ones, then the user's own, then a shortcut to edit them. */
+/** Random rename styles: the ones the app provides. */
 function randomMenu(id: PaneId): MenuItem[] {
-  const own = getSettings().randomStyles;
-  return [
-    ...BUILTIN_STYLES.map((b): MenuItem => ({ label: t(b.key), icon: Shuffle, run: () => void randomRename(id, b.pattern) })),
-    ...(own.length ? [{ sep: true } as MenuItem, ...own.map((o): MenuItem => ({ label: o.label, icon: Shuffle, run: () => void randomRename(id, o.pattern) }))] : []),
-    { sep: true }, { label: t('cmd.randomCustomize'), icon: Settings, run: () => openModal('settings') }
-  ];
+  return BUILTIN_STYLES.map((b): MenuItem => ({ label: t(b.key), icon: Shuffle, run: () => void randomRename(id, b.pattern) }));
 }
 
 /** user-defined entries (Settings > Context menu) that apply to the given kind of target */
@@ -163,6 +158,13 @@ function customItems(scope: 'file' | 'folder' | 'bg', paths: string[]): MenuItem
   const list = getSettings().customMenu.filter((c) => (c.scope === 'any' ? scope !== 'bg' : c.scope === scope) && (!abs(c.program) || appExists(c.program)));
   if (!list.length) return [];
   return [{ sep: true }, ...list.map((c): MenuItem => ({ label: c.label, icon: AppWindow, img: appIcon(c.program), run: () => { void runCustomEntry(c, paths).catch((e) => toast(String(e), 'error')); } }))];
+}
+
+/** entries of installed programs that the user turned on (Settings > Context menu > Programs' menu entries) */
+function shellItems(scope: 'file' | 'folder' | 'bg', paths: string[]): MenuItem[] {
+  const list = getSettings().shellEntries.filter((e) => e.scope === scope);
+  if (!list.length) return [];
+  return [{ sep: true }, ...list.map((e): MenuItem => ({ label: e.label, icon: AppWindow, img: appIcon(e.exe), run: () => { for (const p of paths) void api.runShellVerb(e.command, p).catch((err) => toast(String(err), 'error')); } }))];
 }
 
 /** starts a program once per path (editors open every file; a folder opens as a project) */
@@ -274,7 +276,7 @@ export function itemMenuItems(id: PaneId): MenuItem[] {
   items.push({ sep: true });
   if (one && !one.isDir && on('wallpaper') && ['jpg', 'jpeg', 'png', 'bmp'].includes(extOf(one.name))) items.push({ label: t('cmd.setWallpaper'), icon: ImageIcon, run: () => setWallpaper(one.path) });
   if (on('copyPath')) items.push({ label: t('cmd.copyPath'), icon: ClipboardCopy, kbd: 'Ctrl+Shift+C', run: () => copyPaths(id) });
-  items.push(...customItems(dirs ? 'folder' : 'file', paths));
+  items.push(...customItems(dirs ? 'folder' : 'file', paths), ...shellItems(dirs ? 'folder' : 'file', paths));
   if (on('properties')) items.push({ sep: true }, { label: t('cmd.properties'), icon: Info, kbd: 'Alt+Enter', run: () => showProperties(id) });
   return tidyMenu(items);
 }
@@ -299,7 +301,7 @@ export function backgroundMenuItems(id: PaneId): MenuItem[] {
   if (on('pin')) items.push({ label: isPinned(path) ? t('cmd.unpin') : t('cmd.pin'), icon: isPinned(path) ? PinOff : Pin, run: () => togglePin(path) });
   if (on('customize') && parentOf(path) !== '') items.push({ label: t('cmd.customizeFolder'), icon: PaletteIcon, run: () => openModal('folderStyle', { paths: [path] }) });
   if (on('copyPath')) items.push({ label: t('cmd.copyPathBtn'), icon: ClipboardCopy, run: () => copyText(path) });
-  items.push(...customItems('bg', [path]));
+  items.push(...customItems('bg', [path]), ...shellItems('bg', [path]));
   items.push({ sep: true });
   if (on('selectAll')) items.push({ label: t('cmd.selectAll'), icon: CheckSquare, kbd: 'Ctrl+A', run: () => selectAll(id) });
   if (on('properties')) items.push({ label: t('cmd.properties'), icon: Info, run: () => showProperties(id) });

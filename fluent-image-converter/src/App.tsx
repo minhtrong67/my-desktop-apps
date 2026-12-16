@@ -25,8 +25,9 @@ export default function App() {
   const [admin, setAdmin] = useState(false);
   const [over, setOver] = useState(false);
   const [maxed, setMaxed] = useState(false);
-  const [dark, setDark] = useState(() => isDark(s.theme));
-  const stop = useRef(false), dlg = useRef<HTMLDialogElement>(null), ready = useRef(false);
+  const [sysDark, setDark] = useState(() => isDark(s.theme));
+  const dark = s.fx === "smoke" || sysDark; // Smoke is a dark layer in any mode
+  const saveTimer = useRef<ReturnType<typeof setTimeout>>(undefined), stop = useRef(false), dlg = useRef<HTMLDialogElement>(null), ready = useRef(false);
   const say = (m: string) => setToast(m + "\u200b".repeat(Date.now() % 7));
 
   useEffect(() => {
@@ -39,15 +40,17 @@ export default function App() {
     r.classList.toggle("dark", dark);
     r.style.setProperty("--a", a);
     r.style.setProperty("--on", .299 * (n >> 16) + .587 * ((n >> 8) & 255) + .114 * (n & 255) > 150 ? "#000" : "#fff");
-    r.style.setProperty("--smoke", s.fx === "smoke" ? (dark ? "#0007" : "#0002") : "transparent");
+    r.style.setProperty("--smoke", s.fx === "smoke" ? "#000000a6" : "transparent");
     r.style.fontSize = { small: "13.5px", medium: "15px", large: "16.5px" }[s.size];
   }, [s.accent, s.fx, s.size, sys, dark]);
 
   // Window effect only changes with its own settings, so accent changes never flash the background
   useEffect(() => {
-    // Mica and Tabbed follow the window theme set below
-    const effect = { mica: Effect.Mica, alt: Effect.Tabbed, acrylic: Effect.Acrylic, smoke: Effect.Mica }[s.fx];
-    (async () => { await win.setTheme(s.theme === "system" ? null : s.theme); await win.setEffects({ effects: [effect] }); })().catch(console.warn);
+    const effect = { mica: Effect.Mica, alt: Effect.Tabbed, acrylic: Effect.Acrylic }[s.fx as "mica" | "alt" | "acrylic"];
+    (async () => {
+      await win.setTheme(s.fx === "smoke" ? "dark" : s.theme === "system" ? null : s.theme);
+      if (effect) await win.setEffects({ effects: [effect] }); else await win.clearEffects(); // Smoke: tint only
+    })().catch(console.warn);
   }, [s.fx, s.theme]);
 
   const add = useCallback((paths: string[]) => {
@@ -71,12 +74,13 @@ export default function App() {
       win.onResized(async () => {
         const m = await win.isMaximized(); setMaxed(m);
         const z = await win.innerSize();
-        if (!m && ready.current && z.width >= 600 && z.height >= 400) set({ win: [z.width, z.height] });
+        if (m || !ready.current || z.width < 600 || z.height < 400) return;
+        clearTimeout(saveTimer.current); saveTimer.current = setTimeout(() => set({ win: [z.width, z.height] }), 400);
       })];
     const noMenu = (e: Event) => e.preventDefault();
     addEventListener("contextmenu", noMenu);
     (async () => {
-      try { if (s.remember && s.win) await win.setSize(new PhysicalSize(s.win[0], s.win[1])); if (s.max) await win.maximize(); }
+      try { if (s.remember && s.win) { await win.setSize(new PhysicalSize(s.win[0], s.win[1])); await win.center(); } if (s.max) await win.maximize(); }
       finally { ready.current = true; await win.show(); }
       setSys((await invoke<string | null>("accent")) ?? "#0078d4"); setAdmin(await invoke<boolean>("elevated"));
     })();
@@ -112,18 +116,18 @@ export default function App() {
   const pct = prog && prog[1] ? Math.round((prog[0] / prog[1]) * 100) : 0;
   return (
     <>
-      <div data-tauri-drag-region className="flex h-10 flex-none items-center gap-2.5 pl-3.5 text-xs">
+      <div data-tauri-drag-region className="flex h-[40px] flex-none items-center gap-2.5 pl-3.5 text-xs">
         <img src="/icon.svg" className="size-4.5" alt="" />
         <span data-tauri-drag-region className="flex flex-1 items-center self-stretch">Fluent Image Converter</span>
         {[[0xE921, () => win.minimize()], [maxed ? 0xE923 : 0xE922, () => win.toggleMaximize()], [0xE8BB, () => win.close()]].map(([c, fn], i) => (
-          <button key={i} onClick={fn as () => void} className={`h-10 w-11.5 text-[10px] ${i === 2 ? "hover:bg-[#c42b1c] hover:text-white" : "hover:bg-[#8882]"}`}><Ic c={c as number} /></button>
+          <button key={i} onClick={fn as () => void} className={`h-[40px] w-[46px] text-[10px] ${i === 2 ? "hover:bg-[#c42b1c] hover:text-white" : "hover:bg-[#8882]"}`}><Ic c={c as number} /></button>
         ))}
       </div>
       <header className="flex items-center gap-2 px-5 py-2">
         <h1 className="flex-1 text-[28px] font-semibold">{t("title")}</h1>
         <Btn pri icon={0xE710} disabled={busy} onClick={pick}>{t("add")}</Btn>
         <Btn icon={0xE74D} disabled={busy || !files.length} onClick={() => { setFiles([]); setProg(null); }}>{t("clear")}</Btn>
-        <Btn icon={0xE713} onClick={() => dlg.current?.showModal()}>{t("settings")}</Btn>
+        <Btn icon={0xE713} onClick={() => { dlg.current?.showModal(); dlg.current?.focus(); }}>{t("settings")}</Btn>
       </header>
       <main className={`flex flex-1 flex-col gap-1 overflow-auto px-5 py-2`}>
         {files.length ? files.map((f) => (
@@ -158,7 +162,7 @@ export default function App() {
           <div className="h-1 w-56 overflow-hidden rounded-full bg-line"><div className="h-full bg-accent transition-[width] duration-300 ease-fluent" style={{ width: `${pct}%` }} /></div>
           <small className="text-dim">{pct}% · {prog?.[0] ?? 0}/{prog?.[1] ?? 0}</small>
         </div>
-        <select className="btn" disabled={busy || !files.length} value="" onChange={(e) => { const v = e.target.value; setFiles((c) => c.map((f) => (v !== f.ext ? { ...f, to: v, state: "", msg: "" } : f))); }}>
+        <select className="btn" disabled={busy || !files.length} value="" onChange={(e) => { const v = e.target.value; if (!v) return; setFiles((c) => c.map((f) => (v !== f.ext ? { ...f, to: v, state: "", msg: "" } : f))); }}>
           <option value="">{t("all")}</option>{OUT.map((v) => <option key={v} value={v}>{v.toUpperCase()}</option>)}
         </select>
         <Btn pri icon={busy ? 0xE711 : 0xE895} disabled={!busy && !files.some((f) => f.state !== "done")} onClick={run}>{t(busy ? "cancel" : "go")}</Btn>

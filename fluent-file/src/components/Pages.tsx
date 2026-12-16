@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ScrollArea } from './ui/ScrollTop';
 import { quickItems } from '../lib/quick';
-import { FolderIcon } from './FolderIcon';
 import { Clock, Command, FolderOpen, HardDrive, History, Home, Star, Tag, Trash2, Download, FileText, Image as ImageIcon, Music, Video, Monitor, X } from '../lib/icons';
 import { useExplorer, navigate, openRecent, setActivePane, pruneMissing } from '../store/explorer';
 import { useSettings } from '../store/settings';
@@ -105,7 +104,7 @@ function PlaceCard({ id, path, icon: Icon, label, sub, folder, accent = 'var(--p
   return (
     <button type="button" title={path} data-drop-path={path} onClick={() => { setActivePane(id); void navigate(id, path); }} onContextMenu={(e) => { e.preventDefault(); showMenu(sidebarMenuItems(id, path), e.clientX, e.clientY); }}
       className="ripple anim-item card group/p flex items-center gap-3 p-3 text-left transition-colors duration-100 hover:bg-surface-container-low" style={{ animationDelay: Math.min(i, 14) * 25 + 'ms' }}>
-      {folder || !Icon ? <span className="grid size-10 flex-none place-items-center"><FolderIcon path={path} size={38} /></span>
+      {folder || !Icon ? <span className="grid size-10 flex-none place-items-center"><FileIcon entry={{ name: baseName(path), isDir: true, path }} size={38} /></span>
         : <span className="grid size-10 flex-none place-items-center rounded-md" style={{ background: `color-mix(in oklab, ${accent} 14%, var(--surface-container))`, color: accent }}><Icon className="size-5" strokeWidth={1.6} /></span>}
       <span className="min-w-0"><span className="block truncate">{label}</span><span className="block truncate text-xs text-on-surface-variant">{sub}</span></span>
     </button>

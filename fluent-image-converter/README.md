@@ -38,6 +38,12 @@ pnpm build
 ```
 
 
+## Build
+`pnpm build` creates the installer in `target/release/bundle/nsis/` (setup and uninstaller both carry the app icon).
+
+## Store assets
+Logos for Microsoft Partner Center are in `store-assets/` (poster 720x1080 and 1440x2160, box art 1080 and 2160, tiles 300, 150, 71).
+
 ## Credits
 Author: **minhtrong67** · AI support: **Claude Sonnet 5.5**
 

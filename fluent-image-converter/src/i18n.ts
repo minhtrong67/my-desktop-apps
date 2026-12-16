@@ -1,7 +1,12 @@
 const T = {
   title: ["Convert images", "Chuyển đổi ảnh"], add: ["Add files", "Thêm tệp"], clear: ["Clear", "Xoá hết"],
   settings: ["Settings", "Cài đặt"], go: ["Convert", "Chuyển đổi"], cancel: ["Cancel", "Huỷ"], all: ["All to…", "Tất cả sang…"],
-  drop: ["Drop images here", "Thả ảnh vào đây"], or: ["or", "hoặc"], wait: ["Converting…", "Đang chuyển…"], saved: ["Saved", "Đã lưu"],
+  drop: ["Drop images here", "Thả ảnh vào đây"], or: ["or", "hoặc"],
+  fxHint: ["The material behind the app window.", "Chất liệu nền phía sau cửa sổ."], defaultTag: ["Default", "Mặc định"],
+  mica: ["Soft tint from your wallpaper. Light on resources.", "Màu dịu từ hình nền. Nhẹ máy."],
+  alt: ["Deeper tint that sets the title bar apart.", "Màu đậm hơn, tách thanh tiêu đề."],
+  acrylic: ["Frosted glass that blurs what's behind. Uses more resources.", "Kính mờ làm nhoè phía sau. Tốn tài nguyên hơn."],
+  smoke: ["Dark translucent layer, in light or dark mode.", "Lớp tối trong mờ, cả chế độ sáng và tối."], wait: ["Converting…", "Đang chuyển…"], saved: ["Saved", "Đã lưu"],
   fail: ["Failed", "Lỗi"], bad: ["Unsupported file", "Tệp không hỗ trợ"], done: ["Done", "Hoàn tất"], remove: ["Remove", "Bỏ"],
   open: ["Open folder", "Mở thư mục"], admin: ["Running as administrator: drag and drop is blocked", "Đang chạy quyền admin: Windows chặn kéo thả"],
   general: ["Appearance", "Giao diện chung"], window: ["Window", "Cửa sổ"], output: ["Output", "Đầu ra"], about: ["About", "Giới thiệu"],

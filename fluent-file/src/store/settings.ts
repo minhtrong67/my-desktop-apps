@@ -21,6 +21,8 @@ export interface Settings {
   driveStyle: 'bar' | 'line' | 'ring' | 'gauge' | 'blocks' | 'tile';
   /** app icon set: solid / outline (Fluent) or thin outline (Lucide); colourful sidebar icons */
   colorIcons: boolean;
+  /** file and folder icons: off = Fluent icons of the app, on = the icons Windows shows in Explorer */
+  winIcons: boolean;
   /** open pictures and videos in the app's own viewer (off, the default: the Windows default app) */
   appViewer: boolean;
   /** the Dock: a temporary shelf for files */
@@ -47,11 +49,12 @@ export interface Settings {
   /** context menu entries the user switched on / off (id -> visible); missing = the entry's default */
   menu: Record<string, boolean>;
   /** the user's own random-rename styles (the built-in ones live in lib/randomRename.ts) */
-  randomStyles: { id: string; label: string; pattern: string }[];
   /** programs the user added to the "Open with" menu */
   openApps: { id: string; name: string; exe: string }[];
   /** detected programs the user switched off in the "Open with" menu */
   appsHidden: string[];
+  /** entries of installed programs (from the Windows menu) the user turned on, kept with their command so the menu needs no lookup */
+  shellEntries: { id: string; label: string; scope: 'file' | 'folder' | 'bg'; command: string; exe: string }[];
   customMenu: { id: string; label: string; program: string; args: string; scope: 'file' | 'folder' | 'any' | 'bg' }[];
   density: 'comfortable' | 'compact';
   /** the language in use; with langMode 'system' it follows the Windows display language */
@@ -99,7 +102,7 @@ function systemLang(): 'en' | 'vi' {
 export const resolveLang = (mode: 'system' | 'en' | 'vi'): 'en' | 'vi' => (mode === 'system' ? systemLang() : mode);
 
 export const DEFAULTS: Settings = {
-  theme: 'system', seed: AUTO_SEED, font: 'system', effect: 'mica', driveStyle: 'bar', colorIcons: true, appViewer: false, dockEnabled: true, unpinned: [], dateFmt: 'auto', dateCustom: 'dd/MM/yyyy HH:mm', timeFmt: 'auto', showSeconds: false, autoFitCols: false, sidebarW: 240, quickOrder: [], uiFont: 14, listFont: 14, startTab: 'home', startPath: '', folderSizes: true, menu: {}, customMenu: [], openApps: [], appsHidden: [], randomStyles: [], density: 'comfortable',
+  theme: 'system', seed: AUTO_SEED, font: 'system', effect: 'mica', driveStyle: 'bar', colorIcons: true, winIcons: false, appViewer: false, shellEntries: [], dockEnabled: true, unpinned: [], dateFmt: 'auto', dateCustom: 'dd/MM/yyyy HH:mm', timeFmt: 'auto', showSeconds: false, autoFitCols: false, sidebarW: 240, quickOrder: [], uiFont: 14, listFont: 14, startTab: 'home', startPath: '', folderSizes: true, menu: {}, customMenu: [], openApps: [], appsHidden: [], density: 'comfortable',
   lang: systemLang(), langMode: 'system',
   view: 'details', sortKey: 'name', sortDir: 'asc', groupBy: 'none',
   showHidden: false, showExt: true, showChecks: false, showNav: true, showDetails: false, autoExpandTree: false,
@@ -121,7 +124,7 @@ function load(): Settings {
     s.uiFont = Math.max(11, Math.min(20, Number(s.uiFont) || 14)); s.listFont = Math.max(11, Math.min(22, Number(s.listFont) || 14));
     s.menu = { ...(raw.menu || {}) };
     if (!EFFECTS.includes(s.effect)) s.effect = 'mica';
-    if (!['system', 'arial', 'tahoma', 'calibri', 'inter', 'roboto'].includes(s.font)) s.font = 'system'; // fonts that were removed fall back to the system font
+    { const old: Record<string, string> = { arial: 'Arial', tahoma: 'Tahoma', calibri: 'Calibri', verdana: 'Verdana', georgia: 'Georgia', trebuchet: 'Trebuchet MS', bahnschrift: 'Bahnschrift' }; if (old[s.font]) s.font = old[s.font]; if (typeof s.font !== 'string' || !s.font || s.font === 'inter' || s.font === 'roboto' || s.font.length > 80) s.font = 'system'; } // fonts are installed fonts now
     if (!['bar', 'line', 'ring', 'gauge', 'blocks', 'tile'].includes(s.driveStyle)) s.driveStyle = 'bar';
     // the accent used to default to Windows blue (#0078D4); Automatic (follow Windows) is the default now
     if (!raw.seed || String(raw.seed).toLowerCase() === DEFAULT_SEED.toLowerCase()) s.seed = AUTO_SEED;
@@ -130,7 +133,8 @@ function load(): Settings {
     if (!Array.isArray(s.customMenu)) s.customMenu = [];
     if (!Array.isArray(s.openApps)) s.openApps = [];
     if (!Array.isArray(s.appsHidden)) s.appsHidden = [];
-    if (!Array.isArray(s.randomStyles)) s.randomStyles = [];
+    if (!Array.isArray(s.shellEntries)) s.shellEntries = [];
+    delete (s as { randomStyles?: unknown }).randomStyles; // custom random rename styles were removed
     if (!Array.isArray(s.unpinned)) s.unpinned = [];
     if (!Array.isArray(s.quickOrder)) s.quickOrder = [];
     if (!['auto', '12', '24'].includes(s.timeFmt)) s.timeFmt = 'auto';

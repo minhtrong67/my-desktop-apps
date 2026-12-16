@@ -305,11 +305,11 @@ kbd { font: inherit; font-size: .75rem; color: var(--on-surface-variant); }
 :root[data-fx="smoke"] { --surface: rgb(255 255 255 / .05); --surface-container-low: rgb(255 255 255 / .07); --surface-container: rgb(22 22 22 / .76); --surface-container-high: var(--flyout); --surface-container-highest: rgb(255 255 255 / .12); --outline-variant: rgb(255 255 255 / .09); --control-hover: rgb(255 255 255 / .09); }
 /* Under a window material, flyouts (menus, dropdowns, tooltips, floating bars) and dialogs are acrylic-like: mostly opaque, softly blurred, so text is
    always easy to read and the material still shows through a little. */
-:root[data-fx]:not([data-fx="none"]) { --flyout: rgb(249 249 249 / .88); }
-:root[data-fx]:not([data-fx="none"])[data-scheme="dark"] { --flyout: rgb(44 44 44 / .86); }
+:root[data-fx]:not([data-fx="none"]) { --flyout: rgb(249 249 249 / .96); }
+:root[data-fx]:not([data-fx="none"])[data-scheme="dark"] { --flyout: rgb(44 44 44 / .96); }
 :root[data-fx]:not([data-fx="none"]) :is(.flyout, .solid) { backdrop-filter: blur(28px) saturate(1.25); }
-:root[data-fx]:not([data-fx="none"]) .solid { --surface-container: rgb(243 243 243 / .9); }
-:root[data-fx]:not([data-fx="none"])[data-scheme="dark"] .solid { --surface-container: rgb(32 32 32 / .88); }
+:root[data-fx]:not([data-fx="none"]) .solid { --surface-container: rgb(243 243 243 / .95); }
+:root[data-fx]:not([data-fx="none"])[data-scheme="dark"] .solid { --surface-container: rgb(32 32 32 / .95); }
 /* menus, dropdowns, tooltips: flyout layer with a hairline edge and the Fluent flyout shadow */
 :root[data-fx]:not([data-fx="none"]) :is([role="menu"], [data-select-pop]) { border: 1px solid rgb(0 0 0 / .1); box-shadow: 0 8px 16px rgb(0 0 0 / .14), 0 0 2px rgb(0 0 0 / .12); }
 :root[data-fx]:not([data-fx="none"])[data-scheme="dark"] :is([role="menu"], [data-select-pop]) { border-color: rgb(255 255 255 / .08); box-shadow: 0 8px 16px rgb(0 0 0 / .26), 0 0 2px rgb(0 0 0 / .24); }
@@ -381,3 +381,7 @@ kbd { font: inherit; font-size: .75rem; color: var(--on-surface-variant); }
 /* Dock: the strip lights up while something is dragged over it */
 .dock-zone { transition: background-color var(--dur-fast) linear, border-color var(--dur-fast) linear; }
 .dock-zone.drop-target { border-style: solid; border-color: var(--primary); background: color-mix(in oklab, var(--primary) 10%, transparent); }
+
+/* a setting found through search flashes once */
+@keyframes row-flash { 0%, 60% { background-color: color-mix(in oklab, var(--primary) 22%, transparent); } }
+.row-flash { animation: row-flash 1.4s var(--ease-easy); }

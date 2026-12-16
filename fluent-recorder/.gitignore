@@ -1,0 +1,7 @@
+node_modules
+dist
+src-tauri/gen
+msix/stage
+msix/out
+msix/*.pfx
+msix/*.cer

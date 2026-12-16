@@ -961,6 +961,202 @@ async fn read_text(path: String, limit: usize) -> Result<String, String> {
     .map_err(|e| e.to_string())?
 }
 
+/// One entry that an installed program added to the Windows right-click menu (a static shell verb in the registry).
+#[derive(serde::Serialize)]
+struct ShellVerb {
+    id: String,
+    label: String,
+    scope: String,
+    command: String,
+    exe: String,
+}
+
+fn expand_env(s: &str) -> String {
+    let mut out = String::new();
+    let mut rest = s;
+    while let Some(a) = rest.find('%') {
+        out.push_str(&rest[..a]);
+        let after = &rest[a + 1..];
+        match after.find('%') {
+            Some(b) => {
+                match std::env::var(&after[..b]) {
+                    Ok(v) if !after[..b].is_empty() => out.push_str(&v),
+                    _ => {
+                        out.push('%');
+                        out.push_str(&after[..b]);
+                        out.push('%');
+                    }
+                }
+                rest = &after[b + 1..];
+            }
+            None => {
+                out.push('%');
+                out.push_str(after);
+                rest = "";
+            }
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
+/// Program (first token) of a shell command line, environment variables expanded.
+fn command_exe(command: &str) -> String {
+    let c = command.trim();
+    let first = if let Some(r) = c.strip_prefix('"') {
+        r.split('"').next().unwrap_or("").to_string()
+    } else {
+        c.split(' ').next().unwrap_or("").to_string()
+    };
+    expand_env(&first)
+}
+
+/// Static entries that installed programs add to the Windows menu for files, folders and folder backgrounds, read with `reg query`.
+/// Entries that need a COM handler (no plain command), Windows' own verbs and entries whose program is gone are left out.
+#[tauri::command]
+async fn shell_verbs() -> Result<Vec<ShellVerb>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let roots = [
+            ("file", r"HKEY_CLASSES_ROOT\*\shell"),
+            ("folder", r"HKEY_CLASSES_ROOT\Directory\shell"),
+            ("bg", r"HKEY_CLASSES_ROOT\Directory\Background\shell"),
+        ];
+        let builtin = [
+            "open", "edit", "print", "printto", "explore", "find", "runas", "opennewwindow", "opennewprocess", "opencontaining",
+            "cmd", "powershell", "pintohome", "properties", "play", "enqueue", "delete", "rename", "copy", "paste",
+        ];
+        let mut out: Vec<ShellVerb> = Vec::new();
+        for (scope, root) in roots {
+            let o = quiet(Command::new("cmd"))
+                .raw_arg(format!("/C chcp 65001>nul & reg query \"{}\" /s", root))
+                .output()
+                .map_err(|e| e.to_string())?;
+            let text = String::from_utf8_lossy(&o.stdout).to_string();
+            // verb name -> (default label, MUIVerb, command, skip)
+            let mut order: Vec<String> = Vec::new();
+            let mut map: std::collections::HashMap<String, (String, String, String, bool)> = std::collections::HashMap::new();
+            let mut cur = String::new();
+            for line in text.lines() {
+                let l = line.trim_end();
+                if l.starts_with("HKEY_") {
+                    cur = l.to_string();
+                    continue;
+                }
+                if !l.starts_with("    ") {
+                    continue;
+                }
+                let body = l.trim_start();
+                let (name, rest) = match body.split_once("    REG_") {
+                    Some(x) => x,
+                    None => continue,
+                };
+                let data = rest.split_once("    ").map(|x| x.1).unwrap_or("").trim().to_string();
+                let rel = match cur.strip_prefix(root) {
+                    Some(r) => r.trim_start_matches('\\').to_string(),
+                    None => continue,
+                };
+                let parts: Vec<&str> = rel.split('\\').collect();
+                if parts.is_empty() || parts[0].is_empty() {
+                    continue;
+                }
+                let key = parts[0].to_lowercase();
+                if !map.contains_key(&key) {
+                    order.push(parts[0].to_string());
+                    map.insert(key.clone(), (String::new(), String::new(), String::new(), false));
+                }
+                let e = map.get_mut(&key).unwrap();
+                let is_default = name.starts_with('(') || name.starts_with('<');
+                if parts.len() == 1 {
+                    if is_default {
+                        e.0 = data;
+                    } else if name.eq_ignore_ascii_case("MUIVerb") {
+                        e.1 = data;
+                    } else if name.eq_ignore_ascii_case("SubCommands") || name.eq_ignore_ascii_case("ExplorerCommandHandler") || name.eq_ignore_ascii_case("LegacyDisable") || name.eq_ignore_ascii_case("ProgrammaticAccessOnly") {
+                        e.3 = true;
+                    }
+                } else if parts.len() == 2 && parts[1].eq_ignore_ascii_case("command") && is_default {
+                    e.2 = data;
+                }
+            }
+            for verb in order {
+                let (def, mui, command, skip) = match map.get(&verb.to_lowercase()) {
+                    Some(v) => v.clone(),
+                    None => continue,
+                };
+                if skip || command.trim().is_empty() || builtin.contains(&verb.to_lowercase().as_str()) {
+                    continue;
+                }
+                let mut label = if !mui.is_empty() && !mui.starts_with('@') {
+                    mui
+                } else if !def.is_empty() && !def.starts_with('@') {
+                    def
+                } else {
+                    verb.clone()
+                };
+                label = label.replace('&', "").trim().to_string();
+                if label.is_empty() {
+                    continue;
+                }
+                let exe = command_exe(&command);
+                if exe.contains('\\') && !std::path::Path::new(&exe).exists() {
+                    continue;
+                }
+                out.push(ShellVerb { id: format!("{}|{}", scope, verb), label, scope: scope.to_string(), command, exe });
+            }
+        }
+        out.truncate(300);
+        Ok(out)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Runs a shell verb for one file or folder: %1 / %L / %V / %* become the path, %W the folder it is in.
+#[tauri::command]
+fn run_shell_verb(command: String, path: String) -> Result<(), String> {
+    let dir = std::path::Path::new(&path)
+        .parent()
+        .map(|p| p.to_string_lossy().to_string())
+        .unwrap_or_default();
+    let line = command
+        .replace("%1", &path)
+        .replace("%L", &path)
+        .replace("%l", &path)
+        .replace("%V", &path)
+        .replace("%v", &path)
+        .replace("%*", &path)
+        .replace("%W", &dir)
+        .replace("%w", &dir);
+    quiet(Command::new("cmd"))
+        .raw_arg(format!("/C \"{}\"", line))
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
+/// Font families installed on this PC (Settings > Font), sorted. Asked from Windows itself, so per-user fonts are included.
+#[tauri::command]
+async fn list_fonts() -> Result<Vec<String>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let script = "[Console]::OutputEncoding=[System.Text.Encoding]::UTF8; Add-Type -AssemblyName System.Drawing; (New-Object System.Drawing.Text.InstalledFontCollection).Families | ForEach-Object { $_.Name }";
+        let out = quiet(Command::new("powershell.exe"))
+            .args(["-NoProfile", "-NonInteractive", "-Command", script])
+            .output()
+            .map_err(|e| e.to_string())?;
+        let text = String::from_utf8_lossy(&out.stdout).to_string();
+        let mut names: Vec<String> = text
+            .lines()
+            .map(|l| l.trim().trim_start_matches('\u{feff}').to_string())
+            .filter(|l| !l.is_empty() && !l.starts_with('@'))
+            .collect();
+        names.sort_by_key(|n| n.to_lowercase());
+        names.dedup();
+        Ok(names)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 /// The bytes of a picture as base64 (max 64 MB), so the photo editor can load it without any cross-origin restriction.
 #[tauri::command]
 async fn read_file_b64(path: String) -> Result<String, String> {
@@ -1271,6 +1467,9 @@ fn main() {
             compress_items,
             preview_text,
             read_text,
+            list_fonts,
+            shell_verbs,
+            run_shell_verb,
             read_file_b64,
             write_file_b64,
             list_archive,

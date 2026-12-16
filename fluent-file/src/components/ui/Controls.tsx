@@ -27,7 +27,7 @@ export function Segmented<T extends string>({ value, options, onChange, ariaLabe
 
 export function SettingRow({ icon: Icon, title, desc, children, stack }: { icon?: IconType; title: string; desc?: string; children: ReactNode; stack?: boolean }) {
   return (
-    <div className={`flex gap-4 rounded-md border border-outline-variant bg-surface px-4 py-3 ${stack ? 'flex-col' : 'items-center justify-between'}`}>
+    <div data-title={title} className={`flex gap-4 rounded-md border border-outline-variant bg-surface px-4 py-3 ${stack ? 'flex-col' : 'items-center justify-between'}`}>
       <div className="flex min-w-0 items-center gap-3">
         {Icon && <Icon className="size-5 flex-none text-on-surface" strokeWidth={1.6} />}
         <div className="min-w-0"><div>{title}</div>{desc && <div className="text-xs leading-4 text-on-surface-variant">{desc}</div>}</div>

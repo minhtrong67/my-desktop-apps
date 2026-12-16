@@ -1,14 +1,13 @@
 import { ScrollArea } from '../ui/ScrollTop';
-import { useEffect, useState } from 'react';
-import { ExternalLink, Dock, FolderOpen, Shuffle, Clock, ArrowLeftRight, AppWindow, Pin, HardDrive, Plus, Check, Columns2, Eye, EyeOff, FileText, FolderTree, Globe, ImageIcon, Info, Languages, LayoutGrid, Maximize2, Monitor, Moon, Palette, Pipette, RotateCcw, Ruler, Save, Settings as Gear, Sparkles, Sun, Trash2, Type, History, Keyboard, TextCursorInput, Rows3, Rows4, ListChecks, Check as CheckIcon, PanelRight, AppWindowMac, Command } from '../../lib/icons';
+import { useEffect, useMemo, useState } from 'react';
+import { FileText as FileIconSvg, ExternalLink, Dock, Search as SearchIcon, FolderOpen, Clock, ArrowLeftRight, AppWindow, Pin, HardDrive, Plus, Check, Columns2, Eye, EyeOff, FileText, FolderTree, Globe, ImageIcon, Info, Languages, LayoutGrid, Maximize2, Monitor, Moon, Palette, Pipette, RotateCcw, Ruler, Save, Settings as Gear, Sparkles, Sun, Trash2, Type, History, Keyboard, TextCursorInput, Rows3, Rows4, ListChecks, Check as CheckIcon, PanelRight, AppWindowMac, Command } from '../../lib/icons';
 import { useSettings, resolveLang } from '../../store/settings';
 import { useUI, toast, openModal } from '../../store/ui';
 import { useT } from '../../lib/i18n';
-import { FONTS, PALETTE, validHex, LIGHT_SWATCH, AUTO_SEED, DEFAULT_SEED, EFFECTS, type SwatchDef, type WindowEffect } from '../../lib/theme';
-import { Slider } from '../ui/Slider';
+import { SYSTEM_FONT_STACK, fontStack, PALETTE, validHex, LIGHT_SWATCH, AUTO_SEED, DEFAULT_SEED, EFFECTS, type SwatchDef, type WindowEffect } from '../../lib/theme';
+import { NumberField } from '../ui/NumberField';
 import { LOGOS as ABOUT_LOGOS } from '../../lib/aboutLogos.generated';
 import { MENU_DEFS, menuOn } from '../../lib/menuCatalog';
-import { BUILTIN_STYLES, expandPattern } from '../../lib/randomRename';
 import { fmtDate, formatPattern } from '../../lib/format';
 
 const DATE_PRESETS = ['dd/MM/yyyy', 'MM/dd/yyyy', 'yyyy-MM-dd', 'dd.MM.yyyy', 'd MMM yyyy', 'dd-MM-yyyy'];
@@ -19,7 +18,7 @@ import { Segmented, SectionCard, SettingRow, Switch } from '../ui/Controls';
 import { Button } from '../ui/Buttons';
 import { closeModal } from '../../store/ui';
 import { api } from '../../lib/api';
-import { appExists, appIcon, refreshApps, useApps } from '../../lib/apps';
+import { appExists, appIcon, ensureIcons, refreshApps, useApps } from '../../lib/apps';
 import { confirmDialog, errText } from '../../store/explorer';
 import { fmtSize } from '../../lib/format';
 import logo from '../../assets/logo.svg';
@@ -56,8 +55,14 @@ function EffectPicker() {
   );
 }
 
+function useFontOptions(current: string) {
+  const t = useT(); const [list, setList] = useState<string[]>([]);
+  useEffect(() => { let off = false; void api.listFonts().then((f) => { if (!off) setList(f); }).catch(() => {}); return () => { off = true; }; }, []);
+  const names = list.includes(current) || current === 'system' ? list : [current, ...list]; // a font that was uninstalled stays visible until another is picked
+  return [{ value: 'system', label: t('settings.fontSystem'), style: { fontFamily: SYSTEM_FONT_STACK } }, ...names.map((n) => ({ value: n, label: n, style: { fontFamily: fontStack(n) } }))];
+}
 function Appearance() {
-  const t = useT(); const S = useSettings();
+  const t = useT(); const S = useSettings(); const fontOptions = useFontOptions(S.font);
   const auto = S.seed === AUTO_SEED;
   const [hex, setHex] = useState(auto ? DEFAULT_SEED : S.seed);
   const pick = (h: string) => { setHex(h); S.set({ seed: h }); };
@@ -99,7 +104,10 @@ function Appearance() {
       <SectionCard title={t('settings.effect')} reset={["effect"]}>
         <EffectPicker />
       </SectionCard>
-      <SectionCard title={t('settings.iconStyle')} reset={["colorIcons"]}>
+      <SectionCard title={t('settings.iconStyle')} reset={["colorIcons", "winIcons"]}>
+        <SettingRow icon={FileIconSvg} title={t('settings.winIcons')} desc={t('settings.d.winIcons')}>
+          <Switch label={t('settings.winIcons')} checked={S.winIcons} onChange={(v) => S.set({ winIcons: v })} />
+        </SettingRow>
         <SettingRow icon={Palette} title={t('settings.colorIcons')} desc={t('settings.d.colorIcons')}>
           <Switch label={t('settings.colorIcons')} checked={S.colorIcons} onChange={(v) => S.set({ colorIcons: v })} />
         </SettingRow>
@@ -107,13 +115,13 @@ function Appearance() {
       <SectionCard title={t('settings.font')} reset={["font", "uiFont", "listFont"]}>
         <SettingRow icon={Type} title={t('settings.font')} desc={t('settings.d.font')}>
           <Select ariaLabel={t('settings.font')} value={S.font} onChange={(v) => S.set({ font: v })} width={220}
-            options={FONTS.map((f) => ({ value: f.id, label: f.label || t('settings.fontSystem'), style: { fontFamily: f.stack } }))} />
+            options={fontOptions} />
         </SettingRow>
         <SettingRow icon={Ruler} title={t('settings.uiFont')} desc={t('settings.d.uiFont')}>
-          <Slider label={t('settings.uiFont')} value={S.uiFont} min={11} max={20} step={0.5} format={(v) => v + ' px'} onChange={(v) => S.set({ uiFont: v })} />
+          <NumberField label={t('settings.uiFont')} value={S.uiFont} min={11} max={20} onChange={(v) => S.set({ uiFont: v })} />
         </SettingRow>
         <SettingRow icon={TextCursorInput} title={t('settings.listFont')} desc={t('settings.d.listFont')}>
-          <Slider label={t('settings.listFont')} value={S.listFont} min={11} max={22} step={0.5} format={(v) => v + ' px'} onChange={(v) => S.set({ listFont: v })} />
+          <NumberField label={t('settings.listFont')} value={S.listFont} min={11} max={22} onChange={(v) => S.set({ listFont: v })} />
         </SettingRow>
         <SettingRow icon={Rows3} title={t('settings.density')} desc={t('settings.d.density')}>
           <Segmented ariaLabel={t('settings.density')} value={S.density} onChange={(v) => S.set({ density: v })} options={[{ value: 'comfortable', label: t('settings.comfortable'), icon: Rows3 }, { value: 'compact', label: t('settings.compact'), icon: Rows4 }]} />
@@ -278,50 +286,12 @@ function StartTab() {
   );
 }
 
-function RandomStyles() {
-  const t = useT(); const S = useSettings();
-  const [f, setF] = useState({ label: '', pattern: '{l:6}_{d:3}' });
-  const sample = (pat: string) => { try { return expandPattern(pat, { index: 1, name: 'photo' }); } catch { return ''; } };
-  const add = () => {
-    if (!f.label.trim() || !f.pattern.trim()) return;
-    S.set({ randomStyles: [...S.randomStyles, { id: 'r' + Date.now().toString(36), label: f.label.trim(), pattern: f.pattern.trim() }] });
-    setF({ ...f, label: '' });
-  };
-  return (
-    <SectionCard title={t('menu.random')} reset={['randomStyles']}>
-      <div className="flex flex-wrap gap-1.5 rounded-md border border-outline-variant bg-surface px-4 py-3">
-        {BUILTIN_STYLES.map((b) => <span key={b.id} className="rounded-md bg-on-surface/6 px-2 py-1 text-xs" title={b.pattern}>{t(b.key)} <span className="font-mono text-on-surface-variant">{sample(b.pattern)}</span></span>)}
-      </div>
-      {S.randomStyles.map((r) => (
-        <div key={r.id} className="flex items-center gap-3 rounded-md border border-outline-variant bg-surface px-4 py-2.5">
-          <Shuffle className="size-5 flex-none" strokeWidth={1.6} />
-          <div className="min-w-0 flex-1"><div className="truncate">{r.label}</div><div className="truncate font-mono text-xs text-on-surface-variant">{r.pattern} → {sample(r.pattern)}</div></div>
-          <button type="button" className="ibtn sm ripple" aria-label={t('cmd.delete')} onClick={() => S.set({ randomStyles: S.randomStyles.filter((x) => x.id !== r.id) })}><Trash2 strokeWidth={1.75} /></button>
-        </div>
-      ))}
-      <div className="grid gap-2 rounded-md border border-outline-variant bg-surface p-4 sm:grid-cols-[1fr_1.4fr_auto]">
-        <input className="field" placeholder={t('menu.random.name')} aria-label={t('menu.random.name')} value={f.label} onChange={(e) => setF({ ...f, label: e.target.value })} />
-        <input className="field font-mono" placeholder={t('menu.random.pattern')} aria-label={t('menu.random.pattern')} spellCheck={false} value={f.pattern} onChange={(e) => setF({ ...f, pattern: e.target.value })} />
-        <Button tone="filled" small icon={Plus} label={t('menu.random.add')} disabled={!f.label.trim() || !f.pattern.trim()} onClick={add} />
-        <p className="text-xs text-on-surface-variant sm:col-span-3">{t('menu.random.hint')}</p>
-        <p className="text-xs text-on-surface-variant sm:col-span-3">{t('menu.random.example')}: <span className="font-mono">{sample(f.pattern)}</span></p>
-      </div>
-    </SectionCard>
-  );
-}
-
-/** Programs in the "Open with" menu: detected ones can be switched off, others added from disk. Real program icons are shown. */
 function OpenWithApps() {
   const t = useT(); const S = useSettings(); const known = useApps((a) => a.known).filter((a) => a.role === 'editor' || a.role === 'file-editor');
   useApps((a) => a.icons); useApps((a) => a.exists);
-  const [exe, setExe] = useState('');
-  const base = exe.split(/[\\/]/).pop() ?? '';
-  const [name, setName] = useState('');
-  const pick = async () => { const p = await api.pickExe().catch(() => null); if (p) { setExe(p); setName((n) => n || (p.split(/[\\/]/).pop() ?? '').replace(/\.[^.]+$/, '')); } };
-  const add = () => {
-    const e = exe.trim().replace(/^"|"$/g, ''); const n = (name || base.replace(/\.[^.]+$/, '')).trim(); if (!e || !n) return;
-    S.set({ openApps: [...S.openApps, { id: 'a' + Date.now().toString(36), name: n, exe: e }] }); setExe(''); setName('');
-    void refreshApps();
+  const pick = async () => {
+    const p = await api.pickExe().catch(() => null); if (!p) return;
+    S.set({ openApps: [...S.openApps, { id: 'a' + Date.now().toString(36), name: (p.split(/[\\/]/).pop() ?? '').replace(/\.[^.]+$/, ''), exe: p }] }); void refreshApps();
   };
   const icon = (p: string) => { const u = appIcon(p); return u ? <img src={u} alt="" draggable={false} className="size-5 flex-none object-contain" /> : <AppWindow className="size-5 flex-none" strokeWidth={1.6} />; };
   return (
@@ -331,7 +301,7 @@ function OpenWithApps() {
       {known.map((a) => (
         <label key={a.id} className="flex items-center gap-3 rounded-md border border-outline-variant bg-surface px-4 py-2.5">
           {icon(a.exe)}
-          <span className="min-w-0 flex-1"><span className="block truncate">{a.name}</span><span className="block truncate text-xs text-on-surface-variant">{a.exe}</span></span>
+          <span className="min-w-0 flex-1 truncate">{a.name}</span>
           <Switch label={a.name} checked={!S.appsHidden.includes(a.id)} onChange={(v) => S.set({ appsHidden: v ? S.appsHidden.filter((x) => x !== a.id) : [...S.appsHidden, a.id] })} />
         </label>
       ))}
@@ -340,31 +310,53 @@ function OpenWithApps() {
         return (
           <div key={a.id} className="flex items-center gap-3 rounded-md border border-outline-variant bg-surface px-4 py-2.5">
             {icon(a.exe)}
-            <span className="min-w-0 flex-1"><span className="block truncate">{a.name}</span><span className="block truncate text-xs text-on-surface-variant">{gone ? t('menu.apps.gone') : a.exe}</span></span>
+            <input className="field !h-8 min-w-0 flex-1" aria-label={t('menu.label')} value={a.name} onChange={(e) => S.set({ openApps: S.openApps.map((x) => (x.id === a.id ? { ...x, name: e.target.value } : x)) })} />
+            {gone && <span className="flex-none text-xs text-on-surface-variant">{t('menu.apps.gone')}</span>}
             <button type="button" className="ibtn sm ripple" aria-label={t('cmd.delete')} onClick={() => S.set({ openApps: S.openApps.filter((x) => x.id !== a.id) })}><Trash2 strokeWidth={1.75} /></button>
           </div>
         );
       })}
-      <div className="grid gap-2 rounded-md border border-outline-variant bg-surface p-4 sm:grid-cols-2">
-        <div className="flex gap-2 sm:col-span-2">
-          <input className="field min-w-0 flex-1" placeholder={t('menu.program')} spellCheck={false} value={exe} onChange={(e) => setExe(e.target.value)} aria-label={t('menu.program')} />
-          <Button tone="tonal" small icon={FolderOpen} label={t('menu.apps.browse')} onClick={() => void pick()} />
-        </div>
-        <input className="field" placeholder={t('menu.label')} value={name} onChange={(e) => setName(e.target.value)} aria-label={t('menu.label')} />
-        <div className="flex justify-end"><Button tone="filled" small icon={Plus} label={t('menu.add')} disabled={!exe.trim()} onClick={add} /></div>
-      </div>
+      <div className="flex justify-end"><Button tone="tonal" small icon={Plus} label={t('menu.addProgram')} onClick={() => void pick()} /></div>
+    </SectionCard>
+  );
+}
+
+/** Entries that installed programs added to the Windows right-click menu. Turning one on shows it in this app's menu too. */
+function ShellEntries() {
+  const t = useT(); const S = useSettings(); useApps((a) => a.icons);
+  const [list, setList] = useState<Awaited<ReturnType<typeof api.shellVerbs>> | null>(null);
+  useEffect(() => {
+    let off = false;
+    void api.shellVerbs().then(async (l) => { await ensureIcons(l.map((v) => v.exe)); if (!off) setList(l); }).catch(() => { if (!off) setList([]); });
+    return () => { off = true; };
+  }, []);
+  const toggle = (v: NonNullable<typeof list>[number], on: boolean) => { S.set({ shellEntries: on ? [...S.shellEntries, v] : S.shellEntries.filter((e) => e.id !== v.id) }); void refreshApps(); };
+  const groups = [['file', t('menu.file')], ['folder', t('menu.folder')], ['bg', t('menu.bg')]] as const;
+  return (
+    <SectionCard title={t('menu.shell')} reset={['shellEntries']}>
+      <p className="text-xs text-on-surface-variant">{t('menu.shell.hint')}</p>
+      {list === null && <div className="skeleton h-12 rounded-md" />}
+      {list && list.length === 0 && <div className="rounded-md border border-outline-variant bg-surface px-4 py-3 text-on-surface-variant">{t('menu.shell.none')}</div>}
+      {list && groups.map(([g, title]) => { const items = list.filter((v) => v.scope === g); return items.length === 0 ? null : (
+        <div key={g} className="space-y-1.5"><div className="px-1 pt-1 text-xs font-semibold text-on-surface-variant">{title}</div>
+          {items.map((v) => { const u = appIcon(v.exe); return (
+            <label key={v.id} className="flex items-center gap-3 rounded-md border border-outline-variant bg-surface px-4 py-2.5">
+              {u ? <img src={u} alt="" draggable={false} className="size-5 flex-none object-contain" /> : <AppWindow className="size-5 flex-none" strokeWidth={1.6} />}
+              <span className="min-w-0 flex-1 truncate">{v.label}</span>
+              <Switch label={v.label} checked={S.shellEntries.some((e) => e.id === v.id)} onChange={(on) => toggle(v, on)} />
+            </label>); })}
+        </div>); })}
     </SectionCard>
   );
 }
 
 function MenuPrefs() {
-  const t = useT(); const S = useSettings();
-  const [f, setF] = useState({ label: '', program: '', args: '{path}', scope: 'any' as 'file' | 'folder' | 'any' | 'bg' });
-  const add = () => {
-    if (!f.label.trim() || !f.program.trim()) return;
-    S.set({ customMenu: [...S.customMenu, { id: 'c' + Date.now().toString(36), ...f, label: f.label.trim(), program: f.program.trim() }] });
-    setF({ label: '', program: '', args: '{path}', scope: f.scope });
+  const t = useT(); const S = useSettings(); useApps((a) => a.icons);
+  const addCmd = async () => {
+    const p = await api.pickExe().catch(() => null); if (!p) return;
+    S.set({ customMenu: [...S.customMenu, { id: 'c' + Date.now().toString(36), label: (p.split(/[\\/]/).pop() ?? '').replace(/\.[^.]+$/, ''), program: p, args: '{path}', scope: 'any' }] }); void refreshApps();
   };
+  const patch = (id: string, d: Partial<(typeof S.customMenu)[number]>) => S.set({ customMenu: S.customMenu.map((c) => (c.id === id ? { ...c, ...d } : c)) });
   const groups = [['file', t('menu.file')], ['folder', t('menu.folder')], ['bg', t('menu.bg')]] as const;
   return (
     <>
@@ -380,28 +372,25 @@ function MenuPrefs() {
           </div>
         </SectionCard>
       ))}
+      <ShellEntries />
       <OpenWithApps />
-      <RandomStyles />
-      <SectionCard title={t('menu.custom')} reset={['customMenu', 'randomStyles']}>
+      <SectionCard title={t('menu.custom')} reset={['customMenu']}>
         {S.customMenu.length === 0 && <div className="rounded-md border border-outline-variant bg-surface px-4 py-3 text-on-surface-variant">{t('menu.none')}</div>}
-        {S.customMenu.map((c) => (
-          <div key={c.id} className="flex items-center gap-3 rounded-md border border-outline-variant bg-surface px-4 py-2.5">
-            <AppWindow className="size-5 flex-none" strokeWidth={1.6} />
-            <div className="min-w-0 flex-1"><div className="truncate">{c.label}</div><div className="truncate text-xs text-on-surface-variant">{c.program} {c.args} · {t('menu.scope.' + c.scope)}</div></div>
-            <button type="button" className="ibtn sm ripple" aria-label={t('cmd.delete')} onClick={() => S.set({ customMenu: S.customMenu.filter((x) => x.id !== c.id) })}><Trash2 strokeWidth={1.75} /></button>
-          </div>
-        ))}
-        <div className="grid gap-2 rounded-md border border-outline-variant bg-surface p-4 sm:grid-cols-2">
-          <input className="field" placeholder={t('menu.label')} value={f.label} onChange={(e) => setF({ ...f, label: e.target.value })} aria-label={t('menu.label')} />
-          <Select ariaLabel="scope" value={f.scope} onChange={(v) => setF({ ...f, scope: v as typeof f.scope })} width={230}
-            options={(['any', 'file', 'folder', 'bg'] as const).map((v) => ({ value: v, label: t('menu.scope.' + v) }))} />
-          <input className="field sm:col-span-2" placeholder={t('menu.program')} spellCheck={false} value={f.program} onChange={(e) => setF({ ...f, program: e.target.value })} aria-label={t('menu.program')} />
-          <input className="field sm:col-span-2 font-mono" placeholder={t('menu.args')} spellCheck={false} value={f.args} onChange={(e) => setF({ ...f, args: e.target.value })} aria-label={t('menu.args')} />
-          <p className="text-xs text-on-surface-variant sm:col-span-2">{t('menu.hint')}</p>
-          <div className="flex justify-end gap-2 sm:col-span-2">
-            <Button tone="tonal" small icon={RotateCcw} label={t('menu.reset')} onClick={() => S.set({ menu: {}, customMenu: [] })} />
-            <Button tone="filled" small icon={Plus} label={t('menu.add')} disabled={!f.label.trim() || !f.program.trim()} onClick={add} />
-          </div>
+        {S.customMenu.map((c) => { const u = appIcon(c.program); return (
+          <div key={c.id} className="rounded-md border border-outline-variant bg-surface px-4 py-2.5">
+            <div className="flex items-center gap-3">
+              {u ? <img src={u} alt="" draggable={false} className="size-5 flex-none object-contain" /> : <AppWindow className="size-5 flex-none" strokeWidth={1.6} />}
+              <input className="field !h-8 min-w-0 flex-1" aria-label={t('menu.label')} value={c.label} onChange={(e) => patch(c.id, { label: e.target.value })} />
+              <Select ariaLabel="scope" value={c.scope} onChange={(v) => patch(c.id, { scope: v as typeof c.scope })} width={170} options={(['any', 'file', 'folder', 'bg'] as const).map((v) => ({ value: v, label: t('menu.scope.' + v) }))} />
+              <button type="button" className="ibtn sm ripple" aria-label={t('cmd.delete')} onClick={() => S.set({ customMenu: S.customMenu.filter((x) => x.id !== c.id) })}><Trash2 strokeWidth={1.75} /></button>
+            </div>
+            <details className="mt-1.5 text-xs text-on-surface-variant"><summary className="cursor-pointer select-none">{t('menu.advanced')}</summary>
+              <div className="mt-2 space-y-1.5"><div className="truncate">{c.program}</div><input className="field !h-8 w-full font-mono" spellCheck={false} aria-label={t('menu.args')} value={c.args} onChange={(e) => patch(c.id, { args: e.target.value })} /><div>{t('menu.hint')}</div></div>
+            </details>
+          </div>); })}
+        <div className="flex justify-end gap-2">
+          <Button tone="tonal" small icon={RotateCcw} label={t('menu.reset')} onClick={() => S.set({ menu: {}, customMenu: [], shellEntries: [] })} />
+          <Button tone="tonal" small icon={Plus} label={t('menu.addProgram')} onClick={() => void addCmd()} />
         </div>
       </SectionCard>
     </>
@@ -417,7 +406,6 @@ function Logo({ id, size = 18 }: { id: string; size?: number }) {
 function About() {
   const t = useT();
   const open = (url: string) => void api.openItem(url).catch(() => {});
-  const stack: [string, string][] = [['siTauri', 'Tauri 2'], ['siReact', 'React'], ['siTypescript', 'TypeScript'], ['siTailwindcss', 'Tailwind CSS']];
   const row = (label: string, node: React.ReactNode) => <div className="flex min-h-[3.25rem] items-center justify-between gap-6 px-4 py-2"><dt className="text-on-surface-variant">{label}</dt><dd className="flex min-w-0 flex-wrap items-center justify-end gap-2 text-right">{node}</dd></div>;
   const chip = 'inline-flex items-center gap-2 rounded-full border border-outline-variant bg-surface-container-low px-3 py-1';
   return (
@@ -433,17 +421,37 @@ function About() {
       <dl className="card divide-y divide-outline-variant overflow-hidden">
         {row(t('about.author'), <button type="button" onClick={() => open(GITHUB)} className={`${chip} transition-colors duration-100 hover:bg-on-surface/8`}><Logo id="siGithub" /><span>minhtrong67</span><ExternalLink className="size-3.5 text-on-surface-variant" /></button>)}
         {row(t('about.aiTitle'), <span className={chip}><Logo id="siClaude" /><span>Claude Sonnet 5.5</span></span>)}
-        {row(t('about.builtTitle'), stack.map(([id, name]) => <span key={id} className={chip}><Logo id={id} /><span>{name}</span></span>))}
-        {row(t('about.source'), <button type="button" onClick={() => open(GITHUB)} className="btn"><Logo id="siGithub" size={16} />{t('about.sourceBtn')}</button>)}
         {row(t('about.platform'), <span>Windows 10 / 11</span>)}
       </dl>
     </div>
   );
 }
 
+/* Settings search: every option with its panel. The text comes from the same strings the panels use, so it follows the language. */
+const SEARCH_KEYS: [PanelId, string[]][] = [
+  ['appearance', ['settings.theme', 'settings.color', 'settings.effect', 'settings.font', 'settings.uiFont', 'settings.listFont', 'settings.density', 'settings.colorIcons', 'settings.winIcons']],
+  ['general', ['settings.language', 'settings.windowOnStart', 'settings.restoreTabs', 'settings.startTab', 'settings.tray', 'settings.shortcut', 'settings.background', 'settings.quick', 'settings.quickRestore']],
+  ['files', ['settings.appViewer', 'settings.dockEnabled', 'settings.autoExpandTree', 'settings.autoFitCols', 'settings.clearCacheBtn', 'settings.dateFmt', 'settings.timeFmt', 'settings.seconds', 'settings.defaultView', 'settings.dual', 'settings.folderSizes', 'settings.rememberLayouts', 'settings.showChecks', 'settings.showDetails', 'settings.showExt', 'settings.showHidden', 'settings.showNav', 'settings.tags', 'settings.thumbnails', 'settings.columns', 'settings.layout']],
+  ['menu', ['menu.apps', 'menu.shell', 'menu.native', 'menu.custom']]
+];
+const plain = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').toLowerCase();
+interface Hit { panel: PanelId; title: string; desc: string }
+function useHits(q: string): Hit[] {
+  const t = useT();
+  return useMemo(() => {
+    const n = plain(q.trim()); if (!n) return [];
+    const all: Hit[] = [];
+    for (const [panel, keys] of SEARCH_KEYS) for (const k of keys) { const title = t(k); const dk = k.replace(/^(settings|menu)\./, '$1.d.'); const d = t(dk); all.push({ panel, title, desc: d === dk ? '' : d }); }
+    for (const d of MENU_DEFS) all.push({ panel: 'menu', title: t(d.key), desc: t('menu.' + d.group) });
+    return all.filter((h) => plain(h.title + ' ' + h.desc).includes(n));
+  }, [q, t]);
+}
+
 export function SettingsDialog() {
   const t = useT(); const open = useUI((s) => !!s.modals.settings); const panel = useUI((s) => s.settingsPanel) as PanelId;
   const setPanel = (p: PanelId) => useUI.setState({ settingsPanel: p });
+  const [q, setQ] = useState(''); const hits = useHits(q);
+  const jump = (h: Hit) => { setQ(''); setPanel(h.panel); window.setTimeout(() => { const el = Array.from(document.querySelectorAll<HTMLElement>('[data-title]')).find((e) => e.dataset.title === h.title); if (el) { el.scrollIntoView({ block: 'center' }); el.classList.add('row-flash'); window.setTimeout(() => el.classList.remove('row-flash'), 1400); } }, 120); };
   const items: { id: PanelId; icon: typeof Gear; label: string; sub: string }[] = [
     { id: 'appearance', icon: Palette, label: t('settings.appearance'), sub: t('settings.sub.appearance') },
     { id: 'general', icon: TextCursorInput, label: t('settings.general'), sub: t('settings.sub.general') },
@@ -467,10 +475,14 @@ export function SettingsDialog() {
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <header className="flex flex-none items-center gap-3 px-6 pt-5 pb-3">
             <div className="min-w-0 flex-1"><h2 className="truncate text-xl font-semibold">{cur.label}</h2><p className="truncate text-on-surface-variant">{cur.sub}</p></div>
+            <label className="relative w-60 flex-none max-md:hidden"><SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-on-surface-variant" /><input type="text" className="field !h-9 w-full !pl-9" placeholder={t('settings.search')} aria-label={t('settings.search')} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape' && q) { e.stopPropagation(); setQ(''); } }} /></label>
             <Button tone="filled" icon={CheckIcon} label={t('common.done')} onClick={() => closeModal('settings')} data-autofocus />
           </header>
           <ScrollArea key={panel} root="flex-1" btn="bottom-3 left-1/2 -ml-[1.125rem]" className="anim-slide !overflow-x-hidden px-5 pt-1 pb-6">
-            {panel === 'appearance' && <Appearance />}{panel === 'general' && <General />}{panel === 'files' && <Files />}{panel === 'menu' && <MenuPrefs />}{panel === 'about' && <About />}
+            {q.trim() ? (
+              <div className="space-y-1.5">{hits.length === 0 ? <p className="px-2 py-6 text-center text-on-surface-variant">{t('settings.noResults')}</p> : hits.map((h, i) => (
+                <button key={i} type="button" onClick={() => jump(h)} className="flex w-full items-center justify-between gap-4 rounded-md border border-outline-variant bg-surface px-4 py-3 text-left transition-colors duration-100 hover:bg-on-surface/5"><span className="min-w-0"><span className="block truncate">{h.title}</span>{h.desc && <span className="block truncate text-xs text-on-surface-variant">{h.desc}</span>}</span><span className="flex-none rounded-full bg-primary/12 px-2.5 py-0.5 text-xs text-primary">{items.find((x) => x.id === h.panel)?.label}</span></button>))}</div>
+            ) : <>{panel === 'appearance' && <Appearance />}{panel === 'general' && <General />}{panel === 'files' && <Files />}{panel === 'menu' && <MenuPrefs />}{panel === 'about' && <About />}</>}
           </ScrollArea>
         </div>
       </div>
