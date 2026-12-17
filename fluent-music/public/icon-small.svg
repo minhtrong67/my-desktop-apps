@@ -1,17 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1024" y2="1024" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#3DB8FF"/>
-      <stop offset="0.5" stop-color="#0A78DC"/>
-      <stop offset="1" stop-color="#5B45CC"/>
-    </linearGradient>
-  </defs>
-  <rect x="24" y="24" width="976" height="976" rx="230" fill="url(#bg)"/>
-  <g fill="#fff">
-    <ellipse cx="338" cy="738" rx="128" ry="100" transform="rotate(-22 338 738)"/>
-    <ellipse cx="704" cy="652" rx="128" ry="100" transform="rotate(-22 704 652)"/>
-    <rect x="396" y="270" width="76" height="466" rx="10"/>
-    <rect x="762" y="200" width="76" height="450" rx="10"/>
-    <path d="M396 236 L838 140 V300 L396 396 Z"/>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024"><defs><linearGradient id="bg" x1="150" y1="90" x2="870" y2="940" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#52CBFF"/><stop offset=".5" stop-color="#0A7DE0"/><stop offset="1" stop-color="#6B50D6"/></linearGradient></defs><circle cx="512" cy="512" r="504" fill="url(#bg)"/><g fill="#fff" transform="translate(512 512) scale(0.96) translate(-548 -462)"><ellipse cx="338" cy="700" rx="124" ry="98" transform="rotate(-22 338 700)"/><ellipse cx="704" cy="630" rx="124" ry="98" transform="rotate(-22 704 630)"/><rect x="386" y="270" width="76" height="430" rx="30"/><rect x="752" y="210" width="76" height="420" rx="30"/><path d="M386 270Q386 244 412 238L796 154Q828 150 828 182V292Q828 316 802 322L386 414Z"/></g></svg>

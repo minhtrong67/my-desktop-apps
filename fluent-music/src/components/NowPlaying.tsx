@@ -8,6 +8,7 @@ import { QueuePanel } from './QueuePanel';
 import { WindowControls } from './TitleBar';
 import { useCurrent, useStore } from '../lib/store';
 import { engine } from '../lib/audio';
+import { LyricsEditor } from './LyricsEditor';
 import { fetchLyricsOnline, readLyrics, writeTextFile, type OnlineLyrics } from '../lib/tauri';
 import { activeLine, parseLyrics, type Lyrics } from '../lib/lrc';
 import { playClose, playOpen, prefersReducedMotion, type MorphTargets } from '../lib/morph';
@@ -127,9 +128,9 @@ function OffsetControl({ id }: { id: string }) {
   return (
     <div className="inline-flex items-center gap-0.5 h-9 pl-3 pr-1 rounded-lg bg-ctl border border-card-stroke text-label-lg animate-fade-in">
       <Icon name="timer" size={18} className="text-on-surface-variant mr-1" />
-      <IconButton icon="remove" size="sm" title={tr('lyricsEarlier')} onClick={() => setOffset(id, ms - 100)} />
+      <IconButton icon="remove" size="sm" title={tr('lyricsEarlier')} onClick={(e) => setOffset(id, ms - (e.shiftKey ? 1000 : 100))} />
       <span className="tabular-nums w-12 text-center" aria-live="polite">{label}</span>
-      <IconButton icon="add" size="sm" title={tr('lyricsLater')} onClick={() => setOffset(id, ms + 100)} />
+      <IconButton icon="add" size="sm" title={tr('lyricsLater')} onClick={(e) => setOffset(id, ms + (e.shiftKey ? 1000 : 100))} />
       <IconButton icon="restart" size="sm" title={tr('lyricsOffsetReset')} disabled={ms === 0} onClick={() => setOffset(id, 0)} />
     </div>
   );
@@ -163,14 +164,17 @@ function LyricsPane() {
   const [online, setOnline] = useState<{ raw: string; saved: boolean; source: string } | null>(null);
   const autoLyrics = useStore((s) => s.settings.autoLyrics);
   const [searching, setSearching] = useState(false);
+  const [editing, setEditing] = useState<string | null>(null);
+  const raw = useRef('');
   const refs = useRef<(HTMLDivElement | null)[]>([]);
   const scroller = useRef<HTMLDivElement>(null);
 
   const show = (res: OnlineLyrics) => {
-    const raw = res.synced.trim() ? res.synced : res.plain;
-    const parsed = parseLyrics(raw);
+    const text = res.synced.trim() ? res.synced : res.plain;
+    const parsed = parseLyrics(text);
     setLyrics(parsed);
-    setOnline({ raw, saved: false, source: [res.artist, res.title].filter(Boolean).join(' – ') });
+    raw.current = text;
+    setOnline({ raw: text, saved: false, source: [res.artist, res.title].filter(Boolean).join(' – ') });
   };
 
   /** `silent` = started by the "find lyrics automatically" setting: no toast when nothing is found */
@@ -214,8 +218,14 @@ function LyricsPane() {
     setLoading(true);
     setLyrics(null);
     setOnline(null);
+    setEditing(null);
+    raw.current = '';
     readLyrics(t.path)
-      .then((raw) => alive && setLyrics(raw ? parseLyrics(raw) : null))
+      .then((text) => {
+        if (!alive) return;
+        raw.current = text ?? '';
+        setLyrics(text ? parseLyrics(text) : null);
+      })
       .catch(() => alive && setLyrics(null))
       .finally(() => alive && setLoading(false));
     return () => { alive = false; };
@@ -244,6 +254,23 @@ function LyricsPane() {
     box.scrollTo({ top: box.scrollTop + (r.top - b.top) - b.height * 0.38 + r.height / 2, behavior: 'smooth' });
   }, [active]);
 
+  const saveEdit = async (text: string) => {
+    if (!t) return;
+    try {
+      await writeTextFile(t.path.replace(/\.[^.\\/]+$/, '.lrc'), text);
+      raw.current = text;
+      lyricsCache.delete(t.id);
+      useStore.getState().setLyricOffset(t.id, 0);
+      setOnline(null);
+      setLyrics(parseLyrics(text));
+      setEditing(null);
+    } catch (e) {
+      useStore.getState().showToast(tr('lyricsSaveFailed', { e: String(e) }), undefined, undefined, 'error');
+    }
+  };
+  const editor = editing !== null && <LyricsEditor initial={editing} onSave={saveEdit} onClose={() => setEditing(null)} />;
+  const editButton = <Button variant="tonal" icon="edit" onClick={() => setEditing(raw.current)}>{tr('lyricsEdit')}</Button>;
+
   if (loading) return <div className="h-full flex flex-col gap-3 items-center justify-center text-on-surface-variant"><LoadingIndicator size={40} />{tr('lyricsLoading')}</div>;
   if (!lyrics || !lyrics.lines.length)
     return (
@@ -253,19 +280,25 @@ function LyricsPane() {
         <div className="text-body-md">{tr('noLyricsHelp')}</div>
         <Button variant="tonal" icon="cloud_download" className="mt-2" disabled={searching} onClick={() => void searchOnline(false)}>{searching ? tr('lyricsSearching') : tr('lyricsSearchOnline')}</Button>
         <div className="text-body-sm">{tr('lyricsOnlineNote')}</div>
+        {editButton}
+        {editor}
       </div>
     );
   return (
     <div ref={scroller} className="h-full overflow-y-auto overflow-x-hidden overscroll-contain text-center [mask-image:linear-gradient(to_bottom,black_calc(100%-96px),transparent)]">
-      {(online || (lyrics.synced && t)) && (
+      {editor}
+      {t && (
         <div className="sticky top-0 z-10 h-0">
           {lyrics.synced && t && <div className="absolute top-3 left-4"><OffsetControl id={t.id} /></div>}
+          <div className="absolute top-3 right-4 flex items-center gap-2">
           {online && (
-            <div className="absolute top-3 right-4 flex items-center gap-2 animate-fade-in">
-              <span title={online.source} className="px-3 h-8 max-w-[300px] inline-flex items-center rounded-lg bg-ctl border border-card-stroke text-label-md text-on-surface-variant"><span className="truncate">{tr('lyricsFromOnline')}{online.source ? ` · ${online.source}` : ''}</span></span>
+            <>
+              <span title={online.source} className="px-3 h-8 max-w-[180px] inline-flex items-center rounded-lg bg-ctl border border-card-stroke text-label-md text-on-surface-variant"><span className="truncate">{tr('lyricsFromOnline')}{online.source ? ` · ${online.source}` : ''}</span></span>
               {!online.saved && <Button variant="tonal" icon="save" onClick={saveLrc}>{tr('lyricsSaveLrc')}</Button>}
-            </div>
+            </>
           )}
+          <IconButton icon="edit" title={tr('lyricsEdit')} onClick={() => setEditing(raw.current)} />
+          </div>
         </div>
       )}
       <div className="px-10 pt-16 pb-[60vh]">
@@ -280,6 +313,13 @@ function LyricsPane() {
     </div>
   );
 }
+
+type Tab = 'lyrics' | 'viz' | 'queue';
+const TAB_KEY = 'np-tab';
+const savedTab = (): Tab => {
+  const v = localStorage.getItem(TAB_KEY);
+  return v === 'viz' || v === 'queue' ? v : 'lyrics';
+};
 
 function VizTab() {
   return <div className="h-full px-8 pb-6 pt-2"><Visualizer /></div>;
@@ -318,7 +358,8 @@ export function NowPlaying({ open = true, onClosed }: { open?: boolean; onClosed
      
   }, [open]);
   const liked = useStore((s) => (t ? !!s.liked[t.id] : false));
-  const [tab, setTab] = useState<'lyrics' | 'viz' | 'queue'>('lyrics');
+  const [tab, setTab] = useState<Tab>(savedTab);
+  useEffect(() => localStorage.setItem(TAB_KEY, tab), [tab]);
   const playing = useStore((s) => s.isPlaying);
   const st = useStore.getState();
   if (!t) return null;

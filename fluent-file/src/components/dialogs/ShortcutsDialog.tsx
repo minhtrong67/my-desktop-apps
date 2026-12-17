@@ -26,14 +26,14 @@ const GROUPS: { en: string; vi: string; rows: Row[] }[] = [
 export function ShortcutsList() {
   const vi = useSettings((s) => s.lang) === 'vi';
   return (
-    <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
+    <div className="mx-auto flex max-w-2xl flex-col gap-6">
         {GROUPS.map((g) => (
           <section key={g.en}>
-            <h3 className="mb-2 text-xs font-semibold tracking-wide text-on-surface-variant uppercase">{vi ? g.vi : g.en}</h3>
+            <h3 className="mb-2 px-1 text-xs font-semibold tracking-wide text-on-surface-variant uppercase">{vi ? g.vi : g.en}</h3>
             <ul className="divide-y divide-outline-variant rounded-lg border border-outline-variant bg-surface">
               {g.rows.map(([en, v, keys]) => (
-                <li key={en} className="flex items-center justify-between gap-3 px-3 py-2"><span className="min-w-0">{vi ? v : en}</span>
-                  <span className="flex flex-none flex-wrap justify-end gap-1">{keys.split(' / ').map((k) => <kbd key={k} className="rounded border border-outline-variant bg-on-surface/5 px-1.5 py-0.5 text-xs whitespace-nowrap">{k}</kbd>)}</span></li>
+                <li key={en} className="flex min-h-11 items-center justify-between gap-4 px-4 py-2"><span className="min-w-0">{vi ? v : en}</span>
+                  <span className="flex flex-none flex-nowrap items-center justify-end gap-1">{keys.split(' / ').map((k) => <kbd key={k} className="rounded border border-outline-variant bg-on-surface/5 px-1.5 py-0.5 text-xs whitespace-nowrap">{k}</kbd>)}</span></li>
               ))}
             </ul>
           </section>

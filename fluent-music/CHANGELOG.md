@@ -2,6 +2,17 @@
 
 All notable changes to Fluent Music. The format follows [Keep a Changelog](https://keepachangelog.com/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.4.0] - 2026-12-16
+
+### Added
+- Lyrics editor: type, paste or import .lrc/.txt, stamp line times, save next to the song.
+- Shift + click on the lyrics timing buttons moves by 1 s.
+
+### Changed
+- The song title and artist in the player bar open the full-screen view.
+- The full-screen view remembers the last tab.
+- New round app icon, the same shape everywhere (app, taskbar, Store).
+
 ## [2.3.1] - 2026-12-12
 
 ### Fixed

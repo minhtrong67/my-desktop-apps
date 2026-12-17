@@ -1,5 +1,5 @@
 """
-Generates every icon of Fluent Music from the SVG masters (Fluent 2 / Windows 11 style: layered blue-to-violet tile, glass music note).
+Generates every icon of Fluent Music from the SVG masters (Fluent 2 / Windows 11 style: round blue-to-violet disc, white music note).
 
     pip install pillow playwright      # chromium: python -m playwright install chromium
     python scripts/generate-icons.py   # or: npm run icons
@@ -57,7 +57,7 @@ def _render(svg, size):
 
 
 # the master keeps ~10% air and a drop shadow around the tile; Explorer and the taskbar add their own spacing, so the icon looked small
-TIGHT_VIEWBOX = '90 74 844 844'
+TIGHT_VIEWBOX = '0 0 1024 1024'
 
 
 def raster_tight(size):
@@ -65,16 +65,6 @@ def raster_tight(size):
     key = ('tight', size)
     if key not in _cache:
         svg = SMALL if size < SMALL_LIMIT else FULL.replace('viewBox="0 0 1024 1024"', f'viewBox="{TIGHT_VIEWBOX}"', 1)
-        _cache[key] = _render(svg, size)
-    return _cache[key].copy()
-
-
-def raster_square(size):
-    """Full-bleed square (no transparent corners): used where Windows puts its own plate behind the icon."""
-    key = ('square', size)
-    if key not in _cache:
-        svg = SMALL.replace('x="24" y="24" width="976" height="976" rx="230"', 'x="0" y="0" width="1024" height="1024" rx="0"', 1)
-        assert 'rx="0"' in svg
         _cache[key] = _render(svg, size)
     return _cache[key].copy()
 
@@ -152,10 +142,10 @@ def msix_assets():
     # Square44x44: plain / scale files get a full-bleed square, because Windows draws its own plate behind them (Settings > Apps, Start list);
     # "unplated" files get the rounded tile cropped tight (taskbar, title bar, Alt-Tab, Explorer).
     for sc, f in SCALES.items():
-        out(f'Square44x44Logo.scale-{sc}.png', raster_square(round(44 * f)))
-    out('Square44x44Logo.png', raster_square(44))
+        out(f'Square44x44Logo.scale-{sc}.png', raster_tight(round(44 * f)))
+    out('Square44x44Logo.png', raster_tight(44))
     for t in (16, 20, 24, 30, 32, 36, 40, 44, 48, 60, 64, 72, 80, 96, 256):
-        out(f'Square44x44Logo.targetsize-{t}.png', raster_square(t))
+        out(f'Square44x44Logo.targetsize-{t}.png', raster_tight(t))
         out(f'Square44x44Logo.targetsize-{t}_altform-unplated.png', raster_tight(t))
         out(f'Square44x44Logo.targetsize-{t}_altform-lightunplated.png', raster_tight(t))
     # File icon for .mp3 / .flac ... in Explorer: its own asset, rendered natively up to 256 px so large views stay sharp

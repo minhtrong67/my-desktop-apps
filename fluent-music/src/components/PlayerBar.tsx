@@ -23,10 +23,10 @@ export function PlayerBar() {
         <button data-np-thumb className="shrink-0 group relative focus-ring rounded-xl" onPointerEnter={preloadNowPlaying} onClick={() => t && st.set({ showNowPlaying: true })} aria-label={tr('openNowPlaying')} disabled={!t}>
           <Cover track={t} eager className="w-14 h-14 rounded-xl" iconSize={28} />
         </button>
-        <div key={t?.id} className="min-w-0 title-in">
+        <button key={t?.id} className="min-w-0 title-in text-left rounded-lg focus-ring enabled:cursor-pointer" onPointerEnter={preloadNowPlaying} onClick={() => st.set({ showNowPlaying: true })} title={t ? tr('openNowPlaying') : undefined} disabled={!t}>
           <div className="truncate text-title-sm text-on-surface">{t?.title ?? tr('nothingPlaying')}</div>
           <div className="truncate text-body-sm text-on-surface-variant">{t ? `${t.artist} • ${t.album}` : tr('pickSong')}</div>
-        </div>
+        </button>
         {t && <IconButton icon="favorite" title={`${tr('favorite')} (L)`} active={liked} fill={liked} pop onClick={() => st.toggleLike(t.id)} />}
       </div>
 

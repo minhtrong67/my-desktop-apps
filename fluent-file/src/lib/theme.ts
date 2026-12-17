@@ -21,7 +21,6 @@ export const LIGHT_SWATCH = new Set(['#ffb900', '#ff8c00', '#00b7c3', '#00b294',
 
 /** The default is the operating-system UI font (Segoe UI Variable on Windows 11). Any font installed on the PC can be chosen instead. */
 const SYSTEM_STACK = 'system-ui, "Segoe UI Variable Text", "Segoe UI", -apple-system, "Helvetica Neue", Arial, "Noto Sans", sans-serif';
-export const SYSTEM_FONT_STACK = SYSTEM_STACK;
 export const fontStack = (id: string) => (id === 'system' || !id ? SYSTEM_STACK : `"${id.replace(/["\\]/g, '')}", ${SYSTEM_STACK}`);
 
 /** Material behind the window. Mica is the default; Smoke is a dark see-through layer in both light and dark mode. */

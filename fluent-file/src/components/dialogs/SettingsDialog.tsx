@@ -4,7 +4,7 @@ import { Terminal, FileText as FileIconSvg, ExternalLink, Dock, Search as Search
 import { useSettings, resolveLang } from '../../store/settings';
 import { useUI, toast } from '../../store/ui';
 import { useT } from '../../lib/i18n';
-import { SYSTEM_FONT_STACK, fontStack, PALETTE, validHex, LIGHT_SWATCH, AUTO_SEED, DEFAULT_SEED, EFFECTS, type SwatchDef, type WindowEffect } from '../../lib/theme';
+import { fontStack, PALETTE, validHex, LIGHT_SWATCH, AUTO_SEED, DEFAULT_SEED, EFFECTS, type SwatchDef, type WindowEffect } from '../../lib/theme';
 import { NumberField } from '../ui/NumberField';
 import { LOGOS as ABOUT_LOGOS } from '../../lib/aboutLogos.generated';
 import { MENU_DEFS, menuOn } from '../../lib/menuCatalog';
@@ -58,9 +58,9 @@ function EffectPicker() {
 
 function useFontOptions(current: string) {
   const t = useT(); const [list, setList] = useState<string[]>([]);
-  useEffect(() => { let off = false; void api.listFonts().then((f) => { if (!off) setList(f); }).catch(() => {}); return () => { off = true; }; }, []);
+  useEffect(() => { let off = false; void cached('fonts', api.listFonts).then((f) => { if (!off) setList(f); }).catch(() => {}); return () => { off = true; }; }, []);
   const names = list.includes(current) || current === 'system' ? list : [current, ...list]; // a font that was uninstalled stays visible until another is picked
-  return [{ value: 'system', label: t('settings.fontSystem'), style: { fontFamily: SYSTEM_FONT_STACK } }, ...names.map((n) => ({ value: n, label: n, style: { fontFamily: fontStack(n) } }))];
+  return [{ value: 'system', label: t('settings.fontSystem') }, ...names.map((n) => ({ value: n, label: n }))];
 }
 function Appearance() {
   const t = useT(); const S = useSettings(); const fontOptions = useFontOptions(S.font);
@@ -118,6 +118,7 @@ function Appearance() {
           <Select ariaLabel={t('settings.font')} value={S.font} onChange={(v) => S.set({ font: v })} width={220}
             options={fontOptions} />
         </SettingRow>
+        <div className="rounded-md border border-outline-variant bg-surface px-4 py-3 text-lg" style={{ fontFamily: fontStack(S.font) }} aria-hidden>Aa Bb Cc 0123456789 · Tiếng Việt có dấu</div>
         <SettingRow icon={Ruler} title={t('settings.uiFont')} desc={t('settings.d.uiFont')}>
           <NumberField label={t('settings.uiFont')} value={S.uiFont} min={11} max={20} onChange={(v) => S.set({ uiFont: v })} />
         </SettingRow>
@@ -325,7 +326,7 @@ function ShellEntries() {
   const [list, setList] = useState<Awaited<ReturnType<typeof api.shellVerbs>> | null>(null);
   useEffect(() => {
     let off = false;
-    void api.shellVerbs().then(async (l) => { await ensureIcons(l.map((v) => v.exe)); if (!off) setList(l); }).catch(() => { if (!off) setList([]); });
+    void cached('verbs', api.shellVerbs).then(async (l) => { await ensureIcons(l.map((v) => v.exe)); if (!off) setList(l); }).catch(() => { if (!off) setList([]); });
     return () => { off = true; };
   }, []);
   const toggle = (v: NonNullable<typeof list>[number], on: boolean) => { S.set({ shellEntries: on ? [...S.shellEntries, v] : S.shellEntries.filter((e) => e.id !== v.id) }); void refreshApps(); };
@@ -352,7 +353,7 @@ function ShellEntries() {
 function ShellChoice() {
   const t = useT(); const S = useSettings();
   const [shells, setShells] = useState<{ id: string; label: string }[]>([]);
-  useEffect(() => { let off = false; void api.detectShells().then((l) => { if (!off) setShells(l); }).catch(() => {}); return () => { off = true; }; }, []);
+  useEffect(() => { let off = false; void cached('shells', api.detectShells).then((l) => { if (!off) setShells(l); }).catch(() => {}); return () => { off = true; }; }, []);
   const cur = S.shellApp === 'auto' || shells.length === 0 || shells.some((x) => x.id === S.shellApp) ? S.shellApp : 'auto'; // a command line that is gone shows as Automatic
   return (
     <SectionCard title={t('settings.shell')} reset={['shellApp']}>
@@ -440,6 +441,14 @@ function About() {
       </dl>
     </div>
   );
+}
+
+/** slow lookups (installed fonts, command lines, Windows menu entries) run once per session, not every time a panel opens */
+const lookups = new Map<string, Promise<unknown>>();
+function cached<T>(key: string, load: () => Promise<T>): Promise<T> {
+  let p = lookups.get(key) as Promise<T> | undefined;
+  if (!p) { p = load().catch((e) => { lookups.delete(key); throw e; }); lookups.set(key, p); }
+  return p;
 }
 
 /* Settings search: every option with its panel. The text comes from the same strings the panels use, so it follows the language. */
