@@ -21,6 +21,8 @@ use std::{
     time::{Duration, Instant},
 };
 mod extras;
+mod regverbs;
+mod shellmenu;
 
 use tauri::{AppHandle, Emitter, Manager, State};
 
@@ -1286,6 +1288,11 @@ fn main() {
             extras::default_fm_status,
             extras::default_fm_set,
             extras::detect_apps,
+            shellmenu::shell_verbs,
+            shellmenu::run_verb,
+            shellmenu::list_shells,
+            shellmenu::open_shell,
+            shellmenu::show_native_menu,
             extras::open_with_handlers,
             extras::choose_app,
             extras::image_dims,

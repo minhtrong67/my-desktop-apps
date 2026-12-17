@@ -2,7 +2,7 @@ import { invoke as tauriInvoke, convertFileSrc as tauriConvert } from '@tauri-ap
 import { listen as tauriListen, type UnlistenFn } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
-import type { AppInfo, BinItem, Handler, DupGroup, Drive, Entry, Place, Props, SearchOpts, SizeItem, Tools } from './types';
+import type { AppInfo, BinItem, Handler, DupGroup, Drive, Entry, Place, Props, SearchOpts, SizeItem, Tools, ShellVerb, ShellInfo } from './types';
 import { mockInvoke } from './mock';
 
 export const IS_TAURI = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
@@ -46,6 +46,11 @@ export const api = {
   compressItems: (paths: string[], destDir: string, name: string, kind: string) => call<string>('compress_items', { paths, destDir, name, kind }),
   previewText: (path: string) => call<string>('preview_text', { path }),
   readText: (path: string, limit = 262144) => call<string>('read_text', { path, limit }),
+  shellVerbs: () => call<ShellVerb[]>('shell_verbs'),
+  runVerb: (command: string, path: string) => call<void>('run_verb', { command, path }),
+  listShells: () => call<ShellInfo[]>('list_shells'),
+  openShell: (shell: string, path: string) => call<void>('open_shell', { shell, path }),
+  showNativeMenu: (paths: string[], x: number, y: number) => call<void>('show_native_menu', { paths, x, y }),
   wallpaper: () => call<{ seed: string; thumb: string }>('wallpaper_info'),
   saveImage: (path: string, dataUrl: string, copy: boolean) => call<string>('save_image', { path, dataUrl, copy }),
   listArchive: (path: string) => call<string[]>('list_archive', { path }),

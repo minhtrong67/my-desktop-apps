@@ -1,0 +1,5 @@
+# Allow esbuild's install script (pnpm blocks it by default).
+onlyBuiltDependencies:
+  - esbuild
+allowBuilds:
+  esbuild: true

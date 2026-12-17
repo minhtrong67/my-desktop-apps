@@ -384,7 +384,7 @@ pub fn run_custom(program: String, args: Vec<String>) -> Result<(), String> {
 /// Starts a program the way Explorer does (ShellExecute): programs that need administrator rights show the UAC prompt
 /// instead of failing with "requires elevation" (os error 740).
 #[cfg(windows)]
-fn shell_open(file: &str, params: &str) -> Result<(), String> {
+pub(crate) fn shell_open(file: &str, params: &str) -> Result<(), String> {
     use windows::{
         core::{HSTRING, PCWSTR},
         Win32::UI::{Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOWNORMAL},

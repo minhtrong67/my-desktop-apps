@@ -1849,6 +1849,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "fluent-drop"
+version = "1.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-autostart",
+ "tauri-plugin-drag",
+ "tauri-plugin-global-shortcut",
+ "tauri-plugin-opener",
+ "tauri-plugin-single-instance",
+ "uuid",
+ "winreg 0.56.0",
+]
+
+[[package]]
 name = "fluent-edits"
 version = "2.1.0"
 dependencies = [
@@ -1909,6 +1926,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "fluent-launcher"
+version = "1.0.0"
+dependencies = [
+ "arboard",
+ "base64 0.22.1",
+ "open",
+ "png 0.17.16",
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-global-shortcut",
+ "tauri-plugin-single-instance",
+ "windows 0.58.0",
+]
+
+[[package]]
 name = "fluent-md"
 version = "1.1.0"
 dependencies = [
@@ -1941,7 +1975,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "fluent-mp3"
+name = "fluent-mp3-downloader"
 version = "0.5.0"
 dependencies = [
  "arboard",
@@ -6322,6 +6356,7 @@ dependencies = [
  "heck 0.5.0",
  "http",
  "http-range",
+ "image",
  "jni 0.21.1",
  "libc",
  "log",
@@ -7804,6 +7839,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "12342cb4d8e3b046f3d80effd474a7a02447231330ef77d71daa6fbc40681143"
 dependencies = [
  "windows-core 0.57.0",
+ "windows-targets 0.52.6",
+]
+
+[[package]]
+name = "windows"
+version = "0.58.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "dd04d41d93c4992d421894c18c8b43496aa748dd4c081bac0dc93eb0489272b6"
+dependencies = [
+ "windows-core 0.58.0",
  "windows-targets 0.52.6",
 ]
 

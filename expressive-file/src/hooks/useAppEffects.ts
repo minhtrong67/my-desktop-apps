@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { addToDock } from '../store/dock';
-import { loadHandlers, refreshApps } from '../lib/apps';
+import { loadHandlers, refreshApps, refreshShells, refreshVerbs } from '../lib/apps';
 import { extOf } from '../lib/paths';
 import { api, appWindow, IS_TAURI, listen, onFileDrop } from '../lib/api';
 import { applyTheme, AUTO_SEED, onSystemSchemeChange, setSystemAccent, setWallpaperSeed } from '../lib/theme';
@@ -41,6 +41,7 @@ export function useAppEffects() {
   // installed or removed) and when the user's list changes
   const openApps = useSettings((s) => s.openApps); const customMenu = useSettings((s) => s.customMenu);
   useEffect(() => { void refreshApps(); }, [openApps, customMenu]);
+  useEffect(() => { void refreshVerbs(); void refreshShells(); const f = () => { void refreshVerbs(); }; window.addEventListener('focus', f); return () => window.removeEventListener('focus', f); }, []);
   useEffect(() => {
     let last = 0;
     const f = () => { if (Date.now() - last < 3000) return; last = Date.now(); void refreshApps(); void pruneMissing(); void api.toolsAvailable().then((tools) => useExplorer.setState({ tools })).catch(() => {}); };

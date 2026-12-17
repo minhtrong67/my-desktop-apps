@@ -51,7 +51,12 @@ export interface Settings {
   /** context menu entries the user switched on / off (id -> visible); missing = the entry's default */
   menu: Record<string, boolean>;
   /** the user's own random-rename styles (the built-in ones live in lib/randomRename.ts) */
-  randomStyles: { id: string; label: string; pattern: string }[];
+  /** the entries of installed programs (registry verbs) the user switched on, by id */
+  verbsOn: Record<string, boolean>;
+  /** show the real Windows context menu instead of the app's */
+  nativeMenu: boolean;
+  /** shell used by "Open in PowerShell": auto, or an id from list_shells (wt, pwsh, winps, cmd, gitbash, wsl) */
+  shellId: string;
   /** programs the user added to the "Open with" menu */
   openApps: { id: string; name: string; exe: string }[];
   /** detected programs the user switched off in the "Open with" menu */
@@ -103,7 +108,7 @@ function systemLang(): 'en' | 'vi' {
 export const resolveLang = (mode: 'system' | 'en' | 'vi'): 'en' | 'vi' => (mode === 'system' ? systemLang() : mode);
 
 export const DEFAULTS: Settings = {
-  theme: 'system', seed: AUTO_SEED, variant: 'tonalSpot', font: 'expressive', systemFont: false, mediaViewer: false, dockEnabled: true, effect: 'frosted', driveStyle: 'bar', colorIcons: true, unpinned: [], dateFmt: 'auto', dateCustom: 'dd/MM/yyyy HH:mm', timeFmt: 'auto', showSeconds: false, autoFitCols: false, sidebarW: 240, quickOrder: [], uiFont: 14, listFont: 14, startTab: 'home', startPath: '', folderSizes: true, menu: {}, customMenu: [], openApps: [], appsHidden: [], randomStyles: [], density: 'comfortable',
+  theme: 'system', seed: AUTO_SEED, variant: 'tonalSpot', font: 'expressive', systemFont: false, mediaViewer: false, dockEnabled: true, effect: 'frosted', driveStyle: 'bar', colorIcons: true, unpinned: [], dateFmt: 'auto', dateCustom: 'dd/MM/yyyy HH:mm', timeFmt: 'auto', showSeconds: false, autoFitCols: false, sidebarW: 240, quickOrder: [], uiFont: 14, listFont: 14, startTab: 'home', startPath: '', folderSizes: true, menu: {}, customMenu: [], openApps: [], appsHidden: [], verbsOn: {}, nativeMenu: false, shellId: 'auto', density: 'comfortable',
   lang: systemLang(), langMode: 'system',
   view: 'details', sortKey: 'name', sortDir: 'asc', groupBy: 'none',
   showHidden: false, showExt: true, showChecks: false, showNav: true, showDetails: false, autoExpandTree: false,
@@ -137,7 +142,9 @@ function load(): Settings {
     if (!Array.isArray(s.customMenu)) s.customMenu = [];
     if (!Array.isArray(s.openApps)) s.openApps = [];
     if (!Array.isArray(s.appsHidden)) s.appsHidden = [];
-    if (!Array.isArray(s.randomStyles)) s.randomStyles = [];
+    if (!s.verbsOn || typeof s.verbsOn !== 'object') s.verbsOn = {};
+    s.nativeMenu = !!s.nativeMenu; if (typeof s.shellId !== 'string') s.shellId = 'auto';
+    delete (s as unknown as Record<string, unknown>).randomStyles; // custom random-rename styles were removed
     if (!Array.isArray(s.unpinned)) s.unpinned = [];
     if (!Array.isArray(s.quickOrder)) s.quickOrder = [];
     if (!['auto', '12', '24'].includes(s.timeFmt)) s.timeFmt = 'auto';

@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { Check, Copy, DockBottom, FolderInput, Trash2, X } from '../lib/icons';
 import { useT } from '../lib/i18n';
 import { api } from '../lib/api';
-import { useDock, removeFromDock, clearDock, toggleDock, pruneDock, type DockItem } from '../store/dock';
+import { DOCK_MAX, useDock, removeFromDock, clearDock, toggleDock, pruneDock, type DockItem } from '../store/dock';
 import { navigate, runPaste, useExplorer } from '../store/explorer';
 import { showMenu, toast, useUI } from '../store/ui';
 import { useSettings } from '../store/settings';
@@ -37,7 +37,7 @@ export function Dock() {
   if (!open && (dragging || ext)) return (
     <section data-dock-drop data-glass aria-label={t('dock.title')} className="glass fixed bottom-14 left-1/2 z-[400] flex h-24 w-[min(34rem,72vw)] -translate-x-1/2 items-center justify-center gap-3 rounded-[28px] border-2 border-dashed !border-primary bg-surface-container-high text-on-surface shadow-[var(--shadow-3)] anim-pop">
       <span className="shape-cookie grid size-12 place-items-center bg-primary-container text-on-primary-container"><DockBottom solid className="size-6" /></span>
-      <span className="text-base font-medium">{t('dock.peek')}</span>
+      <span className="text-base font-medium">{items.length >= DOCK_MAX ? t('dock.full') : t('dock.peek')}</span>
     </section>
   );
   return (
@@ -47,7 +47,7 @@ export function Dock() {
       <div className="flex h-full flex-col gap-1 px-4 pt-2 pb-3">
         <div className="flex h-10 flex-none items-center gap-2">
           <DockBottom solid className="size-6 text-primary" /><h3 className="text-base font-medium">{t('dock.title')}</h3>
-          <span className="rounded-full bg-secondary-container px-2.5 py-0.5 text-xs font-medium text-on-secondary-container">{items.length}</span>
+          <span className="rounded-full bg-secondary-container px-2.5 py-0.5 text-xs font-medium text-on-secondary-container">{items.length}/{DOCK_MAX}</span>
           <span className="flex-1" />
           <button type="button" disabled={!real || !items.length} onClick={() => void all(true)} className="btn btn-sm"><FolderInput />{t('dock.moveAll')}</button>
           <button type="button" disabled={!real || !items.length} onClick={() => void all(false)} className="btn btn-sm"><Copy />{t('dock.copyAll')}</button>

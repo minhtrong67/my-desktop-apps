@@ -58,6 +58,8 @@ Expressive File is a **free and fully open source** file manager for Windows. It
 
 - **Drop Dock** (Ctrl+Shift+D, can be switched off in Settings): a temporary shelf. Drop files or folders on it, browse elsewhere, then drag them out into the folder you want (move, Ctrl to copy), or use *Move all here* / *Copy all here*.
 - **Built-in viewer** (off by default, switch in Settings): Enter or double-click opens pictures and videos in the app. Pictures can be rotated, flipped, cropped and tuned (brightness, contrast, saturation, filters) and saved over the original or as a copy. Video has a full Material player (seek, volume, speed, loop, full screen).
+- **Context menu your way**: switch on the entries that your installed programs added to Explorer's menu (no paths to type), pick which shell *Open in PowerShell* uses (Windows Terminal, PowerShell 7, Windows PowerShell, ...), or use the real Windows context menu instead of the app's.
+- **Settings search** and a **Shortcuts** page that lists every keyboard shortcut.
 - **Fonts**: Google Sans Flex (the Material 3 Expressive standard), Roboto Flex, Roboto, Inter, Noto Sans, or the system font with one switch.
 - **Material Symbols everywhere**, including file and folder icons; folders can get a colour and a Material Symbol.
 

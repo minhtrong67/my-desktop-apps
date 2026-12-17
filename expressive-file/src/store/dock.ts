@@ -13,6 +13,8 @@ const load = (): DockState => { try { const o = JSON.parse(localStorage.getItem(
 export const useDock = create<DockState>(() => load());
 useDock.subscribe((s) => { try { localStorage.setItem(KEY, JSON.stringify({ open: s.open, items: s.items })); } catch { /* storage unavailable */ } });
 
+/** the dock holds at most this many items */
+export const DOCK_MAX = 10;
 export const toggleDock = (open?: boolean) => { if (getSettings().dockEnabled) useDock.setState((s) => ({ open: open ?? !s.open })); };
 export const removeFromDock = (path: string) => useDock.setState((s) => ({ items: s.items.filter((i) => !samePath(i.path, path)) }));
 export const clearDock = () => useDock.setState({ items: [] });
@@ -27,6 +29,7 @@ export function addToDock(paths: string[]) {
     const name = baseName(p) || p; const e = known.find((k) => samePath(k.path, p));
     fresh.push({ path: p, name, isDir: e ? e.isDir : !extOf(name) });
   }
+  const room = DOCK_MAX - have.length; fresh.splice(Math.max(room, 0)); // only what still fits
   if (!fresh.length) { useDock.setState({ open: true }); return; }
   useDock.setState((s) => ({ open: true, items: [...s.items, ...fresh] }));
   for (const f of fresh) if (!known.some((k) => samePath(k.path, f.path))) void api.itemProperties(f.path).then((pr) => { if (pr.isDir !== f.isDir) useDock.setState((s) => ({ items: s.items.map((i) => (samePath(i.path, f.path) ? { ...i, isDir: pr.isDir } : i)) })); }).catch(() => {});

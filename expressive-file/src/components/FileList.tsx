@@ -1,8 +1,8 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeftRight, Check, ChevronUp, MoveHorizontal } from '../lib/icons';
-import { useExplorer, getView, selectIndex, selectGroup, clearSelection, setSelection, openEntry, newTab, setLayout, commitRename, cancelRename, setActivePane, runPaste, restoreSelection } from '../store/explorer';
+import { useExplorer, getView, selectIndex, selectGroup, clearSelection, setSelection, openEntry, newTab, setLayout, commitRename, cancelRename, setActivePane, runPaste, restoreSelection, selectedEntries } from '../store/explorer';
 import { useSettings, type ColId } from '../store/settings';
-import { api, listen } from '../lib/api';
+import { api, listen, IS_TAURI } from '../lib/api';
 import { ScrollTop } from './ui/ScrollTop';
 import { dragOut, prepareDragOut } from '../lib/nativeDrag';
 import { showMenu } from '../store/ui';
@@ -325,7 +325,13 @@ export function FileList({ id }: { id: PaneId }) {
       ], ev.clientX, ev.clientY); return;
     }
     const i = indexOf(ev.target);
-    if (i >= 0) { if (!selected.has(view.list[i].path)) selectIndex(id, i); showMenu(itemMenuItems(id), ev.clientX, ev.clientY); }
+    if (i >= 0) {
+      if (!selected.has(view.list[i].path)) selectIndex(id, i);
+      const picked = selectedEntries(id).map((e) => e.path);
+      // the real Windows context menu, when the user turned that on (items of one folder only; the app's own menu is the fallback)
+      if (S.nativeMenu && IS_TAURI && picked.length && picked.every((x) => parentOf(x) === parentOf(picked[0]))) { void api.showNativeMenu(picked, ev.clientX, ev.clientY).catch(() => showMenu(itemMenuItems(id), ev.clientX, ev.clientY)); return; }
+      showMenu(itemMenuItems(id), ev.clientX, ev.clientY);
+    }
     else if (path !== null) showMenu(backgroundMenuItems(id), ev.clientX, ev.clientY);
   };
 

@@ -4,10 +4,10 @@
 import { create } from 'zustand';
 import { api, convertFileSrc, IS_TAURI } from './api';
 import { getSettings } from '../store/settings';
-import type { AppInfo, Handler } from './types';
+import type { AppInfo, Handler, ShellInfo, ShellVerb } from './types';
 
-interface AppsState { known: AppInfo[]; exists: Record<string, boolean>; icons: Record<string, string>; handlers: Record<string, Handler[]> }
-export const useApps = create<AppsState>(() => ({ known: [], exists: {}, icons: {}, handlers: {} }));
+interface AppsState { known: AppInfo[]; exists: Record<string, boolean>; icons: Record<string, string>; handlers: Record<string, Handler[]>; verbs: ShellVerb[]; shells: ShellInfo[] }
+export const useApps = create<AppsState>(() => ({ known: [], exists: {}, icons: {}, handlers: {}, verbs: [], shells: [] }));
 
 const key = (p: string) => p.toLowerCase();
 const NOTEPAD = 'C:\\Windows\\notepad.exe';
@@ -60,3 +60,21 @@ export const appIcon = (exe: string | undefined): string | undefined => (exe ? u
 export const knownApp = (id: string): AppInfo | undefined => useApps.getState().known.find((a) => a.id === id);
 /** does a user-added program still exist? (unknown yet counts as yes, so entries do not flicker at startup) */
 export const appExists = (exe: string) => useApps.getState().exists[key(exe)] !== false;
+
+/** the entries other programs added to Explorer's context menu (Settings > Context menu lists them with a switch each) */
+let verbsAt = 0;
+export async function refreshVerbs(force = false) {
+  if (!force && Date.now() - verbsAt < 30000 && useApps.getState().verbs.length) return; verbsAt = Date.now();
+  try { const verbs = await api.shellVerbs(); useApps.setState({ verbs }); await ensureIcons(verbs.map((v) => v.exe)); } catch { /* optional */ }
+}
+/** the shells and terminals installed here (asking PowerShell 7 for its version takes a moment, so this is cached for a minute) */
+let shellsAt = 0;
+export async function refreshShells(force = false) {
+  if (!force && Date.now() - shellsAt < 60000 && useApps.getState().shells.length) return; shellsAt = Date.now();
+  try { const shells = await api.listShells(); useApps.setState({ shells }); await ensureIcons(shells.filter((s) => s.id !== 'wt').map((s) => s.exe)); } catch { /* optional */ }
+}
+/** the shell "Open in PowerShell" uses: the user's choice, or PowerShell 7 / Windows PowerShell when left on automatic */
+export function chosenShell(): ShellInfo | undefined {
+  const { shells } = useApps.getState(); const id = getSettings().shellId;
+  return (id !== 'auto' ? shells.find((s) => s.id === id) : undefined) ?? shells.find((s) => s.id === 'pwsh') ?? shells.find((s) => s.id === 'winps') ?? shells[0];
+}

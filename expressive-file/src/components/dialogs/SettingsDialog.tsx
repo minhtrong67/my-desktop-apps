@@ -1,14 +1,14 @@
 import { ScrollArea } from '../ui/ScrollTop';
-import { useEffect, useState } from 'react';
-import { FolderOpen, Shuffle, Clock, ArrowLeftRight, AppWindow, Pin, HardDrive, Plus, Check, Columns2, Eye, EyeOff, FileText, FolderTree, Globe, ImageIcon, Info, Languages, LayoutGrid, Maximize2, Monitor, Moon, Palette, Pipette, RotateCcw, Ruler, Save, Settings as Gear, Sparkles, Sun, Trash2, Type, History, Keyboard, TextCursorInput, Rows3, Rows4, ListChecks, Check as CheckIcon, PanelRight, AppWindowMac, Command, DockBottom, ExternalLink, Code2 } from '../../lib/icons';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { FolderOpen, Clock, ArrowLeftRight, AppWindow, Pin, HardDrive, Check, Columns2, Eye, EyeOff, FileText, FolderTree, Globe, ImageIcon, Info, Languages, LayoutGrid, Maximize2, Monitor, Moon, Palette, Pipette, RotateCcw, Ruler, Save, Settings as Gear, Sparkles, Sun, Trash2, Type, History, Keyboard, TextCursorInput, Rows3, Rows4, ListChecks, Check as CheckIcon, PanelRight, AppWindowMac, Command, DockBottom, ExternalLink, Search, X } from '../../lib/icons';
 import { BRANDS } from '../../lib/brandLogos.generated';
 import { useSettings, resolveLang } from '../../store/settings';
 import { useUI, toast, openModal } from '../../store/ui';
 import { useT } from '../../lib/i18n';
 import { MATERIAL_FONTS, PALETTE, VARIANTS, validHex, LIGHT_SWATCH, AUTO_SEED, DEFAULT_SEED, type SwatchDef } from '../../lib/theme';
 import { Slider } from '../ui/Slider';
-import { MENU_DEFS, menuOn } from '../../lib/menuCatalog';
-import { BUILTIN_STYLES, expandPattern } from '../../lib/randomRename';
+import { MenuPrefs } from './MenuSettings';
+import { ShortcutList } from './ShortcutsDialog';
 import { fmtDate, formatPattern } from '../../lib/format';
 
 const DATE_PRESETS = ['dd/MM/yyyy', 'MM/dd/yyyy', 'yyyy-MM-dd', 'dd.MM.yyyy', 'd MMM yyyy', 'dd-MM-yyyy'];
@@ -19,14 +19,13 @@ import { Segmented, SectionCard, SettingRow, Switch } from '../ui/Controls';
 import { Button } from '../ui/Buttons';
 import { closeModal } from '../../store/ui';
 import { api } from '../../lib/api';
-import { appExists, appIcon, refreshApps, useApps } from '../../lib/apps';
 import { confirmDialog, errText } from '../../store/explorer';
 import { fmtSize } from '../../lib/format';
 import logo from '../../assets/logo.svg';
 import { toggleDual, TAGS } from '../../lib/menus';
 import { APP_VERSION } from '../../lib/constants';
 
-type PanelId = 'appearance' | 'general' | 'files' | 'menu' | 'about';
+type PanelId = 'appearance' | 'general' | 'files' | 'menu' | 'shortcuts' | 'about';
 
 function Appearance() {
   const t = useT(); const S = useSettings();
@@ -268,147 +267,12 @@ function StartTab() {
   );
 }
 
-function RandomStyles() {
-  const t = useT(); const S = useSettings();
-  const [f, setF] = useState({ label: '', pattern: '{l:6}_{d:3}' });
-  const sample = (pat: string) => { try { return expandPattern(pat, { index: 1, name: 'photo' }); } catch { return ''; } };
-  const add = () => {
-    if (!f.label.trim() || !f.pattern.trim()) return;
-    S.set({ randomStyles: [...S.randomStyles, { id: 'r' + Date.now().toString(36), label: f.label.trim(), pattern: f.pattern.trim() }] });
-    setF({ ...f, label: '' });
-  };
-  return (
-    <SectionCard title={t('menu.random')} reset={['randomStyles']}>
-      <div className="flex flex-wrap gap-1.5 rounded-md border border-outline-variant bg-surface px-4 py-3">
-        {BUILTIN_STYLES.map((b) => <span key={b.id} className="rounded-md bg-on-surface/6 px-2 py-1 text-xs" title={b.pattern}>{t(b.key)} <span className="font-mono text-on-surface-variant">{sample(b.pattern)}</span></span>)}
-      </div>
-      {S.randomStyles.map((r) => (
-        <div key={r.id} className="flex items-center gap-3 rounded-md border border-outline-variant bg-surface px-4 py-2.5">
-          <Shuffle className="size-5 flex-none" strokeWidth={1.6} />
-          <div className="min-w-0 flex-1"><div className="truncate">{r.label}</div><div className="truncate font-mono text-xs text-on-surface-variant">{r.pattern} → {sample(r.pattern)}</div></div>
-          <button type="button" className="ibtn sm ripple" aria-label={t('cmd.delete')} onClick={() => S.set({ randomStyles: S.randomStyles.filter((x) => x.id !== r.id) })}><Trash2 strokeWidth={1.75} /></button>
-        </div>
-      ))}
-      <div className="grid gap-2 rounded-md border border-outline-variant bg-surface p-4 sm:grid-cols-[1fr_1.4fr_auto]">
-        <input className="field" placeholder={t('menu.random.name')} aria-label={t('menu.random.name')} value={f.label} onChange={(e) => setF({ ...f, label: e.target.value })} />
-        <input className="field font-mono" placeholder={t('menu.random.pattern')} aria-label={t('menu.random.pattern')} spellCheck={false} value={f.pattern} onChange={(e) => setF({ ...f, pattern: e.target.value })} />
-        <Button tone="filled" small icon={Plus} label={t('menu.random.add')} disabled={!f.label.trim() || !f.pattern.trim()} onClick={add} />
-        <p className="text-xs text-on-surface-variant sm:col-span-3">{t('menu.random.hint')}</p>
-        <p className="text-xs text-on-surface-variant sm:col-span-3">{t('menu.random.example')}: <span className="font-mono">{sample(f.pattern)}</span></p>
-      </div>
-    </SectionCard>
-  );
-}
-
-/** Programs in the "Open with" menu: detected ones can be switched off, others added from disk. Real program icons are shown. */
-function OpenWithApps() {
-  const t = useT(); const S = useSettings(); const known = useApps((a) => a.known).filter((a) => a.role === 'editor' || a.role === 'file-editor');
-  useApps((a) => a.icons); useApps((a) => a.exists);
-  const [exe, setExe] = useState('');
-  const base = exe.split(/[\\/]/).pop() ?? '';
-  const [name, setName] = useState('');
-  const pick = async () => { const p = await api.pickExe().catch(() => null); if (p) { setExe(p); setName((n) => n || (p.split(/[\\/]/).pop() ?? '').replace(/\.[^.]+$/, '')); } };
-  const add = () => {
-    const e = exe.trim().replace(/^"|"$/g, ''); const n = (name || base.replace(/\.[^.]+$/, '')).trim(); if (!e || !n) return;
-    S.set({ openApps: [...S.openApps, { id: 'a' + Date.now().toString(36), name: n, exe: e }] }); setExe(''); setName('');
-    void refreshApps();
-  };
-  const icon = (p: string) => { const u = appIcon(p); return u ? <img src={u} alt="" draggable={false} className="size-5 flex-none object-contain" /> : <AppWindow className="size-5 flex-none" strokeWidth={1.6} />; };
-  return (
-    <SectionCard title={t('menu.apps')} reset={['openApps', 'appsHidden']}>
-      <p className="text-xs text-on-surface-variant">{t('menu.apps.hint')}</p>
-      {known.length === 0 && S.openApps.length === 0 && <div className="rounded-md border border-outline-variant bg-surface px-4 py-3 text-on-surface-variant">{t('menu.apps.none')}</div>}
-      {known.map((a) => (
-        <label key={a.id} className="flex items-center gap-3 rounded-md border border-outline-variant bg-surface px-4 py-2.5">
-          {icon(a.exe)}
-          <span className="min-w-0 flex-1"><span className="block truncate">{a.name}</span><span className="block truncate text-xs text-on-surface-variant">{a.exe}</span></span>
-          <Switch label={a.name} checked={!S.appsHidden.includes(a.id)} onChange={(v) => S.set({ appsHidden: v ? S.appsHidden.filter((x) => x !== a.id) : [...S.appsHidden, a.id] })} />
-        </label>
-      ))}
-      {S.openApps.map((a) => {
-        const gone = !appExists(a.exe);
-        return (
-          <div key={a.id} className="flex items-center gap-3 rounded-md border border-outline-variant bg-surface px-4 py-2.5">
-            {icon(a.exe)}
-            <span className="min-w-0 flex-1"><span className="block truncate">{a.name}</span><span className="block truncate text-xs text-on-surface-variant">{gone ? t('menu.apps.gone') : a.exe}</span></span>
-            <button type="button" className="ibtn sm ripple" aria-label={t('cmd.delete')} onClick={() => S.set({ openApps: S.openApps.filter((x) => x.id !== a.id) })}><Trash2 strokeWidth={1.75} /></button>
-          </div>
-        );
-      })}
-      <div className="grid gap-2 rounded-md border border-outline-variant bg-surface p-4 sm:grid-cols-2">
-        <div className="flex gap-2 sm:col-span-2">
-          <input className="field min-w-0 flex-1" placeholder={t('menu.program')} spellCheck={false} value={exe} onChange={(e) => setExe(e.target.value)} aria-label={t('menu.program')} />
-          <Button tone="tonal" small icon={FolderOpen} label={t('menu.apps.browse')} onClick={() => void pick()} />
-        </div>
-        <input className="field" placeholder={t('menu.label')} value={name} onChange={(e) => setName(e.target.value)} aria-label={t('menu.label')} />
-        <div className="flex justify-end"><Button tone="filled" small icon={Plus} label={t('menu.add')} disabled={!exe.trim()} onClick={add} /></div>
-      </div>
-    </SectionCard>
-  );
-}
-
-function MenuPrefs() {
-  const t = useT(); const S = useSettings();
-  const [f, setF] = useState({ label: '', program: '', args: '{path}', scope: 'any' as 'file' | 'folder' | 'any' | 'bg' });
-  const add = () => {
-    if (!f.label.trim() || !f.program.trim()) return;
-    S.set({ customMenu: [...S.customMenu, { id: 'c' + Date.now().toString(36), ...f, label: f.label.trim(), program: f.program.trim() }] });
-    setF({ label: '', program: '', args: '{path}', scope: f.scope });
-  };
-  const groups = [['file', t('menu.file')], ['folder', t('menu.folder')], ['bg', t('menu.bg')]] as const;
-  return (
-    <>
-      {groups.map(([g, title]) => (
-        <SectionCard key={g} title={title} reset={['menu']}>
-          <div className="grid gap-1 sm:grid-cols-2">
-            {MENU_DEFS.filter((d) => d.group === g).map((d) => (
-              <label key={d.id} className="flex items-center justify-between gap-3 rounded-md border border-outline-variant bg-surface px-4 py-2.5">
-                <span className="truncate">{t(d.key)}</span>
-                <Switch label={t(d.key)} checked={menuOn(d.id)} onChange={(v) => S.set({ menu: { ...S.menu, [d.id]: v } })} />
-              </label>
-            ))}
-          </div>
-        </SectionCard>
-      ))}
-      <OpenWithApps />
-      <RandomStyles />
-      <SectionCard title={t('menu.custom')} reset={['customMenu', 'randomStyles']}>
-        {S.customMenu.length === 0 && <div className="rounded-md border border-outline-variant bg-surface px-4 py-3 text-on-surface-variant">{t('menu.none')}</div>}
-        {S.customMenu.map((c) => (
-          <div key={c.id} className="flex items-center gap-3 rounded-md border border-outline-variant bg-surface px-4 py-2.5">
-            <AppWindow className="size-5 flex-none" strokeWidth={1.6} />
-            <div className="min-w-0 flex-1"><div className="truncate">{c.label}</div><div className="truncate text-xs text-on-surface-variant">{c.program} {c.args} · {t('menu.scope.' + c.scope)}</div></div>
-            <button type="button" className="ibtn sm ripple" aria-label={t('cmd.delete')} onClick={() => S.set({ customMenu: S.customMenu.filter((x) => x.id !== c.id) })}><Trash2 strokeWidth={1.75} /></button>
-          </div>
-        ))}
-        <div className="grid gap-2 rounded-md border border-outline-variant bg-surface p-4 sm:grid-cols-2">
-          <input className="field" placeholder={t('menu.label')} value={f.label} onChange={(e) => setF({ ...f, label: e.target.value })} aria-label={t('menu.label')} />
-          <Select ariaLabel="scope" value={f.scope} onChange={(v) => setF({ ...f, scope: v as typeof f.scope })} width={230}
-            options={(['any', 'file', 'folder', 'bg'] as const).map((v) => ({ value: v, label: t('menu.scope.' + v) }))} />
-          <input className="field sm:col-span-2" placeholder={t('menu.program')} spellCheck={false} value={f.program} onChange={(e) => setF({ ...f, program: e.target.value })} aria-label={t('menu.program')} />
-          <input className="field sm:col-span-2 font-mono" placeholder={t('menu.args')} spellCheck={false} value={f.args} onChange={(e) => setF({ ...f, args: e.target.value })} aria-label={t('menu.args')} />
-          <p className="text-xs text-on-surface-variant sm:col-span-2">{t('menu.hint')}</p>
-          <div className="flex justify-end gap-2 sm:col-span-2">
-            <Button tone="tonal" small icon={RotateCcw} label={t('menu.reset')} onClick={() => S.set({ menu: {}, customMenu: [] })} />
-            <Button tone="filled" small icon={Plus} label={t('menu.add')} disabled={!f.label.trim() || !f.program.trim()} onClick={add} />
-          </div>
-        </div>
-      </SectionCard>
-    </>
-  );
-}
-
 const GITHUB = 'https://github.com/minhtrong67';
 /** brand logo from Simple Icons; near-black brands follow the text colour so they stay visible in dark mode */
 function Brand({ name, size = 24 }: { name: string; size?: number }) {
   const b = BRANDS[name]; const c = b[1].toLowerCase(); const dark = c === '#000000' || c === '#181717' || c === '#191919';
   return <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden fill={dark ? 'currentColor' : b[1]} className="flex-none"><path d={b[0]} /></svg>;
 }
-const STACK: { id: string; label: string; note: string }[] = [
-  { id: 'tauri', label: 'Tauri 2', note: 'Desktop shell' }, { id: 'rust', label: 'Rust', note: 'Backend' }, { id: 'react', label: 'React', note: 'Interface' },
-  { id: 'typescript', label: 'TypeScript', note: 'Language' }, { id: 'vite', label: 'Vite', note: 'Build tool' }, { id: 'tailwind', label: 'Tailwind CSS', note: 'Styling' },
-  { id: 'material', label: 'Material 3', note: 'Expressive design' }
-];
 function About() {
   const t = useT();
   const open = (url: string) => { void api.openItem(url).catch(() => {}); };
@@ -441,54 +305,82 @@ function About() {
           <p className="mt-4 text-xs leading-5 text-on-surface-variant">{t('about.aiNote')}</p>
         </section>
       </div>
-      <section className="rounded-3xl bg-surface p-5">
-        <h4 className="mb-3 text-xs font-medium tracking-wide text-primary">{t('about.builtTitle')}</h4>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {STACK.map((s) => (
-            <div key={s.id} className="flex items-center gap-3 rounded-2xl bg-surface-container-highest px-3 py-2.5">
-              <Brand name={s.id} size={26} /><div className="min-w-0"><div className="truncate text-sm font-medium">{s.label}</div><div className="truncate text-xs text-on-surface-variant">{s.note}</div></div>
-            </div>
-          ))}
-        </div>
-      </section>
-      <section className="flex items-center gap-4 rounded-3xl bg-surface p-5">
-        <span className="grid size-12 flex-none place-items-center rounded-full bg-tertiary-container text-on-tertiary-container"><Code2 /></span>
-        <div className="min-w-0 flex-1"><div className="text-base font-medium">{t('about.openSource')}</div><div className="text-xs text-on-surface-variant">{t('about.sourceNote')}</div></div>
-        <button type="button" onClick={() => open(GITHUB)} className="btn btn-sm"><Brand name="github" size={18} />{t('about.sourceCode')}</button>
-      </section>
     </div>
   );
 }
 
+const norm = (x: string) => x.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd');
+
 export function SettingsDialog() {
-  const t = useT(); const open = useUI((s) => !!s.modals.settings); const panel = useUI((s) => s.settingsPanel) as PanelId;
+  const t = useT(); const open = useUI((s) => !!s.modals.settings); const panel = useUI((s) => s.settingsPanel) as PanelId; const vi = useSettings((s) => s.lang) === 'vi';
   const setPanel = (p: PanelId) => useUI.setState({ settingsPanel: p });
+  const [q, setQ] = useState(''); const [none, setNone] = useState(false); const box = useRef<HTMLDivElement>(null);
   const items: { id: PanelId; icon: typeof Gear; label: string; sub: string }[] = [
     { id: 'appearance', icon: Palette, label: t('settings.appearance'), sub: t('settings.sub.appearance') },
     { id: 'general', icon: TextCursorInput, label: t('settings.general'), sub: t('settings.sub.general') },
     { id: 'files', icon: FolderTree, label: t('settings.files'), sub: t('settings.sub.files') },
     { id: 'menu', icon: Rows4, label: t('settings.menu'), sub: t('settings.sub.menu') },
+    { id: 'shortcuts', icon: Keyboard, label: t('settings.shortcuts'), sub: t('settings.sub.shortcuts') },
     { id: 'about', icon: Info, label: t('settings.about'), sub: t('settings.sub.about') }
   ];
   const cur = items.find((i) => i.id === panel) || items[0];
+  const query = q.trim();
+  const render = (id: PanelId) => (id === 'appearance' ? <Appearance /> : id === 'general' ? <General /> : id === 'files' ? <Files /> : id === 'menu' ? <MenuPrefs /> : id === 'shortcuts' ? <ShortcutList vi={vi} cols={false} /> : <About />);
+  useEffect(() => { if (!open) setQ(''); }, [open]);
+
+  // Search: every page is shown at once and the rows (and cards) that do not match are hidden, so a search finds a setting wherever it lives.
+  useLayoutEffect(() => {
+    const el = box.current; if (!el || !query) { setNone(false); return; }
+    const needle = norm(query); let raf = 0;
+    const apply = () => {
+      for (const r of el.querySelectorAll<HTMLElement>('[data-setting]')) r.hidden = false;
+      const secs = [...el.querySelectorAll<HTMLElement>('[data-sec]')];
+      for (const sec of secs) {
+        const title = norm(sec.querySelector('h3')?.textContent ?? ''); const all = title.includes(needle);
+        let hit = 0; for (const r of sec.querySelectorAll<HTMLElement>('[data-setting]')) { const ok = all || norm(r.textContent ?? '').includes(needle); r.hidden = !ok; if (ok) hit++; }
+        sec.hidden = hit === 0 && !all;
+      }
+      for (const r of el.querySelectorAll<HTMLElement>('[data-setting]')) if (!r.closest('[data-sec]')) r.hidden = !norm(r.textContent ?? '').includes(needle);
+      let any = false;
+      for (const pn of el.querySelectorAll<HTMLElement>('[data-panel]')) { const vis = !!pn.querySelector('[data-sec]:not([hidden]), [data-setting]:not([hidden])'); pn.hidden = !vis; any ||= vis; }
+      setNone(!any);
+    };
+    apply();
+    const mo = new MutationObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(apply); });
+    mo.observe(el, { childList: true, subtree: true });
+    return () => { mo.disconnect(); cancelAnimationFrame(raf); };
+  }, [query, vi]);
+
   return (
     <Modal open={open} onClose={() => closeModal('settings')} bare width={920} tall labelledBy="settings-title">
       <div className="flex h-full max-sm:flex-col">
         <nav className="flex w-60 flex-none flex-col gap-0.5 border-r border-outline-variant bg-surface-container-low p-2 max-sm:w-auto max-sm:flex-row max-sm:overflow-x-auto max-sm:border-r-0 max-sm:border-b" aria-label={t('settings.title')}>
           <div className="mb-2 flex items-center gap-3 px-3 py-3 max-sm:hidden"><Gear className="size-6 text-primary" /><span id="settings-title" className="text-xl font-medium">{t('settings.title')}</span></div>
           {items.map((i) => (
-            <button key={i.id} type="button" onClick={() => setPanel(i.id)} aria-current={panel === i.id} className={`relative flex h-12 items-center gap-3 rounded-full px-4 text-left transition-[background-color,border-radius] duration-200 max-sm:flex-none ${panel === i.id ? 'bg-secondary-container font-medium text-on-secondary-container' : 'hover:bg-on-surface/8'}`}>
-              <i.icon solid={panel === i.id} className="size-6" />{i.label}
+            <button key={i.id} type="button" onClick={() => { setQ(''); setPanel(i.id); }} aria-current={!query && panel === i.id} className={`relative flex h-12 items-center gap-3 rounded-full px-4 text-left transition-[background-color,border-radius] duration-200 max-sm:flex-none ${!query && panel === i.id ? 'bg-secondary-container font-medium text-on-secondary-container' : 'hover:bg-on-surface/8'}`}>
+              <i.icon solid={!query && panel === i.id} className="size-6" />{i.label}
             </button>
           ))}
         </nav>
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <header className="flex flex-none items-center gap-3 px-6 pt-5 pb-3">
-            <div className="min-w-0 flex-1"><h2 className="truncate text-xl font-semibold">{cur.label}</h2><p className="truncate text-on-surface-variant">{cur.sub}</p></div>
+            <div className="min-w-0 flex-1"><h2 className="truncate text-xl font-semibold">{query ? t('settings.results') : cur.label}</h2><p className="truncate text-on-surface-variant">{query ? `“${query}”` : cur.sub}</p></div>
+            <label className="input-box !w-56 !rounded-full max-md:!w-40"><Search className="size-5 flex-none text-on-surface-variant" />
+              <input className="h-full min-w-0 flex-1 bg-transparent px-2 outline-none" value={q} placeholder={t('settings.search')} aria-label={t('settings.search')} spellCheck={false}
+                onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape' && q) { e.stopPropagation(); e.preventDefault(); setQ(''); } }} />
+              {q && <button type="button" aria-label={t('common.clear')} className="ibtn sm ripple" onClick={() => setQ('')}><X /></button>}
+            </label>
             <Button tone="filled" icon={CheckIcon} label={t('common.done')} onClick={() => closeModal('settings')} data-autofocus />
           </header>
-          <ScrollArea key={panel} root="flex-1" btn="bottom-3 left-1/2 -ml-[1.125rem]" className="!overflow-x-hidden px-5 pt-1 pb-6">
-            <div key={panel} className="anim-slide min-w-0 space-y-0">{panel === 'appearance' && <Appearance />}{panel === 'general' && <General />}{panel === 'files' && <Files />}{panel === 'menu' && <MenuPrefs />}{panel === 'about' && <About />}</div>
+          <ScrollArea key={query ? 'search' : panel} root="flex-1" btn="bottom-3 left-1/2 -ml-[1.125rem]" className="!overflow-x-hidden px-5 pt-1 pb-6">
+            {query ? (
+              <div ref={box} className="min-w-0">
+                {items.filter((i) => i.id !== 'about').map((i) => (<section key={i.id} data-panel><h3 className="mt-2 mb-3 flex items-center gap-2 px-1 text-lg font-medium"><i.icon className="size-5 text-primary" />{i.label}</h3>{render(i.id)}</section>))}
+                {none && <div className="grid place-items-center gap-2 py-16 text-on-surface-variant"><Search className="size-10 opacity-50" />{t('settings.noResults')}</div>}
+              </div>
+            ) : (
+              <div key={panel} className="anim-slide min-w-0">{render(panel)}</div>
+            )}
           </ScrollArea>
         </div>
       </div>

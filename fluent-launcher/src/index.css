@@ -1,0 +1,49 @@
+@import "tailwindcss";
+@layer base{
+:root{color-scheme:light;--accent:#0078d4;--bg:243 243 243;--fg:#1a1a1a;--mut:#5f5f5f;--line:#00000014;--card:#ffffffb3;--hover:#0000000a}
+:root.dark{color-scheme:dark;--bg:32 32 32;--fg:#fff;--mut:#ffffff99;--line:#ffffff14;--card:#ffffff0d;--hover:#ffffff12}
+html,body,#root{height:100%;margin:0;overflow:hidden;background:transparent}
+body{font:14px/1.4 "Segoe UI Variable Text","Segoe UI",sans-serif;color:var(--fg);user-select:none}
+input,select,textarea,.btn{background:var(--card);border:1px solid var(--line);border-bottom-color:var(--mut);border-radius:4px;padding:5px 12px;outline:none}
+input:focus,textarea:focus{border-bottom:2px solid var(--accent)}
+option{background:rgb(var(--bg))}
+button:focus-visible,.switch:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+}
+.shell{background:rgb(var(--bg)/.8)}
+.anim .shell{animation:in .16s cubic-bezier(.1,.9,.2,1)}
+@keyframes in{from{opacity:0;transform:translateY(-8px)}}
+@media(prefers-reduced-motion:reduce){.anim .shell{animation:none}}
+::-webkit-scrollbar{width:12px}
+::-webkit-scrollbar-thumb{background:#8886;border-radius:8px;border:4px solid transparent;background-clip:content-box}
+.on{background:var(--hover)}
+.pill.on{position:relative}
+.pill.on:before{content:"";position:absolute;left:0;top:calc(50% - 8px);height:16px;width:3px;border-radius:2px;background:var(--accent)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+kbd{font:11px "Segoe UI",sans-serif;background:var(--card);border:1px solid var(--line);border-radius:4px;padding:1px 6px;white-space:nowrap}
+input.switch{appearance:none;width:40px;height:20px;padding:0;border:1px solid var(--mut);border-radius:10px;position:relative}
+input.switch:before{content:"";position:absolute;width:12px;height:12px;left:3px;top:3px;border-radius:6px;background:var(--mut);transition:left .15s}
+input.switch:checked{background:var(--accent);border-color:var(--accent)}
+input.switch:checked:before{left:23px;background:#fff}
+input[type=range]{accent-color:var(--accent);padding:0;border:0;background:none}
+input[type=color]{width:44px;height:28px;padding:2px}
+.shell{background:rgb(var(--bg)/var(--alpha,.8))}
+[data-effect=none] .shell{background:rgb(var(--bg))}
+[data-effect=frosted] .shell{background:linear-gradient(#ffffff1f,#ffffff0a),rgb(var(--bg)/calc(var(--alpha)*.7))}
+[data-effect=liquid] .shell{background:linear-gradient(135deg,#ffffff38,transparent 30%,transparent 70%,color-mix(in srgb,var(--accent) 28%,transparent)),rgb(var(--bg)/calc(var(--alpha)*.55));box-shadow:inset 0 1px 1px #fff8,inset 0 -1px 2px #fff3}
+[data-motion=slide] .shell{animation:in var(--speed) cubic-bezier(.1,.9,.2,1)}
+[data-motion=fade] .shell{animation:fade var(--speed)}
+[data-motion=zoom] .shell{animation:zoom var(--speed) cubic-bezier(.1,.9,.2,1)}
+[data-motion=spring] .shell{animation:zoom var(--speed) cubic-bezier(.34,1.8,.64,1)}
+:root:not([data-motion=none]) .row-in{animation:in var(--speed) both;transition:background-color .12s}
+@keyframes fade{from{opacity:0}}
+@keyframes zoom{from{opacity:0;transform:scale(.94)}}
+[data-glow=true] header{box-shadow:inset 0 -2px 0 var(--accent)}
+.pill:hover{background-image:radial-gradient(180px at var(--x,50%) 50%,color-mix(in srgb,var(--accent) 20%,transparent),transparent)}
+@media(prefers-reduced-motion:reduce){:root .shell,:root .row-in{animation:none!important}}
+.icon-btn{display:grid;place-items:center;width:36px;height:36px;flex:none;border-radius:6px;cursor:pointer}
+.icon-btn:hover{background:var(--hover)}
+.seg{display:flex;flex-wrap:wrap;gap:2px;padding:3px;border:1px solid var(--line);border-radius:8px}
+.seg button{padding:4px 14px;border-radius:5px;cursor:pointer}
+.seg button:hover{background:var(--hover)}
+.seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+button,.pill{cursor:pointer}

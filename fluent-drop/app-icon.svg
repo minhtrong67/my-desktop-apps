@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0.15" y1="0" x2="0.85" y2="1">
+      <stop offset="0" stop-color="#4CC2FF"/>
+      <stop offset="1" stop-color="#0067C0"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.28"/>
+      <stop offset="0.5" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="glyph" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#DCEEFF"/>
+    </linearGradient>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="200" fill="url(#bg)"/>
+  <rect x="100" y="100" width="824" height="824" rx="200" fill="url(#shine)"/>
+  <rect x="101.500" y="101.500" width="821" height="821" rx="198.500" fill="none" stroke="#fff" stroke-opacity="0.35" stroke-width="3"/>
+  <g fill="none" stroke="url(#glyph)" stroke-width="58" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M512 262 V548"/>
+    <path d="M392 440 L512 560 L632 440"/>
+    <path d="M300 592 V682 a52 52 0 0 0 52 52 H672 a52 52 0 0 0 52-52 V592"/>
+  </g>
+</svg>

@@ -27,7 +27,7 @@ export function Segmented<T extends string>({ value, options, onChange, ariaLabe
 
 export function SettingRow({ icon: Icon, title, desc, children, stack }: { icon?: LucideIcon; title: string; desc?: string; children: ReactNode; stack?: boolean }) {
   return (
-    <div className={`flex gap-4 rounded-2xl bg-surface px-5 py-3.5 ${stack ? 'flex-col' : 'items-center justify-between'}`}>
+    <div data-setting className={`flex gap-4 rounded-2xl bg-surface px-5 py-3.5 ${stack ? 'flex-col' : 'items-center justify-between'}`}>
       <div className="flex min-w-0 items-center gap-3">
         {Icon && <Icon className="size-6 flex-none text-on-surface-variant" />}
         <div className="min-w-0"><div>{title}</div>{desc && <div className="text-xs leading-4 text-on-surface-variant">{desc}</div>}</div>
@@ -41,7 +41,7 @@ export function SectionCard({ children, title, reset }: { children: ReactNode; t
   const t = useT(); const S = useSettings();
   const dirty = !!reset?.some((k) => JSON.stringify((S as unknown as Record<string, unknown>)[k]) !== JSON.stringify((DEFAULTS as unknown as Record<string, unknown>)[k]));
   return (
-    <section className="mb-5">
+    <section className="mb-5" data-sec>
       {title && (
         <div className="mb-2 flex min-h-7 items-center justify-between px-1">
           <h3 className="text-sm font-medium tracking-wide text-primary">{title}</h3>
