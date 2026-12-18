@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowDownload20Regular, Checkmark20Regular, ClipboardPaste20Regular, Dismiss20Regular, Edit20Regular, Headphones20Regular, Library20Regular, MusicNote220Regular, PlayCircle20Regular, Search20Regular, TextBulletListAdd20Regular } from "@fluentui/react-icons";
+import { CheckIcon, CirclePlayIcon, ClipboardPasteIcon, DownloadIcon, HeadphonesIcon, LibraryIcon, ListPlusIcon, MusicIcon, PencilIcon, SearchIcon, XIcon } from "lucide-react";
 import { fmtTime, invoke, sourceOf, urlsIn, type SearchItem, type TrackInfo } from "../lib/tauri";
 import { toast, useIntake, useSettings, type Quality } from "../lib/stores";
 import { toolsReady, useQueue } from "../lib/queue";
@@ -117,7 +117,7 @@ export default function DownloadPage() {
 
   const canAdd = mode === "preview" || mode === "multi";
   const upd = (k: keyof TrackInfo, v: string) => { setInfo((i) => (i ? { ...i, [k]: v } : i)); setEdited(true); };
-  const srcIcon = { youtube: PlayCircle20Regular, tiktok: MusicNote220Regular, spotify: Headphones20Regular } as const;
+  const srcIcon = { youtube: CirclePlayIcon, tiktok: MusicIcon, spotify: HeadphonesIcon } as const;
   const detected = urlsIn(text)[0] ? sourceOf(urlsIn(text)[0]) : "";
 
   return (
@@ -127,16 +127,16 @@ export default function DownloadPage() {
 
       {showClip && clip && (
         <InfoBar className="animate-pop mb-4" title={t("clip.found")} onClose={dismissClip}
-          actions={<Button size="sm" icon={Checkmark20Regular} onClick={useClip}>{t("clip.use")}</Button>}>
+          actions={<Button size="sm" icon={CheckIcon} onClick={useClip}>{t("clip.use")}</Button>}>
           <span className="selectable block truncate">{clip.url}</span>
         </InfoBar>)}
 
       <section>
         <TextField size="lg" label={t("dl.hint")} value={text} onChange={setText} inputRef={inputRef} onEnter={() => canAdd && addAll()}
-          leading={mode === "loading" ? <ProgressRing size={20} /> : <Search20Regular />}
+          leading={mode === "loading" ? <ProgressRing size={20} /> : <SearchIcon className="h-5 w-5" />}
           trailing={<>
-            {text && <IconButton icon={Dismiss20Regular} label={t("dl.clearInput")} onClick={() => { setText(""); inputRef.current?.focus(); }} />}
-            <IconButton icon={ClipboardPaste20Regular} label={t("dl.paste")} onClick={paste} />
+            {text && <IconButton icon={XIcon} label={t("dl.clearInput")} onClick={() => { setText(""); inputRef.current?.focus(); }} />}
+            <IconButton icon={ClipboardPasteIcon} label={t("dl.paste")} onClick={paste} />
           </>} />
         <div className="mt-2.5 flex flex-wrap items-center gap-2">
           {(["youtube", "tiktok", "spotify"] as const).map((s) => { const I = srcIcon[s]; const on = detected === s; return (
@@ -147,8 +147,8 @@ export default function DownloadPage() {
 
       {mode === "loading" && <div className="animate-pop mt-4 flex items-center gap-3 rounded-ovl border border-card-line bg-card p-3"><div className="skeleton h-20 w-20 rounded-ctl" /><div className="flex-1 space-y-2"><div className="skeleton h-4 w-2/3 rounded-ctl" /><div className="skeleton h-3 w-1/3 rounded-ctl" /></div></div>}
       {mode === "error" && <InfoBar severity="error" selectable className="animate-pop mt-4">{err}</InfoBar>}
-      {mode === "multi" && <InfoBar className="animate-pop mt-4"><span className="inline-flex items-center gap-2"><TextBulletListAdd20Regular />{t("pv.multi", { n: count })}</span></InfoBar>}
-      {mode === "playlist" && <InfoBar className="animate-pop mt-4" actions={<Button icon={Library20Regular} onClick={() => setPlOpen(true)}>{t("dl.playlist")}</Button>}>{t("dl.playlistFound")}</InfoBar>}
+      {mode === "multi" && <InfoBar className="animate-pop mt-4"><span className="inline-flex items-center gap-2"><ListPlusIcon className="h-5 w-5" />{t("pv.multi", { n: count })}</span></InfoBar>}
+      {mode === "playlist" && <InfoBar className="animate-pop mt-4" actions={<Button icon={LibraryIcon} onClick={() => setPlOpen(true)}>{t("dl.playlist")}</Button>}>{t("dl.playlistFound")}</InfoBar>}
 
       {mode === "search" && (
         <div className="mt-5">
@@ -183,8 +183,8 @@ export default function DownloadPage() {
               {info.source === "spotify" && <p className="mt-2 text-cap text-fg-2">{t("pv.spotify")}</p>}
             </div>
             <div className="flex gap-1 self-start">
-              {hasList(info.url) && <IconButton icon={Library20Regular} label={t("dl.playlist")} onClick={() => setPlOpen(true)} />}
-              <IconButton icon={Edit20Regular} label={t("dl.editTags")} active={editing} onClick={() => setEditing((v) => !v)} />
+              {hasList(info.url) && <IconButton icon={LibraryIcon} label={t("dl.playlist")} onClick={() => setPlOpen(true)} />}
+              <IconButton icon={PencilIcon} label={t("dl.editTags")} active={editing} onClick={() => setEditing((v) => !v)} />
             </div>
           </div>
           {editing && (
@@ -198,7 +198,7 @@ export default function DownloadPage() {
 
       <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
         <Segmented label={t("dl.quality")} value={quality} onChange={setQuality} options={QUALITIES.map((q) => ({ value: q, label: q === "best" ? t("q.best") : q + " kbps" }))} />
-        <Button variant="accent" size="lg" icon={ArrowDownload20Regular} disabled={!canAdd} onClick={addAll}>{t("dl.button")}</Button>
+        <Button variant="accent" size="lg" icon={DownloadIcon} disabled={!canAdd} onClick={addAll}>{t("dl.button")}</Button>
       </div>
 
       <QueueList />

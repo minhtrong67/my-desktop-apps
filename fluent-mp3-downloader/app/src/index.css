@@ -44,6 +44,11 @@ html[data-fx="off"][data-scheme="dark"]  { --layer: #282828; }
 html[data-fx="off"] body { background: var(--solid); }
 html[data-fx="on"] body { background: transparent; }
 
+/* Icon Lucide: nét mảnh 1.75 trên lưới 24px, vẽ vector nên sắc nét ở mọi mức scale của Windows */
+@layer base {
+  svg.lucide { stroke-width: 1.75; shape-rendering: geometricPrecision; flex-shrink: 0; }
+}
+
 html, body, #root { height: 100%; }
 html.no-anim *, html.no-anim *::before, html.no-anim *::after { transition: none !important; }
 body { @apply font-sans text-body text-fg antialiased overflow-hidden select-none; }

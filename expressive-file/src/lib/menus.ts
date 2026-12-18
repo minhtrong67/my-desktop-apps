@@ -15,7 +15,7 @@ import { baseName, extOf, HOME, isVirtual, parentOf, RECYCLE, samePath, stripExt
 import { layoutOf } from './view';
 import { isArchive, isPreviewable, openKind } from './fileTypes';
 import { openModal } from '../store/ui';
-import { appExists, appIcon, chosenShell, EXPLORER, knownApp, loadHandlers, NOTEPAD, POWERSHELL, TERMINAL_ICON, useApps } from './apps';
+import { appExists, appIcon, chosenShell, EXPLORER, knownApp, loadHandlers, NOTEPAD, TERMINAL_ICON, useApps } from './apps';
 import { useExplorer, randomRename, activeTab, selectedEntries, selectAll, invertSelection, clearSelection, setLayout, setKind, copyToClipboard, copyPaths, copyText, pasteClipboard, deleteSelection, renameSelection, undoLast, newItem, newTab, navigate, jumpHistory, refresh, openNewWindow, openSelection, openWith, revealItem, showProperties, showDriveProperties, isPinned, togglePin, toggleTag, clearTags, setWallpaper, extractArchive, compressSelection, copyToOtherPane, extractArchives, restoreSelection, purgeSelection, emptyRecycle, previewEntry, ensureSecondPane } from '../store/explorer';
 import { pk } from './paths';
 import { menuOn, runCustomEntry } from './menuCatalog';
@@ -143,7 +143,7 @@ function tagMenu(paths: string[]): MenuItem[] {
 }
 function toolItems(path: string): MenuItem[] {
   const T = ex().tools; const items: MenuItem[] = [];
-  items.push({ label: t('cmd.openTerminal'), icon: Terminal, run: () => openWith('terminal', path) });
+  items.push(shellEntry(path));
   if (T.code) items.push({ label: t('cmd.openCode'), icon: Code2, run: () => openWith('code', path) });
   return items;
 }
@@ -160,11 +160,11 @@ function verbItems(scope: 'file' | 'folder' | 'bg', paths: string[]): MenuItem[]
   return [{ sep: true }, ...list.map((v): MenuItem => ({ label: v.label, icon: AppWindow, img: appIcon(v.exe), run: () => { for (const p of paths.slice(0, 10)) void api.runVerb(v.command, p).catch((e) => toast(String(e), 'error')); } }))];
 }
 
-/** "Open in PowerShell": opens the shell chosen in Settings (PowerShell 7, Windows PowerShell, Windows Terminal, ...) */
+/** the one terminal entry: opens the shell chosen in Settings (by default this PC's default terminal) and shows that shell's own icon */
 function shellEntry(path: string): MenuItem {
   const sh = chosenShell();
-  if (!sh) return { label: t('cmd.openPowerShell'), icon: Terminal, img: appIcon(POWERSHELL), run: () => openWith('powershell', path) };
-  return { label: t('cmd.openIn', { name: sh.name }), icon: Terminal, img: sh.id === 'wt' ? TERMINAL_ICON : appIcon(sh.exe), run: () => void api.openShell(sh.id, path).catch((e) => toast(String(e), 'error')) };
+  if (!sh) return { label: t('cmd.openTerminal'), icon: Terminal, img: TERMINAL_ICON, kbd: 'Ctrl+Alt+T', run: () => openWith('terminal', path) };
+  return { label: t('cmd.openIn', { name: sh.name }), icon: Terminal, img: appIcon(sh.icon || sh.exe) ?? TERMINAL_ICON, kbd: 'Ctrl+Alt+T', run: () => void api.openShell(sh.id, path).catch((e) => toast(String(e), 'error')) };
 }
 
 /** user-defined entries (Settings > Context menu) that apply to the given kind of target */
@@ -246,8 +246,7 @@ export function itemMenuItems(id: PaneId): MenuItem[] {
   if (one?.isDir) {
     if (on('newTab')) items.push({ label: t('cmd.openNewTab'), icon: Plus, run: () => newTab(id, one.path) });
     if (on('newWindow')) items.push({ label: t('cmd.openNewWindow'), icon: SquareArrowOutUpRight, run: () => openNewWindow(one.path) });
-    if (on('terminal')) items.push({ label: t('cmd.openTerminal'), icon: Terminal, img: TERMINAL_ICON, kbd: 'Ctrl+Alt+T', run: () => openWith('terminal', one.path) });
-    if (on('powershell')) items.push(shellEntry(one.path));
+    if (on('terminal')) items.push(shellEntry(one.path));
     if (on('code') && T.code) items.push({ label: t('cmd.openCode'), icon: Code2, img: appIcon(knownApp('code')?.exe), run: () => openWith('code', one.path) });
   }
   if ((dirs || sel.every((e) => !e.isDir)) && on('openWith')) {
@@ -305,8 +304,7 @@ export function backgroundMenuItems(id: PaneId): MenuItem[] {
   if (on('paste')) items.push({ label: t('cmd.paste'), icon: ClipboardPaste, kbd: 'Ctrl+V', disabled: !ex().clip, run: () => pasteClipboard(id) });
   if (on('undo')) items.push({ label: t('cmd.undo'), icon: Undo2, kbd: 'Ctrl+Z', disabled: ex().undo.length === 0, run: undoLast });
   items.push({ sep: true });
-  if (on('terminal')) items.push({ label: t('cmd.openTerminal'), icon: Terminal, img: TERMINAL_ICON, kbd: 'Ctrl+Alt+T', run: () => openWith('terminal', path) });
-  if (on('powershell')) items.push(shellEntry(path));
+  if (on('terminal')) items.push(shellEntry(path));
   if (on('code') && T.code) items.push({ label: t('cmd.openCode'), icon: Code2, img: appIcon(knownApp('code')?.exe), run: () => openWith('code', path) });
   if (on('openWith')) { const w = openWithItems([path], true, []); if (w.length) items.push({ label: t('cmd.openWith'), icon: AppWindow, items: w }); }
   if (on('newTab')) items.push({ label: t('cmd.openNewTab'), icon: Plus, run: () => newTab(id, path) });

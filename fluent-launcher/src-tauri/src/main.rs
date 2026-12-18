@@ -1,14 +1,15 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod icons;
 mod index;
+mod mem;
 use std::{fs, path::PathBuf, process::Command, sync::{atomic::{AtomicBool, Ordering}, Mutex}, thread, time::Duration};
-use tauri::{menu::{Menu, MenuItem}, tray::TrayIconBuilder, AppHandle, Emitter, LogicalSize, Manager, State, WindowEvent};
+use tauri::{menu::{Menu, MenuItem}, tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent}, AppHandle, Emitter, LogicalSize, Manager, State, WindowEvent};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
 #[derive(Default)]
 struct Layout { center: bool, max_h: f64, w: f64, bar: f64 }
 #[derive(Default)]
-struct App { clips: Mutex<Vec<String>>, pinned: AtomicBool, pos: Mutex<Option<(i32, i32)>>, layout: Mutex<Layout> }
+struct App { clips: Mutex<Vec<String>>, pinned: AtomicBool, pos: Mutex<Option<(i32, i32)>>, layout: Mutex<Layout>, hotkey: Mutex<String>, desired: Mutex<String>, open_item: Mutex<Option<MenuItem<tauri::Wry>>> }
 
 fn data_file(app: &AppHandle, n: &str) -> Option<PathBuf> { app.path().app_data_dir().ok().map(|d| d.join(n)) }
 fn write(app: &AppHandle, n: &str, bytes: Vec<u8>) {
@@ -72,6 +73,7 @@ fn run(kind: String, target: String) -> Result<(), String> {
     const NEW_CONSOLE: u32 = 0x10;
     let spawn = |c: &mut Command| c.spawn().map(|_| ()).map_err(|e| e.to_string());
     match kind.as_str() {
+        "admin" => spawn(Command::new("powershell").args(["-NoProfile", "-Command", &format!("Start-Process -FilePath '{}' -Verb RunAs", target.replace('\'', "''"))]).creation_flags(0x0800_0000)),
         "reveal" => spawn(Command::new("explorer").raw_arg(format!("/select,\"{target}\""))),
         "open" => open::that_detached(&target).map_err(|e| e.to_string()),
         "copy" => arboard::Clipboard::new().and_then(|mut c| c.set_text(target)).map_err(|e| e.to_string()),
@@ -103,43 +105,108 @@ fn show(app: &AppHandle) {
     let _ = w.emit("shown", ());
 }
 
+fn toggle(app: &AppHandle) {
+    {
+        let s = app.state::<App>();
+        if *s.desired.lock().unwrap() != *s.hotkey.lock().unwrap() {
+            let a = app.clone();
+            thread::spawn(move || { let d = a.state::<App>().desired.lock().unwrap().clone(); let _ = apply_hotkey(&a, d); });
+        }
+    }
+    match app.get_webview_window("main") {
+        Some(w) if w.is_visible().unwrap_or(false) => { let _ = w.hide(); }
+        _ => show(app),
+    }
+}
+fn register_key(app: &AppHandle, key: &str) -> Result<(), String> {
+    app.global_shortcut().on_shortcut(key, |a, _, e| { if e.state == ShortcutState::Pressed { toggle(a) } }).map_err(|e| e.to_string())
+}
+fn apply_hotkey(app: &AppHandle, key: String) -> Result<(), String> {
+    let s = app.state::<App>();
+    let old = s.hotkey.lock().unwrap().clone();
+    if old == key { return Ok(()); }
+    let _ = app.global_shortcut().unregister_all();
+    if let Err(e) = register_key(app, &key) { let _ = register_key(app, &old); return Err(e); }
+    if let Some(t) = app.tray_by_id("tray") { let _ = t.set_tooltip(Some(format!("Fluent Launcher ({})", key.replace('+', " + ")))); }
+    if let Some(i) = s.open_item.lock().unwrap().as_ref() { let _ = i.set_accelerator(Some(key.as_str())); }
+    *s.hotkey.lock().unwrap() = key;
+    Ok(())
+}
+#[tauri::command]
+fn set_hotkey(app: AppHandle, key: String, s: State<App>) -> Result<(), String> {
+    *s.desired.lock().unwrap() = key.clone();
+    apply_hotkey(&app, key)
+}
+/// Chạy cùng Windows (khởi động ẩn).
+#[tauri::command(async)]
+fn set_autostart(on: bool) -> Result<(), String> {
+    use std::os::windows::process::CommandExt;
+    const RUN: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    let mut c = Command::new("reg");
+    if on { c.args(["add", RUN, "/v", "FluentLauncher", "/t", "REG_SZ", "/d", &format!("\"{}\" --hidden", exe.display()), "/f"]); }
+    else { c.args(["delete", RUN, "/v", "FluentLauncher", "/f"]); }
+    c.creation_flags(0x0800_0000).output().map(|_| ()).map_err(|e| e.to_string())
+}
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| show(app)))
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .manage(App::default())
-        .invoke_handler(tauri::generate_handler![index::scan, index::files, index::get_exclude, index::set_exclude, index::reindex, accent, icons::icon, icons::fonts, clips, clear_clips, pin, set_layout, place_cmd, save_pos, reset_pos, run])
+        .invoke_handler(tauri::generate_handler![index::scan, index::files, index::get_exclude, index::set_exclude, index::reindex, accent, icons::icon, icons::fonts, clips, clear_clips, pin, set_layout, place_cmd, set_hotkey, set_autostart, index::get_roots, index::set_roots, save_pos, reset_pos, run])
         .on_window_event(|w, e| match e {
-            WindowEvent::Focused(false) if !w.state::<App>().pinned.load(Ordering::Relaxed) => {
+            WindowEvent::Focused(false) => {
                 let w = w.clone();
                 thread::spawn(move || {
                     thread::sleep(Duration::from_millis(150)); // kéo cửa sổ có thể làm mất focus thoáng qua
-                    if !w.is_focused().unwrap_or(false) { let _ = w.hide(); }
+                    if w.is_focused().unwrap_or(false) { return; }
+                    if !w.state::<App>().pinned.load(Ordering::Relaxed) { let _ = w.hide(); }
+                    thread::sleep(Duration::from_secs(3));
+                    if !w.is_visible().unwrap_or(true) { mem::trim(); }
                 });
             }
             WindowEvent::CloseRequested { api, .. } => { api.prevent_close(); let _ = w.hide(); }
             _ => {}
         })
         .setup(|app| {
-            let toggle = |app: &AppHandle| match app.get_webview_window("main") {
-                Some(w) if w.is_visible().unwrap_or(false) => { let _ = w.hide(); }
-                _ => show(app),
-            };
-            let register = |keys: &str| app.global_shortcut().on_shortcut(keys, move |a, _, e| {
-                if e.state == ShortcutState::Pressed { toggle(a) }
+            let mut key = "Alt+Space";
+            if register_key(app.handle(), key).is_err() { key = "Ctrl+Space"; let _ = register_key(app.handle(), key); }
+            *app.state::<App>().hotkey.lock().unwrap() = key.to_string();
+            *app.state::<App>().desired.lock().unwrap() = "Alt+Space".to_string();
+            let h2 = app.handle().clone();
+            thread::spawn(move || {
+                for _ in 0..60 {
+                    thread::sleep(Duration::from_secs(3));
+                    let d = h2.state::<App>().desired.lock().unwrap().clone();
+                    if *h2.state::<App>().hotkey.lock().unwrap() == d { break; }
+                    let _ = apply_hotkey(&h2, d);
+                }
             });
-            if register("Alt+Space").is_err() { let _ = register("Ctrl+Space"); }
 
-            let open = MenuItem::with_id(app, "open", "Mở Fluent Launcher", true, None::<&str>)?;
+            let open = MenuItem::with_id(app, "open", "Mở Fluent Launcher", true, Some(key))?;
             let quit = MenuItem::with_id(app, "quit", "Thoát", true, None::<&str>)?;
+            *app.state::<App>().open_item.lock().unwrap() = Some(open.clone());
             let menu = Menu::with_items(app, &[&open, &quit])?;
-            let mut tray = TrayIconBuilder::new().menu(&menu).tooltip("Fluent Launcher")
+            #[allow(deprecated)]
+            let mut tray = TrayIconBuilder::with_id("tray").menu(&menu)
+                .tooltip(format!("Fluent Launcher ({})", key.replace('+', " + ")))
+                .show_menu_on_left_click(false)
+                .on_tray_icon_event(|t, e| {
+                    if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = e { show(t.app_handle()); }
+                })
                 .on_menu_event(|a, e| if e.id == "quit" { a.exit(0) } else { show(a) });
             if let Some(i) = app.default_window_icon() { tray = tray.icon(i.clone()); }
             tray.build(app)?;
+            if !std::env::args().any(|a| a == "--hidden") {
+                let h = app.handle().clone();
+                thread::spawn(move || { thread::sleep(Duration::from_millis(700)); show(&h); });
+            }
 
             let handle = app.handle().clone();
             index::load_exclude(&handle);
+            index::load_roots(&handle);
+            thread::spawn(|| { thread::sleep(Duration::from_secs(8)); mem::trim(); });
             index::start_indexer(handle.clone());
             if let Some(p) = data_file(&handle, "pos.json").and_then(|p| fs::read(p).ok()).and_then(|d| serde_json::from_slice(&d).ok()) {
                 *handle.state::<App>().pos.lock().unwrap() = Some(p);

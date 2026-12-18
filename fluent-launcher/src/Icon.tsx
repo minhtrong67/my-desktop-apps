@@ -1,4 +1,4 @@
-import {Calculator,Copy,File,Folder,Globe,History,Power,Settings,SquareTerminal,Star} from "lucide-react";
+import {Calculator,Copy,File,Folder,Globe,History,Power,Settings,SquareTerminal,Star,Wrench} from "lucide-react";
 import {useEffect,useState} from "react";
 import {invoke} from "@tauri-apps/api/core";
 import type {Item} from "./data";
@@ -16,7 +16,7 @@ function glyph(i:Item){
  if(i.kind==="sys")return Power;
  if(i.target.startsWith("http"))return Globe;
  if(i.kind==="open"&&/^[a-z]:[\\/]/i.test(i.target))return /[\\/][^\\/.]+$/.test(i.target)?Folder:File;
- return i.sub==="Cài đặt Windows"?Settings:File;
+ return i.sub==="Cài đặt Windows"?Settings:i.sub==="Tiện ích Windows"?Wrench:File;
 }
 export default function Icon({item}:{item:Item}){
  const isPath=item.kind==="open"&&/^[a-z]:[\\/]|^\\\\/i.test(item.target);

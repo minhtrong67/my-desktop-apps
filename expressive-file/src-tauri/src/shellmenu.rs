@@ -92,6 +92,8 @@ pub struct ShellInfo {
     id: String,
     name: String,
     exe: String,
+    /// where Windows can read the icon of this shell from (Windows Terminal's own program lives in a store package)
+    icon: String,
     /// windows-powershell, powershell, terminal, cmd, bash or wsl
     kind: String,
     version: String,
@@ -132,6 +134,31 @@ fn shell_exe(id: &str) -> Option<String> {
     c.into_iter().find(|p| is_file(p))
 }
 
+/// the program file of the Windows Terminal store package (wt.exe itself is only an alias without an icon)
+fn wt_package_exe() -> Option<String> {
+    let base = r"HKCU\Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Packages";
+    let out = quiet(Command::new("reg")).args(["query", base, "/f", "Microsoft.WindowsTerminal_", "/k"]).output().ok()?;
+    let text = String::from_utf8_lossy(&out.stdout).to_string();
+    let mut keys: Vec<String> = text.lines().map(|l| l.trim().to_string()).filter(|l| l.contains("Microsoft.WindowsTerminal_") && !l.contains("Preview") && !l.contains("Canary")).collect();
+    keys.sort();
+    keys.reverse(); // newest version last in name order, so first after reversing
+    for k in keys {
+        let o = quiet(Command::new("reg")).args(["query", &k, "/v", "PackageRootFolder"]).output().ok()?;
+        let t = String::from_utf8_lossy(&o.stdout).to_string();
+        if let Some(line) = t.lines().find(|l| l.contains("PackageRootFolder")) {
+            if let Some(v) = line.splitn(2, "REG_SZ").nth(1) {
+                for exe in ["WindowsTerminal.exe", "wt.exe"] {
+                    let p = Path::new(v.trim()).join(exe);
+                    if p.is_file() {
+                        return Some(p.to_string_lossy().into_owned());
+                    }
+                }
+            }
+        }
+    }
+    None
+}
+
 /// "7.4.6" from the PowerShell 7 program itself ("" when it cannot be asked)
 fn pwsh_version(exe: &str) -> String {
     quiet(Command::new(exe))
@@ -149,28 +176,55 @@ pub async fn list_shells() -> Vec<ShellInfo> {
     tauri::async_runtime::spawn_blocking(|| {
         let mut out = Vec::new();
         if let Some(exe) = shell_exe("wt") {
-            out.push(ShellInfo { id: "wt".into(), name: "Windows Terminal".into(), exe, kind: "terminal".into(), version: String::new() });
+            let icon = wt_package_exe().unwrap_or_else(|| exe.clone());
+            out.push(ShellInfo { id: "wt".into(), name: "Windows Terminal".into(), exe, icon, kind: "terminal".into(), version: String::new() });
         }
         if let Some(exe) = shell_exe("pwsh") {
             let version = pwsh_version(&exe);
-            out.push(ShellInfo { id: "pwsh".into(), name: "PowerShell".into(), exe, kind: "powershell".into(), version });
+            out.push(ShellInfo { id: "pwsh".into(), name: "PowerShell".into(), icon: exe.clone(), exe, kind: "powershell".into(), version });
         }
         if let Some(exe) = shell_exe("winps") {
-            out.push(ShellInfo { id: "winps".into(), name: "Windows PowerShell".into(), exe, kind: "windows-powershell".into(), version: "5.1".into() });
+            out.push(ShellInfo { id: "winps".into(), name: "Windows PowerShell".into(), icon: exe.clone(), exe, kind: "windows-powershell".into(), version: "5.1".into() });
         }
         if let Some(exe) = shell_exe("cmd") {
-            out.push(ShellInfo { id: "cmd".into(), name: "Command Prompt".into(), exe, kind: "cmd".into(), version: String::new() });
+            out.push(ShellInfo { id: "cmd".into(), name: "Command Prompt".into(), icon: exe.clone(), exe, kind: "cmd".into(), version: String::new() });
         }
         if let Some(exe) = shell_exe("gitbash") {
-            out.push(ShellInfo { id: "gitbash".into(), name: "Git Bash".into(), exe, kind: "bash".into(), version: String::new() });
+            out.push(ShellInfo { id: "gitbash".into(), name: "Git Bash".into(), icon: exe.clone(), exe, kind: "bash".into(), version: String::new() });
         }
         if let Some(exe) = shell_exe("wsl") {
-            out.push(ShellInfo { id: "wsl".into(), name: "WSL".into(), exe, kind: "wsl".into(), version: String::new() });
+            out.push(ShellInfo { id: "wsl".into(), name: "WSL".into(), icon: exe.clone(), exe, kind: "wsl".into(), version: String::new() });
         }
         out
     })
     .await
     .unwrap_or_default()
+}
+
+/// The shell a new terminal window opens with on this PC: Windows Terminal when it is installed and is (or may be) the default terminal app,
+/// otherwise the console host with Command Prompt. Returns an id from `list_shells`.
+#[tauri::command]
+pub fn default_shell() -> String {
+    #[cfg(windows)]
+    {
+        let query = |key: &str, value: &str| -> String {
+            quiet(Command::new("reg")).args(["query", key, "/v", value]).output().map(|o| String::from_utf8_lossy(&o.stdout).to_string()).unwrap_or_default()
+        };
+        // Settings > Privacy & security > For developers > Terminal: the console host has this fixed id, "Let Windows decide" is all zeros or missing
+        let term = query(r"HKCU\Console\%%Startup", "DelegationTerminal").to_ascii_uppercase();
+        let console_host = term.contains("B23D10C0-E52E-411E-9D5B-C09FDF709C7D");
+        let explicit = term.contains("{") && !term.contains("{00000000-0000-0000-0000-000000000000}".to_ascii_uppercase().as_str()) && !console_host;
+        let build: u32 = query(r"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion", "CurrentBuildNumber")
+            .split_whitespace()
+            .last()
+            .and_then(|b| b.parse().ok())
+            .unwrap_or(0);
+        let wt = shell_exe("wt").is_some();
+        if wt && !console_host && (explicit || build >= 22621) {
+            return "wt".into();
+        }
+    }
+    "cmd".into()
 }
 
 /// Opens a shell / terminal in the folder of `path` (or in `path` itself when it is a folder). `shell` is an id from `list_shells`.

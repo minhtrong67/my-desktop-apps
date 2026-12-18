@@ -116,69 +116,11 @@
   --flyout: var(--m-surface-container-high); --dialog: var(--m-surface-container-high);
 }
 
-/* ================================================================ Frosted glass (Android 17 "Cinnamon Bun" style), data-fx="glass" (switch in Settings)
-   The page paints its own background from the user's device: a blurred copy of the desktop wallpaper (--wall, set by the app) under a light
-   wash of the Material You colours. Every surface is then a translucent, blurred, hairline-edged glass layer on top of it. Opaque enough
-   that text stays crisp, clear enough that the wallpaper colours come through. data-fx="solid" is the plain Material 3 Expressive look. */
-:root[data-fx="glass"] {
-  --glass-blur: 26px; --glass-sat: 1.5;
-  --glass-edge: rgb(255 255 255 / .6); --glass-edge-b: rgb(255 255 255 / .12);
-  --surface: color-mix(in srgb, var(--m-surface-container-lowest) 72%, transparent);
-  --surface-container-lowest: color-mix(in srgb, var(--m-surface-container-lowest) 62%, transparent);
-  --surface-container-low: color-mix(in srgb, var(--m-surface-container-low) 74%, transparent);
-  --surface-container: transparent;
-  --surface-container-high: color-mix(in srgb, var(--m-surface-container-high) 90%, transparent);
-  --surface-container-highest: color-mix(in srgb, var(--m-surface-container-highest) 78%, transparent);
-  --control: color-mix(in srgb, var(--m-surface-container-highest) 70%, transparent);
-  --control-hover: color-mix(in srgb, var(--on-surface) 8%, color-mix(in srgb, var(--m-surface-container-highest) 70%, transparent));
-  --flyout: color-mix(in srgb, var(--m-surface-container-high) 92%, transparent);
-  --outline-variant: color-mix(in srgb, var(--on-surface) 16%, transparent);
-}
-:root[data-fx="glass"][data-scheme="dark"] {
-  --glass-edge: rgb(255 255 255 / .18); --glass-edge-b: rgb(255 255 255 / .05);
-  --surface: color-mix(in srgb, var(--m-surface-container-low) 70%, transparent);
-  --surface-container-low: color-mix(in srgb, var(--m-surface-container) 72%, transparent);
-  --surface-container-high: color-mix(in srgb, var(--m-surface-container-high) 92%, transparent);
-  --surface-container-highest: color-mix(in srgb, var(--m-surface-container-highest) 76%, transparent);
-  --control: color-mix(in srgb, var(--m-surface-container-highest) 66%, transparent);
-  --flyout: color-mix(in srgb, var(--m-surface-container-high) 94%, transparent);
-  --outline-variant: color-mix(in srgb, var(--on-surface) 18%, transparent);
-}
-:root[data-fx="glass"] body { background: var(--m-surface-container); }
-/* layer 1: the wallpaper, blurred (only when the app could read it) */
-:root[data-fx="glass"][data-wall] body::before { content: ""; position: fixed; inset: -60px; z-index: -2; pointer-events: none; background: var(--wall) center / cover no-repeat; filter: blur(28px) saturate(1.6); }
-/* layer 2: the Material You wash, so the surfaces always carry the theme colours (stronger when there is no wallpaper) */
-:root[data-fx="glass"] body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
-  background:
-    radial-gradient(60rem 42rem at 8% -6%, color-mix(in srgb, var(--primary-container) 80%, transparent), transparent 62%),
-    radial-gradient(52rem 40rem at 104% 8%, color-mix(in srgb, var(--tertiary-container) 70%, transparent), transparent 60%),
-    radial-gradient(56rem 44rem at 70% 112%, color-mix(in srgb, var(--secondary-container) 90%, transparent), transparent 62%),
-    var(--m-surface); }
-:root[data-fx="glass"][data-wall] body::after {
-  background:
-    radial-gradient(60rem 42rem at 8% -6%, color-mix(in srgb, var(--primary-container) 38%, transparent), transparent 62%),
-    radial-gradient(52rem 40rem at 104% 8%, color-mix(in srgb, var(--tertiary-container) 30%, transparent), transparent 60%),
-    color-mix(in srgb, var(--m-surface) 46%, transparent); }
-:root[data-fx="glass"][data-wall][data-scheme="dark"] body::after { background:
-    radial-gradient(60rem 42rem at 8% -6%, color-mix(in srgb, var(--primary-container) 34%, transparent), transparent 62%),
-    radial-gradient(52rem 40rem at 104% 8%, color-mix(in srgb, var(--tertiary-container) 26%, transparent), transparent 60%),
-    color-mix(in srgb, var(--m-surface) 58%, transparent); }
-:root[data-fx="solid"] body, :root:not([data-fx]) body { background: var(--m-surface-container); }
-:root[data-fx="solid"], :root:not([data-fx]) { --surface: var(--m-surface-container-low); --surface-container: var(--m-surface-container); }
-
-/* glass layers: panes, sidebar, toolbar, menus, tooltips, dialogs, toasts, dock */
-:root[data-fx="glass"] :is(.glass, [role="menu"], [data-select-pop], [role="tooltip"], [role="dialog"], [data-glass]) {
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat)); backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
-}
-:root[data-fx="glass"] .glass { box-shadow: inset 0 0 0 1px var(--glass-edge), inset 0 1px 0 var(--glass-edge); border-color: transparent !important; }
-:root[data-fx="glass"] :is([role="menu"], [data-select-pop], [role="tooltip"], [data-glass]) { box-shadow: inset 0 0 0 1px var(--glass-edge), var(--shadow-3); border-color: transparent !important; }
-:root[data-fx="solid"] .glass, :root:not([data-fx]) .glass { background: var(--m-surface-container-low); }
-
-/* dialogs (settings, confirm, rename, customise ...): one frosted sheet; the cards inside are a little more opaque so text sits on a calm layer */
-.solid { --surface: color-mix(in srgb, var(--m-surface-container-lowest) 74%, transparent); --surface-container-low: color-mix(in srgb, var(--m-surface-container-highest) 45%, transparent); --surface-container: color-mix(in srgb, var(--m-surface-container-high) 94%, transparent); --surface-container-high: color-mix(in srgb, var(--m-surface-container-highest) 82%, transparent); --control: color-mix(in srgb, var(--m-surface-container-highest) 78%, transparent); }
-:root[data-scheme="dark"] .solid { --surface: color-mix(in srgb, var(--m-surface-container-highest) 62%, transparent); }
-:root[data-fx="solid"] .solid, :root:not([data-fx]) .solid { --surface: var(--m-surface-container-highest); --surface-container-low: var(--m-surface-container-low); --surface-container: var(--m-surface-container-high); --surface-container-high: var(--m-surface-container-highest); --control: var(--m-surface-container-highest); }
-:root[data-fx="glass"] .solid { box-shadow: inset 0 0 0 1px var(--glass-edge), var(--shadow-dialog); border-color: transparent !important; }
+/* ================================================================ Surfaces: plain Material 3 Expressive tonal surfaces (opaque) */
+:root { --surface: var(--m-surface-container-low); --surface-container: var(--m-surface-container); }
+body { background: var(--m-surface-container); }
+/* dialogs (settings, confirm, rename, customise ...): tonal sheet; the cards inside are one step brighter */
+.solid { --surface: var(--m-surface-container-highest); --surface-container-low: var(--m-surface-container-low); --surface-container: var(--m-surface-container-high); --surface-container-high: var(--m-surface-container-highest); --control: var(--m-surface-container-highest); }
 
 @layer base {
 * { box-sizing: border-box; }

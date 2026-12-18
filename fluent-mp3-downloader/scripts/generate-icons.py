@@ -6,8 +6,10 @@ Chạy:  pip install pillow numpy && python scripts/generate-icons.py
 Ngôn ngữ thiết kế: ô vuông bo góc kiểu Windows 11, nền gradient xanh "Windows blue",
 viền sáng mảnh phía trên, bóng đổ mềm, nốt nhạc trắng và huy hiệu "tải xuống" bằng kính mờ.
 """
+import io
 import math
 import os
+import struct
 
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
@@ -179,11 +181,36 @@ def save_png(img, path, size):
     img.resize((size, size), Image.LANCZOS).save(path, optimize=True)
 
 
+def _dib(im):
+    """Khung ICO dạng bitmap (DIB 32 bit + mặt nạ AND) — tương thích tốt nhất với shell Windows, NSIS và rc.exe."""
+    arr = np.array(im.convert("RGBA"))
+    h, w = arr.shape[:2]
+    bgra = arr[::-1][..., [2, 1, 0, 3]].tobytes()                 # bottom-up, BGRA
+    mask = b"\x00" * (((w + 31) // 32) * 4 * h)
+    hdr = struct.pack("<IiiHHIIiiII", 40, w, h * 2, 1, 32, 0, len(bgra) + len(mask), 0, 0, 0, 0)
+    return hdr + bgra + mask
+
+
 def save_ico(frames_by_size, path):
+    """Ghi ICO thủ công: ≤128px dùng DIB, 256px dùng PNG (đúng chuẩn Windows Vista+)."""
     sizes = sorted(frames_by_size)
-    ordered = [frames_by_size[s] for s in sizes]
+    blobs = []
+    for n in sizes:
+        im = frames_by_size[n]
+        if n >= 256:
+            buf = io.BytesIO(); im.save(buf, format="PNG", optimize=True); blobs.append(buf.getvalue())
+        else:
+            blobs.append(_dib(im))
+    out = bytearray(struct.pack("<HHH", 0, 1, len(sizes)))
+    offset = 6 + 16 * len(sizes)
+    for n, blob in zip(sizes, blobs):
+        out += struct.pack("<BBBBHHII", n % 256, n % 256, 0, 0, 1, 32, len(blob), offset)
+        offset += len(blob)
+    for blob in blobs:
+        out += blob
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    ordered[-1].save(path, format="ICO", sizes=[(s, s) for s in sizes], append_images=ordered[:-1])
+    with open(path, "wb") as f:
+        f.write(out)
 
 
 def nsis_header(icon, path):
@@ -256,6 +283,7 @@ def main():
 
     nsis_header(full, os.path.join(ICONS, "nsis-header.bmp"))
     nsis_sidebar(full, os.path.join(ICONS, "nsis-sidebar.bmp"))
+    nsis_header(slate["full"], os.path.join(ICONS, "nsis-uninstall-header.bmp"))   # trình gỡ cài đặt
     save_png(full, os.path.join(ROOT, "app", "public", "app-icon.png"), 256)   # dùng trong giao diện
     save_png(full, os.path.join(ROOT, "assets", "icon-512.png"), 512)          # dùng trong README
     # favicon cho trình duyệt dev

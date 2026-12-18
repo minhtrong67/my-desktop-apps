@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ChevronDown16Regular, type FluentIcon } from "@fluentui/react-icons";
+import { ChevronDownIcon, type LucideIcon } from "lucide-react";
 
-export interface Opt<T extends string> { value: T; label: string; icon?: FluentIcon }
+export interface Opt<T extends string> { value: T; label: string; icon?: LucideIcon }
 interface Props<T extends string> { value: T; options: Opt<T>[]; onChange: (v: T) => void; label: string; className?: string }
 
 /** ComboBox của Fluent: flyout bo góc 8px, mục đang chọn có vạch nhấn bên trái, điều khiển được bằng bàn phím. */
@@ -56,7 +56,7 @@ export function Select<T extends string>({ value, options, onChange, label, clas
         className={`flex h-8 min-w-[200px] items-center gap-2 rounded-ctl border border-stroke border-b-strong bg-ctl px-3 text-left text-body text-fg transition-colors hover:bg-ctl-h active:bg-ctl-p ${className}`}>
         {cur.icon && <cur.icon className="h-4 w-4 text-fg-2" />}
         <span className="flex-1 truncate">{cur.label}</span>
-        <ChevronDown16Regular className="text-fg-2" />
+        <ChevronDownIcon className="h-4 w-4 text-fg-2" />
       </button>
       {open && createPortal(
         <div ref={list} role="listbox" style={{ left: box.left, top: box.top, bottom: box.bottom, width: box.width, maxHeight: box.maxH }}

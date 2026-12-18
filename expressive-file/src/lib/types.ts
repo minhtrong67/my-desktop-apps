@@ -42,6 +42,6 @@ export interface AppInfo { id: string; name: string; exe: string; role: 'editor'
 /** an entry that an installed program added to Explorer's context menu */
 export interface ShellVerb { id: string; scope: 'file' | 'folder' | 'bg' | 'any'; label: string; command: string; exe: string }
 /** a shell or terminal installed on this PC */
-export interface ShellInfo { id: string; name: string; exe: string; kind: string; version: string }
+export interface ShellInfo { id: string; name: string; exe: string; icon: string; kind: string; version: string }
 /** a program Windows lists for a file type */
 export interface Handler { name: string; exe: string }

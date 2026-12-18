@@ -6,7 +6,7 @@ use tauri::{AppHandle, Manager};
 use std::{env, fs, path::{Path, PathBuf}, time::{Duration, Instant}};
 
 #[derive(Serialize)]
-pub struct Item { title: String, sub: String, kind: &'static str, target: String }
+pub struct Item { title: String, sub: String, kind: &'static str, target: String, #[serde(skip_serializing_if = "String::is_empty")] meta: String }
 
 fn var(k: &str) -> PathBuf { env::var_os(k).map(PathBuf::from).unwrap_or_default() }
 fn name(p: &Path) -> String { p.file_stem().unwrap_or_default().to_string_lossy().into_owned() }
@@ -26,7 +26,7 @@ fn walk(dir: &Path, depth: u8, f: &mut dyn FnMut(&Path, bool) -> bool) -> bool {
 
 fn marks(v: &serde_json::Value, out: &mut Vec<Item>) {
     if let (Some("url"), Some(n), Some(u)) = (v["type"].as_str(), v["name"].as_str(), v["url"].as_str()) {
-        if u.starts_with("http") { out.push(Item { title: n.into(), sub: u.into(), kind: "bm", target: u.into() }); }
+        if u.starts_with("http") { out.push(Item { title: n.into(), sub: u.into(), kind: "bm", target: u.into(), meta: String::new() }); }
     }
     if let Some(o) = v.as_object() { o.values().for_each(|c| marks(c, out)); }
     if let Some(a) = v.as_array() { a.iter().for_each(|c| marks(c, out)); }
@@ -38,7 +38,7 @@ pub fn scan() -> Vec<Item> {
     for root in [var("ProgramData"), var("APPDATA")] {
         walk(&root.join("Microsoft/Windows/Start Menu/Programs"), 4, &mut |p, dir| {
             if !dir && p.extension().is_some_and(|x| x == "lnk" || x == "url") {
-                out.push(Item { title: name(p), sub: "Ứng dụng".into(), kind: "open", target: p.to_string_lossy().into_owned() });
+                out.push(Item { title: name(p), sub: "Ứng dụng".into(), kind: "open", target: p.to_string_lossy().into_owned(), meta: String::new() });
             }
             true
         });
@@ -62,8 +62,10 @@ pub fn start_indexer(app: AppHandle) {
             let tmp = path.with_extension("tmp");
             if let Ok(f) = fs::File::create(&tmp) {
                 let mut w = BufWriter::new(f);
-                for c in 'C'..='Z' {
-                    walk(Path::new(&format!("{c}:\\")), 32, &mut |p, dir| {
+                let custom = ROOTS.read().unwrap().clone();
+                let roots: Vec<String> = if custom.is_empty() { ('C'..='Z').map(|c| format!("{c}:\\")).collect() } else { custom };
+                for r in roots {
+                    walk(Path::new(&r), 32, &mut |p, dir| {
                         let _ = writeln!(w, "{}{}", p.display(), if dir { "\\" } else { "" });
                         true
                     });
@@ -89,7 +91,9 @@ pub fn files(app: AppHandle, q: String, content: bool, only: String) -> Vec<Item
     let Some(path) = index_file(&app) else { return vec![] };
     let Ok(bytes) = fs::read(&path).or_else(|_| fs::read(path.with_extension("tmp"))) else { return vec![] };
     let data = String::from_utf8_lossy(&bytes);
-    let query: Vec<u8> = q.to_lowercase().bytes().map(nb).collect();
+    let (mut exts, mut rest) = (Vec::<String>::new(), Vec::<&str>::new());
+    for w in q.split_whitespace() { match w.strip_prefix('.') { Some(e) if !e.is_empty() => exts.push(format!(".{}", e.to_lowercase())), _ => rest.push(w) } }
+    let query: Vec<u8> = rest.join(" ").to_lowercase().bytes().map(nb).collect();
     let words: Vec<&[u8]> = query.split(|&b| b == b' ').filter(|w| !w.is_empty()).collect();
     let (raw, start, only) = (q.to_lowercase(), Instant::now(), only.as_str());
     let threads = if content { 1 } else { std::thread::available_parallelism().map_or(2, |n| n.get().min(8)) };
@@ -102,7 +106,7 @@ pub fn files(app: AppHandle, q: String, content: bool, only: String) -> Vec<Item
         chunks.push(a);
         rest = b;
     }
-    let (words, query, raw) = (&words, &query, &raw);
+    let (words, query, raw, exts) = (&words, &query, &raw, &exts);
     let mut hits: Vec<Hit> = std::thread::scope(|s| {
         let jobs: Vec<_> = chunks.into_iter().map(|chunk| s.spawn(move || {
             let mut out: Vec<Hit> = Vec::new();
@@ -122,6 +126,7 @@ pub fn files(app: AppHandle, q: String, content: bool, only: String) -> Vec<Item
                 let lower;
                 let name = if n.is_ascii() { n.as_bytes() } else { lower = n.to_lowercase(); lower.as_bytes() };
                 if !words.iter().all(|w| name.windows(w.len()).any(|x| starts(x, w))) { continue; }
+                if !exts.is_empty() && !exts.iter().any(|x| n.to_lowercase().ends_with(x.as_str())) { continue; }
                 let pre = starts(name, query);
                 out.push((4 * (pre && name.len() == query.len()) as u8 + 2 * pre as u8 + dir as u8, p));
                 if out.len() > 1000 { rank(&mut out); }
@@ -131,7 +136,7 @@ pub fn files(app: AppHandle, q: String, content: bool, only: String) -> Vec<Item
         jobs.into_iter().flat_map(|j| j.join().unwrap_or_default()).collect()
     });
     rank(&mut hits);
-    hits.into_iter().map(|(_, p)| Item { title: p.rsplit('\\').next().unwrap_or(p).into(), sub: p.into(), kind: "open", target: p.into() }).collect()
+    hits.into_iter().map(|(_, p)| Item { title: p.rsplit('\\').next().unwrap_or(p).into(), sub: p.into(), kind: "open", target: p.into(), meta: fs::metadata(p).map(|m| fmt_meta(&m)).unwrap_or_default() }).collect()
 }
 
 pub static EX: RwLock<Vec<String>> = RwLock::new(Vec::new());
@@ -159,3 +164,37 @@ pub fn set_exclude(app: AppHandle, list: Vec<String>) {
 }
 #[tauri::command]
 pub fn reindex() { REINDEX.store(true, Ordering::Relaxed); }
+
+fn fmt_meta(m: &fs::Metadata) -> String {
+    let date = m.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| {
+        let z = (d.as_secs() / 86400) as i64 + 719468;
+        let era = z / 146097;
+        let doe = z - era * 146097;
+        let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+        let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+        let mp = (5 * doy + 2) / 153;
+        let day = doy - (153 * mp + 2) / 5 + 1;
+        let mo = if mp < 10 { mp + 3 } else { mp - 9 };
+        format!("{:02}/{:02}/{}", day, mo, yoe + era * 400 + (mo <= 2) as i64)
+    }).unwrap_or_default();
+    if m.is_dir() { return date; }
+    let s = m.len() as f64;
+    let size = if s < 1024.0 { format!("{} B", s as u64) } else if s < 1_048_576.0 { format!("{:.0} KB", s / 1024.0) }
+        else if s < 1_073_741_824.0 { format!("{:.1} MB", s / 1_048_576.0) } else { format!("{:.2} GB", s / 1_073_741_824.0) };
+    format!("{size} · {date}")
+}
+
+pub static ROOTS: RwLock<Vec<String>> = RwLock::new(Vec::new());
+fn roots_file(app: &AppHandle) -> Option<PathBuf> { app.path().app_data_dir().ok().map(|d| d.join("roots.json")) }
+pub fn load_roots(app: &AppHandle) {
+    *ROOTS.write().unwrap() = roots_file(app).and_then(|p| fs::read(p).ok()).and_then(|d| serde_json::from_slice(&d).ok()).unwrap_or_default();
+}
+#[tauri::command]
+pub fn get_roots() -> Vec<String> { ROOTS.read().unwrap().clone() }
+#[tauri::command]
+pub fn set_roots(app: AppHandle, list: Vec<String>) {
+    let v: Vec<String> = list.iter().map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect();
+    if let Some(p) = roots_file(&app) { let _ = p.parent().map(fs::create_dir_all); let _ = fs::write(p, serde_json::to_vec(&v).unwrap_or_default()); }
+    *ROOTS.write().unwrap() = v;
+    REINDEX.store(true, Ordering::Relaxed);
+}

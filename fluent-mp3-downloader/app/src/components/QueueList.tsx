@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowCounterclockwise20Regular, CheckmarkCircle16Filled, Delete20Regular, Dismiss20Regular, FolderOpen20Regular, MusicNote220Regular, Play20Regular, Stop20Regular } from "@fluentui/react-icons";
+import { CircleCheckIcon, FolderOpenIcon, MusicIcon, PlayIcon, RotateCcwIcon, SquareIcon, Trash2Icon, XIcon } from "lucide-react";
 import { ACTIVE, FINISHED, useQueue } from "../lib/queue";
 import { baseName, invoke } from "../lib/tauri";
 import { toast, useSettings, type QueueItem } from "../lib/stores";
@@ -13,7 +13,7 @@ export function Art({ url, size = 56, className = "" }: { url?: string; size?: n
   const [bad, setBad] = useState(false);
   return (
     <div style={{ width: size, height: size }} className={`relative grid flex-none place-items-center overflow-hidden rounded-ctl border border-card-line bg-acc/15 text-acc-text ${className}`}>
-      <MusicNote220Regular className="h-1/2 w-1/2 opacity-80" />
+      <MusicIcon className="h-1/2 w-1/2 opacity-80" />
       {url && !bad && <img src={url} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setBad(true)} className="absolute inset-0 h-full w-full object-cover" />}
     </div>
   );
@@ -42,7 +42,7 @@ function Row({ item, index }: { item: QueueItem; index: number }) {
     <li className={`animate-enter flex items-center gap-3 rounded-ctl border p-2.5 pr-2 transition-colors duration-150 ${s === "error" ? "border-err/30 bg-err-bg" : "border-card-line bg-card hover:bg-card-h"}`} style={{ animationDelay: `${Math.min(index, 6) * 35}ms` }}>
       <div className="relative">
         <Art url={item.info?.thumbnail} size={48} />
-        {s === "done" && <span className="animate-pop absolute -bottom-1 -right-1 grid h-4 w-4 place-items-center rounded-full bg-flyout text-ok"><CheckmarkCircle16Filled /></span>}
+        {s === "done" && <span className="animate-pop absolute -bottom-1 -right-1 grid h-4 w-4 place-items-center rounded-full bg-flyout text-ok"><CircleCheckIcon /></span>}
       </div>
       <div className="min-w-0 flex-1">
         <p className="selectable truncate text-body font-semibold">{title}</p>
@@ -50,10 +50,10 @@ function Row({ item, index }: { item: QueueItem; index: number }) {
         {active && <ProgressBar className="mt-2" value={item.percent} indeterminate={s !== "downloading" || item.percent === 0} />}
       </div>
       <div className="flex flex-none">
-        {s === "done" && item.file && <IconButton icon={Play20Regular} label={t("act.play")} onClick={() => invoke("open_file", { path: item.file }).catch((e) => toast.error(tr(e)))} />}
-        {s === "done" && item.file && <IconButton icon={FolderOpen20Regular} label={t("act.reveal")} onClick={() => invoke("reveal_file", { path: item.file }).catch((e) => toast.error(tr(e)))} />}
-        {(s === "error" || s === "cancelled") && <IconButton icon={ArrowCounterclockwise20Regular} label={t("act.retry")} onClick={() => q.retry(item.id)} />}
-        {FINISHED.includes(s) ? <IconButton icon={Dismiss20Regular} label={t("act.remove")} onClick={() => { q.remove(item.id); toast.info(t("toast.removed"), { action: { label: t("undo"), fn: () => q.restore([item]) } }); }} /> : <IconButton icon={Dismiss20Regular} label={t("act.cancel")} tone="danger" onClick={() => q.cancel(item.id)} />}
+        {s === "done" && item.file && <IconButton icon={PlayIcon} label={t("act.play")} onClick={() => invoke("open_file", { path: item.file }).catch((e) => toast.error(tr(e)))} />}
+        {s === "done" && item.file && <IconButton icon={FolderOpenIcon} label={t("act.reveal")} onClick={() => invoke("reveal_file", { path: item.file }).catch((e) => toast.error(tr(e)))} />}
+        {(s === "error" || s === "cancelled") && <IconButton icon={RotateCcwIcon} label={t("act.retry")} onClick={() => q.retry(item.id)} />}
+        {FINISHED.includes(s) ? <IconButton icon={XIcon} label={t("act.remove")} onClick={() => { q.remove(item.id); toast.info(t("toast.removed"), { action: { label: t("undo"), fn: () => q.restore([item]) } }); }} /> : <IconButton icon={XIcon} label={t("act.cancel")} tone="danger" onClick={() => q.cancel(item.id)} />}
       </div>
     </li>
   );
@@ -78,10 +78,10 @@ export function QueueList() {
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div><h2 className="text-subtitle font-semibold">{t("dl.queue")}</h2>{items.length > 0 && <p className="text-cap text-fg-2">{t("dl.summary", { a, q: w, d })}</p>}</div>
         <div className="flex flex-wrap items-center gap-1.5">
-          <IconButton icon={FolderOpen20Regular} label={t("act.openFolder")} onClick={() => invoke("open_folder", { path: outDir }).catch((e) => toast.error(tr(e)))} />
-          {failed.length > 0 && <Button size="sm" icon={ArrowCounterclockwise20Regular} onClick={() => failed.forEach((i) => retry(i.id))}>{t("act.retryFailed")}</Button>}
-          {(a > 0 || w > 0) && <Button size="sm" icon={Stop20Regular} onClick={() => setDlg("stop")}>{t("dl.stopAll")}</Button>}
-          {hasFinished && <Button size="sm" icon={Delete20Regular} onClick={() => setDlg("clear")}>{t("dl.clearDone")}</Button>}
+          <IconButton icon={FolderOpenIcon} label={t("act.openFolder")} onClick={() => invoke("open_folder", { path: outDir }).catch((e) => toast.error(tr(e)))} />
+          {failed.length > 0 && <Button size="sm" icon={RotateCcwIcon} onClick={() => failed.forEach((i) => retry(i.id))}>{t("act.retryFailed")}</Button>}
+          {(a > 0 || w > 0) && <Button size="sm" icon={SquareIcon} onClick={() => setDlg("stop")}>{t("dl.stopAll")}</Button>}
+          {hasFinished && <Button size="sm" icon={Trash2Icon} onClick={() => setDlg("clear")}>{t("dl.clearDone")}</Button>}
         </div>
       </div>
       {items.length > 2 && (
@@ -95,7 +95,7 @@ export function QueueList() {
         </div>)}
       {items.length === 0 ? (
         <div className="animate-pop flex flex-col items-center gap-2 rounded-ovl border border-dashed border-strong/60 py-10 text-center">
-          <MusicNote220Regular className="h-10 w-10 text-fg-3" />
+          <MusicIcon className="h-10 w-10 text-fg-3" />
           <p className="text-lead font-semibold">{t("empty.title")}</p><p className="max-w-sm text-body text-fg-2">{t("dl.empty")}</p>
         </div>
       ) : shown.length === 0 ? <p className="py-6 text-center text-body text-fg-2">{t("hi.noResult")}</p> : <ul className="flex flex-col gap-1.5">{shown.map((it, i) => <Row key={it.id} item={it} index={i} />)}</ul>}

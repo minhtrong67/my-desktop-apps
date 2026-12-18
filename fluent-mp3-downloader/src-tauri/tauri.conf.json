@@ -40,7 +40,7 @@
     "license": "MIT",
     "licenseFile": "../LICENSE",
     "shortDescription": "Download MP3 from YouTube, TikTok and Spotify",
-    "longDescription": "Fluent MP3 Downloader saves music from YouTube, TikTok and Spotify as MP3 files with cover art and tags. Search by name, download playlists, edit tags. Designed with Microsoft Fluent Design (Mica, Mica Alt, Acrylic, Smoke).",
+    "longDescription": "Fluent MP3 Downloader saves music from YouTube, TikTok and Spotify as MP3 files with cover art and tags. Search by name, download playlists, edit tags. Designed with Microsoft Fluent Design and Mica.",
     "targets": "all",
     "icon": [
       "icons/32x32.png",
@@ -61,7 +61,8 @@
           "Vietnamese"
         ],
         "displayLanguageSelector": true,
-        "installMode": "currentUser"
+        "installMode": "currentUser",
+        "uninstallerHeaderImage": "icons/nsis-uninstall-header.bmp"
       }
     }
   }

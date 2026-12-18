@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowSync20Regular, CloudArrowDown20Regular, Dismiss20Regular } from "@fluentui/react-icons";
+import { CloudDownloadIcon, RefreshCwIcon, XIcon } from "lucide-react";
 import { useTools } from "../lib/stores";
 import { IS_WINDOWS } from "../lib/tauri";
 import { installTools, useToolState, type ToolId } from "../lib/tools";
@@ -37,8 +37,8 @@ export function ToolsBanner() {
     <div className="animate-pop mb-5">
       <InfoBar severity={missing.length ? "warning" : "info"} title={title}
         actions={<>
-          {dismiss && <Button size="sm" icon={Dismiss20Regular} onClick={() => { sessionStorage.setItem("fluentmp3.deno", "1"); setDenoHidden(true); }}>{t("ban.later")}</Button>}
-          {list.length > 0 && <Button size="sm" variant="accent" icon={missing.length ? CloudArrowDown20Regular : ArrowSync20Regular} disabled={installing} onClick={() => installTools(list)}>{label}</Button>}
+          {dismiss && <Button size="sm" icon={XIcon} onClick={() => { sessionStorage.setItem("fluentmp3.deno", "1"); setDenoHidden(true); }}>{t("ban.later")}</Button>}
+          {list.length > 0 && <Button size="sm" variant="accent" icon={missing.length ? CloudDownloadIcon : RefreshCwIcon} disabled={installing} onClick={() => installTools(list)}>{label}</Button>}
         </>}>
         {desc}
         {installing && <ProgressBar className="mt-2" value={pct} indeterminate={pct < 0 || pct >= 100} />}

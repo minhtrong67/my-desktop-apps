@@ -17,7 +17,7 @@ export function OperationCard() {
   const phase = op.phase ? t('op.' + op.phase) : '';
   const left = scanning ? t('op.found', { n: (op.itemsDone ?? 0).toLocaleString() }) : [op.total > 0 ? `${fmtSize(op.done, true)} / ${fmtSize(op.total, true)}` : '', items > 1 ? t('op.items', { done: op.itemsDone ?? 0, total: items }) : ''].filter(Boolean).join(' · ');
   return (
-    <div role="status" className="glass fixed right-4 bottom-12 z-[350] w-[22rem] rounded-[28px] bg-surface-container-high p-5 shadow-[var(--shadow-3)] animate-[toast-in_var(--dur-spatial)_var(--spring-spatial)]">
+    <div role="status" className="fixed right-4 bottom-12 z-[350] w-[22rem] rounded-[28px] bg-surface-container-high p-5 shadow-[var(--shadow-3)] animate-[toast-in_var(--dur-spatial)_var(--spring-spatial)]">
       <div className="mb-1 flex items-baseline justify-between gap-3"><b className="font-medium">{op.title}</b><span className="text-sm font-semibold text-primary tabular-nums">{pct !== undefined ? pct + '%' : ''}</span></div>
       <div className="mb-3 flex min-w-0 gap-1.5 text-xs text-on-surface-variant" title={op.name}><span className="flex-none">{phase}</span><span className="truncate">{op.name || '…'}</span></div>
       <ProgressBar value={pct} />

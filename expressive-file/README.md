@@ -43,7 +43,7 @@ Expressive File is a **free and fully open source** file manager for Windows. It
 | | | |
 | :---: | :---: | :---: |
 | 🗂️<br>**Tabs and dual pane**<br>Several folders at once | ⚡<br>**Fast**<br>100,000 files stay smooth | ⌘<br>**Command palette**<br>`Ctrl+K` finds anything |
-| 🪟<br>**Frosted glass, Material You**<br>Android 17 style glass, dynamic colour | 🗑️<br>**Own Recycle Bin**<br>Restore, delete, empty | 📦<br>**Archives**<br>ZIP / RAR, extract many |
+| 🪟<br>**Material You colours**<br>Dynamic colour from your wallpaper | 🗑️<br>**Own Recycle Bin**<br>Restore, delete, empty | 📦<br>**Archives**<br>ZIP / RAR, extract many |
 | 🖱️<br>**Drag out to any app**<br>Chrome, Drive, chat apps | 🏷️<br>**Tags and folder icons**<br>Colour tags, custom looks | 🔍<br>**Quick look**<br>Images, video, PDF, code |
 
 ## Screenshots
@@ -100,7 +100,7 @@ Expressive File is a **free and fully open source** file manager for Windows. It
 <summary><b>Make it yours</b></summary>
 
 - Light, dark or system theme, Windows accent colour that follows the system (or your own)
-- One switch for **frosted glass** (Android 17 style): translucent, blurred surfaces tinted with your own wallpaper colours, which also seed the Material You palette; off gives the plain Material 3 Expressive look
+- **Material You** colours built from one seed colour (or from your wallpaper), with five palette styles: Tonal Spot, Vibrant, Expressive, Neutral, Fidelity
 - Material You colours from one seed colour (or your Windows accent), with five palette styles: Tonal Spot, Vibrant, Expressive, Neutral, Fidelity
 - Ten readable fonts including bundled Inter and Roboto; solid, outline or thin icons
 - English and Tiếng Việt, or follow Windows
@@ -136,7 +136,7 @@ The full list is in **Settings → General → Keyboard shortcuts**.
 2. Run `Expressive-File-Setup.exe` (per user, no administrator rights).
 3. If SmartScreen warns about an unsigned app: **More info → Run anyway**.
 
-Requires Windows 10 or 11 (64-bit) with WebView2 (included in Windows 11). The frosted blur works best on Windows 11.
+Requires Windows 10 or 11 (64-bit) with WebView2 (included in Windows 11).
 
 ## Build from source
 

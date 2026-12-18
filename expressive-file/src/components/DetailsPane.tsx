@@ -32,7 +32,7 @@ export function DetailsPane() {
   const total = sel.reduce((n, e) => n + (e.isDir ? 0 : e.size), 0);
   const list = path && !isVirtual(path) ? getView(id).list : [];
   return (
-    <aside aria-label={t('details.aria')} className="glass flex w-[19rem] flex-none flex-col overflow-y-auto rounded-[28px] bg-surface p-3 max-[1000px]:w-64 anim-slide">
+    <aside aria-label={t('details.aria')} className="flex w-[19rem] flex-none flex-col overflow-y-auto rounded-[28px] bg-surface p-3 max-[1000px]:w-64 anim-slide">
       <div className="mb-2 flex items-center justify-between px-1"><h3 className="text-base font-medium">{t('details.title')}</h3><IconButton icon={PanelRightClose} label={t('details.close')} kbd="Alt+P" small onClick={() => S.set({ showDetails: false })} /></div>
       {one ? (
         <div className="card p-4" key={one.path}>

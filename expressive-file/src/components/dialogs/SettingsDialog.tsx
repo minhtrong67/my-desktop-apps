@@ -72,11 +72,6 @@ function Appearance() {
           <Select ariaLabel={t('settings.variant')} value={S.variant} onChange={(v) => S.set({ variant: v })} width={220} options={VARIANTS.map((v) => ({ value: v, label: t('variant.' + v) }))} />
         </SettingRow>
       </SectionCard>
-      <SectionCard title={t('settings.effect')} reset={["effect"]}>
-        <SettingRow icon={Sparkles} title={t('settings.glass')} desc={t('settings.d.glass')}>
-          <Switch label={t('settings.glass')} checked={S.effect === 'frosted'} onChange={(v) => S.set({ effect: v ? 'frosted' : 'solid' })} />
-        </SettingRow>
-      </SectionCard>
       <SectionCard title={t('settings.icons')} reset={["colorIcons"]}>
         <SettingRow icon={Palette} title={t('settings.colorIcons')} desc={t('settings.d.colorIcons')}>
           <Switch label={t('settings.colorIcons')} checked={S.colorIcons} onChange={(v) => S.set({ colorIcons: v })} />

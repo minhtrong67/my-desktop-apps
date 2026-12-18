@@ -24,7 +24,7 @@ A free, 100 % open-source Windows app with a native **Microsoft Fluent Design** 
 
 | | |
 |---|---|
-| 🎨 **Fluent Design** | Segoe UI Variable, NavigationView, WinUI controls, InfoBars, content dialogs, Fluent System Icons |
+| 🎨 **Fluent Design** | Segoe UI Variable, NavigationView, WinUI controls, InfoBars, content dialogs, Lucide icons |
 | 🪟 **Mica** | Windows 11 Mica backdrop applied by the OS itself; a solid Fluent background is used on Windows 10 |
 | 🌈 **Windows accent** | Follows your Windows accent color automatically, or pick from the 48 Microsoft colors / any hex |
 | 🎵 **3 sources** | YouTube, TikTok, Spotify — links, playlists or just a song name |
@@ -50,7 +50,7 @@ A free, 100 % open-source Windows app with a native **Microsoft Fluent Design** 
 
 <img src="https://skillicons.dev/icons?i=tauri,rust,react,ts,vite,tailwind,nodejs,pnpm&perline=8" alt="Tauri, Rust, React, TypeScript, Vite, Tailwind CSS, Node.js, pnpm">
 
-![Fluent UI](https://img.shields.io/badge/Fluent%20System%20Icons-0078D4?style=flat-square&logo=microsoft&logoColor=white)
+![Lucide](https://img.shields.io/badge/Lucide%20Icons-F56565?style=flat-square&logo=lucide&logoColor=white)
 ![Zustand](https://img.shields.io/badge/Zustand-433E38?style=flat-square)
 ![yt-dlp](https://img.shields.io/badge/yt--dlp-FF0000?style=flat-square&logo=youtube&logoColor=white)
 ![FFmpeg](https://img.shields.io/badge/FFmpeg-007808?style=flat-square&logo=ffmpeg&logoColor=white)
@@ -62,7 +62,7 @@ A free, 100 % open-source Windows app with a native **Microsoft Fluent Design** 
 |---|---|
 | Shell | **Tauri 2** (Rust) — `window-vibrancy` for Mica |
 | UI | **React 18**, **TypeScript**, **Vite**, **Tailwind CSS** |
-| Design | Microsoft Fluent Design 2 (WinUI 3 tokens), Fluent System Icons |
+| Design | Microsoft Fluent Design 2 (WinUI 3 tokens), [Lucide](https://lucide.dev) icons |
 | Engines | yt-dlp (download) · ffmpeg (convert + tags) · Deno (optional, avoids YouTube 403) |
 
 ## 🚀 Getting started
@@ -115,4 +115,4 @@ Fluent MP3 Downloader is **fully open source** under the [MIT License](LICENSE) 
 
 - **Author:** `minhtrong67`
 - **AI support:** Claude Sonnet 5.5 (Anthropic)
-- Built on [Tauri](https://tauri.app), [yt-dlp](https://github.com/yt-dlp/yt-dlp), [FFmpeg](https://ffmpeg.org), [Fluent System Icons](https://github.com/microsoft/fluentui-system-icons)
+- Built on [Tauri](https://tauri.app), [yt-dlp](https://github.com/yt-dlp/yt-dlp), [FFmpeg](https://ffmpeg.org), [Lucide](https://lucide.dev)

@@ -19,7 +19,7 @@ function Ico({ exe, wt }: { exe?: string; wt?: boolean }) {
 
 /** which shell "Open in PowerShell" uses: a list of the shells and terminals installed on this PC */
 function ShellChoice() {
-  const t = useT(); const S = useSettings(); const shells = useApps((a) => a.shells); useApps((a) => a.icons);
+  const t = useT(); const S = useSettings(); const shells = useApps((a) => a.shells); const def = useApps((a) => a.defaultShell); useApps((a) => a.icons);
   useEffect(() => { void refreshShells(); }, []);
   const label = (s: { name: string; version: string; kind: string }) => `${s.name}${s.version ? ' ' + s.version : ''}${s.kind === 'windows-powershell' ? ' · ' + t('shell.old') : s.kind === 'powershell' ? ' · ' + t('shell.new') : ''}`;
   const value = S.shellId === 'auto' || shells.some((s) => s.id === S.shellId) ? S.shellId : 'auto';
@@ -27,7 +27,7 @@ function ShellChoice() {
     <SectionCard title={t('menu.shell')} reset={['shellId']}>
       <SettingRow icon={Terminal} title={t('menu.shell.title')} desc={t('menu.shell.desc')}>
         <Select ariaLabel={t('menu.shell.title')} value={value} onChange={(v) => S.set({ shellId: v })} width={300}
-          options={[{ value: 'auto', label: t('menu.shell.auto') }, ...shells.map((s) => ({ value: s.id, label: label(s) }))]} />
+          options={[{ value: 'auto', label: `${t('menu.shell.auto')}${shells.find((s) => s.id === def) ? ' · ' + shells.find((s) => s.id === def)!.name : ''}` }, ...shells.map((s) => ({ value: s.id, label: label(s) }))]} />
       </SettingRow>
     </SectionCard>
   );

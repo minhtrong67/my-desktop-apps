@@ -130,7 +130,7 @@ export function NavBar({ id }: { id: PaneId }) {
           className="h-full min-w-0 flex-1 bg-transparent outline-none placeholder:text-on-surface-variant/80" onFocus={() => setFocus(true)} onBlur={() => window.setTimeout(() => setFocus(false), 120)}
           onKeyDown={(e) => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); window.clearTimeout(timer.current); void deepSearch(id, q.trim()); } else if (e.key === 'Escape') { e.preventDefault(); setQ(''); clearSearch(id); (e.currentTarget.closest('[data-pane]')?.querySelector('[data-list]') as HTMLElement | null)?.focus(); } }} />
         {focus && !q && history.length > 0 && (
-          <div className="anim-menu absolute top-10 right-0 left-0 z-40 rounded-2xl bg-surface-container-high p-1.5 shadow-[var(--shadow-3)] glass" onPointerDown={(e) => e.preventDefault()}>
+          <div className="anim-menu absolute top-10 right-0 left-0 z-40 rounded-2xl bg-surface-container-high p-1.5 shadow-[var(--shadow-3)] " onPointerDown={(e) => e.preventDefault()}>
             <div className="flex items-center justify-between px-2 py-1 text-xs font-semibold text-on-surface-variant">{t('search.recent')}<button type="button" className="rounded-full px-2.5 font-normal text-primary hover:bg-primary/10" onClick={() => useSettings.getState().set({ searchHistory: [] })}>{t('search.clearHistory')}</button></div>
             {history.slice(0, 8).map((h) => <button key={h} type="button" className="flex h-9 w-full items-center gap-2 rounded-xl px-3 text-left hover:bg-on-surface/8" onClick={() => { setQ(h); void deepSearch(id, h); setFocus(false); }}><History className="size-4 text-on-surface-variant" /><span className="truncate">{h}</span></button>)}
           </div>

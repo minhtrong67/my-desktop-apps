@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ArrowCounterclockwise20Regular, Delete20Regular, DismissCircle20Regular, FolderOpen20Regular, History24Regular, Play20Regular, Search20Regular, Dismiss20Regular } from "@fluentui/react-icons";
+import { CircleXIcon, FolderOpenIcon, HistoryIcon, PlayIcon, RotateCcwIcon, SearchIcon, Trash2Icon, XIcon } from "lucide-react";
 import { useHistory, toast, type HistoryEntry } from "../lib/stores";
 import { baseName, invoke } from "../lib/tauri";
 import { useQueue, toolsReady } from "../lib/queue";
@@ -42,14 +42,14 @@ export default function HistoryPage() {
   return (
     <div>
       <PageHeader title={t("hi.title")} subtitle={t("hi.sub")}
-        actions={items.length > 0 ? <Button icon={Delete20Regular} onClick={() => setClearAll(true)}>{t("hi.clearAll")}</Button> : undefined} />
+        actions={items.length > 0 ? <Button icon={Trash2Icon} onClick={() => setClearAll(true)}>{t("hi.clearAll")}</Button> : undefined} />
       {items.length > 0 && <div className="mt-5">
-        <TextField label={t("hi.search")} value={q} onChange={setQ} leading={<Search20Regular />} trailing={q ? <IconButton icon={Dismiss20Regular} small label={t("dl.clearInput")} onClick={() => setQ("")} /> : undefined} />
+        <TextField label={t("hi.search")} value={q} onChange={setQ} leading={<SearchIcon className="h-5 w-5" />} trailing={q ? <IconButton icon={XIcon} small label={t("dl.clearInput")} onClick={() => setQ("")} /> : undefined} />
         <p className="mt-3 text-cap text-fg-2">{t("hi.count", { n: list.length })}</p>
       </div>}
       {items.length === 0 ? (
         <div className="animate-pop mt-8 flex flex-col items-center gap-2 py-12 text-center">
-          <History24Regular className="h-12 w-12 text-fg-3" />
+          <HistoryIcon className="h-12 w-12 text-fg-3" />
           <p className="max-w-sm text-body text-fg-2">{t("hi.empty")}</p>
         </div>
       ) : list.length === 0 ? <p className="py-8 text-center text-body text-fg-2">{t("hi.noResult")}</p> : (
@@ -65,12 +65,12 @@ export default function HistoryPage() {
                       <p className="selectable truncate text-body font-semibold">{h.title}</p>
                       <p className="selectable truncate text-cap text-fg-2">{[h.artist, time(h.at)].filter(Boolean).join(" · ")}</p>
                     </div>
-                    <IconButton icon={Play20Regular} label={t("act.play")} onClick={() => invoke("open_file", { path: h.file }).catch((e) => toast.error(tr(e)))} />
-                    <IconButton icon={FolderOpen20Regular} label={t("act.reveal")} onClick={() => invoke("reveal_file", { path: h.file }).catch((e) => toast.error(tr(e)))} />
-                    <IconButton icon={ArrowCounterclockwise20Regular} label={t("hi.again")} onClick={() => { if (toolsReady()) { add(h.url, null, h.quality); toast.success(t("toast.added", { n: 1 })); } }} />
+                    <IconButton icon={PlayIcon} label={t("act.play")} onClick={() => invoke("open_file", { path: h.file }).catch((e) => toast.error(tr(e)))} />
+                    <IconButton icon={FolderOpenIcon} label={t("act.reveal")} onClick={() => invoke("reveal_file", { path: h.file }).catch((e) => toast.error(tr(e)))} />
+                    <IconButton icon={RotateCcwIcon} label={t("hi.again")} onClick={() => { if (toolsReady()) { add(h.url, null, h.quality); toast.success(t("toast.added", { n: 1 })); } }} />
                     <MoreMenu label={t("hi.more")} items={[
-                      { label: t("hi.delFile"), icon: Delete20Regular, danger: true, onClick: () => setDel(h) },
-                      { label: t("hi.remove"), icon: DismissCircle20Regular, onClick: () => { remove(h.id); toast.info(t("toast.removed"), { action: { label: t("undo"), fn: () => restore(h) } }); } },
+                      { label: t("hi.delFile"), icon: Trash2Icon, danger: true, onClick: () => setDel(h) },
+                      { label: t("hi.remove"), icon: CircleXIcon, onClick: () => { remove(h.id); toast.info(t("toast.removed"), { action: { label: t("undo"), fn: () => restore(h) } }); } },
                     ]} />
                   </li>))}
               </ul>

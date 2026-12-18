@@ -416,8 +416,8 @@ pub fn run_system(kind: String) -> Result<(), String> {
         "cleanmgr" => ("cleanmgr.exe", ""),
         "sysinfo" => ("msinfo32.exe", ""),
         "envvars" => ("rundll32.exe", "sysdm.cpl,EditEnvironmentVariables"),
-        "network" => ("ncpa.cpl", ""),
-        "programs" => ("appwiz.cpl", ""),
+        "network" => ("control.exe", "ncpa.cpl"), // .cpl files have no program of their own: Control Panel opens them
+        "programs" => ("control.exe", "appwiz.cpl"),
         "regedit" => ("regedit.exe", ""),
         _ => return Err("unknown-tool".into()),
     };

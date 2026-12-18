@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { MoreHorizontal20Regular, type FluentIcon } from "@fluentui/react-icons";
+import { EllipsisIcon, type LucideIcon } from "lucide-react";
 import { IconButton } from "./Button";
 
-export interface MenuItem { label: string; icon?: FluentIcon; onClick: () => void; danger?: boolean }
+export interface MenuItem { label: string; icon?: LucideIcon; onClick: () => void; danger?: boolean }
 
 /** MenuFlyout của Fluent gắn vào nút "…". */
 export function MoreMenu({ items, label }: { items: MenuItem[]; label: string }) {
@@ -38,7 +38,7 @@ export function MoreMenu({ items, label }: { items: MenuItem[]; label: string })
   }, [pos]);
   return (
     <>
-      <div ref={btn}><IconButton icon={MoreHorizontal20Regular} label={label} onClick={toggle} active={!!pos} /></div>
+      <div ref={btn}><IconButton icon={EllipsisIcon} label={label} onClick={toggle} active={!!pos} /></div>
       {pos && createPortal(
         <div ref={pop} role="menu" style={{ right: pos.right, top: pos.top, bottom: pos.bottom }}
           className="animate-flyout fixed z-[650] min-w-[200px] rounded-ovl border border-flyout-line bg-flyout p-1 shadow-fly">

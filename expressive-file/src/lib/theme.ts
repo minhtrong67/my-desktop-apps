@@ -38,11 +38,6 @@ export const FONTS: FontDef[] = [
 export const MATERIAL_FONTS = FONTS.filter((f) => f.id !== 'system');
 const fontById = (id: string) => FONTS.find((f) => f.id === id) || FONTS[0];
 
-/** Window look: Frosted = translucent frosted glass (Android 17 "Cinnamon Bun" style, the system blurs what is behind the window and the
- *  surfaces blur and tint what is behind them); Solid = the plain Material 3 Expressive surfaces. One on/off switch in Settings. */
-export const EFFECTS = ['frosted', 'solid'] as const;
-export type WindowEffect = (typeof EFFECTS)[number];
-
 /** the UI font size (body text, px) the layout was designed for; rem-based sizes scale with the chosen value */
 const BASE_UI_FONT = 14;
 export const uiScale = (uiFont: number) => (uiFont || BASE_UI_FONT) / BASE_UI_FONT;
@@ -73,7 +68,7 @@ function semantic(hex: string, primary: number, dark: boolean) {
   return hexFromArgb(Hct.from(h.hue, Math.max(h.chroma, 36), dark ? 80 : 38).toInt());
 }
 
-interface ThemeInput { theme: string; seed: string; font: string; /** use the OS font instead */ systemFont?: boolean; effect: WindowEffect; uiFont: number; density: string; variant?: SchemeVariant }
+interface ThemeInput { theme: string; seed: string; font: string; /** use the OS font instead */ systemFont?: boolean; uiFont: number; density: string; variant?: SchemeVariant }
 
 /** Applies mode, Material You colours, font, UI size and density to <html>. Returns true when dark. */
 export function applyTheme(s: ThemeInput): boolean {
@@ -95,7 +90,7 @@ export function applyTheme(s: ThemeInput): boolean {
     ['--inverse-surface', c(M.inverseSurface)], ['--inverse-on-surface', c(M.inverseOnSurface)], ['--inverse-primary', c(M.inversePrimary)]
   ];
   for (const [k, v] of direct) set(k, v);
-  // surfaces: the opaque Material value; index.css turns them into frosted layers when a glass effect is on
+  // surfaces: the opaque Material tonal values
   const surf: [string, ReturnType<typeof c>][] = [
     ['--m-surface', c(M.surface)], ['--m-surface-dim', c(M.surfaceDim)], ['--m-surface-bright', c(M.surfaceBright)],
     ['--m-surface-container-lowest', c(M.surfaceContainerLowest)], ['--m-surface-container-low', c(M.surfaceContainerLow)], ['--m-surface-container', c(M.surfaceContainer)],

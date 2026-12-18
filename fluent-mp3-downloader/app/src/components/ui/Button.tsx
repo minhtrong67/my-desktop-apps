@@ -1,5 +1,5 @@
 import type { ButtonHTMLAttributes } from "react";
-import type { FluentIcon } from "@fluentui/react-icons";
+import type { LucideIcon } from "lucide-react";
 import { Tooltip } from "./Tooltip";
 
 export type Variant = "standard" | "accent" | "subtle" | "danger" | "link";
@@ -12,7 +12,7 @@ const V: Record<Variant, string> = {
 };
 const SZ = { sm: "h-7 gap-1.5 px-3 text-cap", md: "h-8 gap-2 px-4 text-body", lg: "h-10 gap-2 px-6 text-body" };
 
-interface Props extends ButtonHTMLAttributes<HTMLButtonElement> { variant?: Variant; size?: keyof typeof SZ; icon?: FluentIcon }
+interface Props extends ButtonHTMLAttributes<HTMLButtonElement> { variant?: Variant; size?: keyof typeof SZ; icon?: LucideIcon }
 /** Button của Fluent: viền mảnh, đáy viền đậm hơn, hover/pressed bằng độ trong suốt. */
 export function Button({ variant = "standard", size = "md", icon: Icon, children, className = "", ...p }: Props) {
   return (
@@ -24,7 +24,7 @@ export function Button({ variant = "standard", size = "md", icon: Icon, children
   );
 }
 
-interface IProps extends ButtonHTMLAttributes<HTMLButtonElement> { icon: FluentIcon; label: string; tone?: "subtle" | "standard" | "accent" | "danger"; active?: boolean; small?: boolean }
+interface IProps extends ButtonHTMLAttributes<HTMLButtonElement> { icon: LucideIcon; label: string; tone?: "subtle" | "standard" | "accent" | "danger"; active?: boolean; small?: boolean }
 const IT = {
   subtle: "border-transparent text-fg hover:bg-hov active:bg-prs active:text-fg-2",
   standard: "border-stroke border-b-stroke-b bg-ctl text-fg hover:bg-ctl-h active:bg-ctl-p",

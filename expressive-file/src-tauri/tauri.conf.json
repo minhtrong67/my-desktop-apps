@@ -21,8 +21,6 @@
         "minHeight": 420,
         "center": true,
         "decorations": false,
-        "transparent": true,
-        "windowEffects": { "effects": ["acrylic"] },
         "visible": false,
         "dragDropEnabled": true
       }

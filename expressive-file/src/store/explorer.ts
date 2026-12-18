@@ -6,6 +6,7 @@ import type { Drive, Entry, Kind, PaneId, Place, TagId, Tools } from '../lib/typ
 import { baseName, BIN_PREFIX, crumbsOf, HOME, isVirtual, parentOf, pk, RECYCLE, samePath, stripExt } from '../lib/paths';
 import { computeView, layoutOf, type ViewOpts, type ViewResult } from '../lib/view';
 import { coll } from '../lib/format';
+import { chosenShell } from '../lib/apps';
 import { isArchive, viewerKind } from '../lib/fileTypes';
 import { getSettings, useSettings, type Layout } from './settings';
 import { t } from '../lib/i18n';
@@ -418,7 +419,11 @@ export async function openRecent(path: string) {
 }
 export const openNewWindow = (path: string | null) => api.newWindow(path).catch((err) => toast(errText(err), 'error'));
 export const revealItem = (path: string) => api.revealItem(path).catch((err) => toast(errText(err), 'error'));
-export const openWith = (tool: string, path: string) => api.openWith(tool, path).catch((err) => toast(errText(err), 'error'));
+/** the terminal entries and shortcuts open the shell chosen in Settings (default: this PC's default terminal) */
+export const openWith = (tool: string, path: string) => {
+  const sh = tool === 'terminal' || tool === 'powershell' ? chosenShell() : undefined;
+  return (sh ? api.openShell(sh.id, path) : api.openWith(tool, path)).catch((err) => toast(errText(err), 'error'));
+};
 export async function setWallpaper(path: string) { try { await api.setWallpaper(path); toast(t('msg.wallpaper'), 'success'); } catch (err) { toast(errText(err), 'error'); } }
 
 export function copyToClipboard(id: PaneId, cut: boolean) {

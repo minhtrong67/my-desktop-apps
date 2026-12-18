@@ -3,7 +3,7 @@ import {createRoot} from "react-dom/client";
 import {invoke} from "@tauri-apps/api/core";
 import {listen} from "@tauri-apps/api/event";
 import {getCurrentWindow,LogicalSize,Effect} from "@tauri-apps/api/window";
-import {Item,system,settings,engines,calc} from "./data";
+import {Item,system,settings,tools,engines,calc} from "./data";
 import Settings,{load,Config,loadFonts} from "./Settings";
 import Icon from "./Icon";
 import {t,lang,setLang} from "./i18n";
@@ -22,6 +22,7 @@ function group(i:Item){
  if(i.kind==="cmd"||i.kind==="ps")return "Lệnh";
  if(i.target.startsWith("http"))return "Tìm trên web";
  if(i.sub==="Cài đặt Windows")return "Cài đặt Windows";
+ if(i.sub==="Tiện ích Windows")return "Tiện ích";
  return i.sub==="Ứng dụng"?"Ứng dụng":"Tệp và thư mục";
 }
 const readHist=():Item[]=>{try{return JSON.parse(localStorage.getItem("recent")??"[]")}catch{return []}};
@@ -33,6 +34,7 @@ async function applyFx(name:string){
 let moving=0,inSettings=false,fxTimer=0,lastScan=0;
 function settle(name:string){clearTimeout(moving);moving=window.setTimeout(async()=>{moving=0;await applyFx(name);setTimeout(()=>{delete document.documentElement.dataset.moving},80);if(!inSettings)invoke("save_pos")},350)}
 function drag(name:string){document.documentElement.dataset.moving="1";clearTimeout(fxTimer);fxTimer=window.setTimeout(()=>win.clearEffects(),200);settle(name);win.startDragging()}
+const su=(u:string,s:string)=>u.includes("%s")?u.replace("%s",encodeURIComponent(s)):u+encodeURIComponent(s);
 function Mark({text,q}:{text:string;q:string}){
  const at=q?text.toLowerCase().indexOf(q.toLowerCase()):-1;
  if(at<0)return <>{text}</>;
@@ -45,6 +47,7 @@ function App(){
  setLang(cfg.lang);
  useEffect(()=>{const id=setTimeout(loadFonts,2500);return()=>clearTimeout(id)},[]);
  const [sys,setSys]=useState("");
+ const usage=useRef<Record<string,number>>((()=>{try{return JSON.parse(localStorage.getItem("usage")??"{}")}catch{return {}}})());
  const [hist,setHist]=useState(readHist),[now,setNow]=useState(new Date());
  useEffect(()=>{setNow(new Date());const t=setInterval(()=>setNow(new Date()),10000);return()=>clearInterval(t)},[shown]);
  useEffect(()=>{if(!page)setHist(readHist())},[page]);
@@ -63,10 +66,15 @@ function App(){
  useEffect(()=>{applyFx(cfg.effect)},[cfg.effect,cfg.mode]);
  useEffect(()=>{const un=win.onMoved(()=>{if(moving)settle(fx.current)});return()=>{un.then(f=>f())}},[]);
  useEffect(()=>{invoke("set_layout",{on:cfg.center,height:cfg.height,width:cfg.width,bar:cfg.barH})},[cfg.center,cfg.height,cfg.width,cfg.barH]);
+ useEffect(()=>{invoke("set_hotkey",{key:cfg.hotkey}).catch(()=>setCfg(c=>c.hotkey==="Alt+Space"?c:{...c,hotkey:"Alt+Space"}))},[cfg.hotkey]);
+ useEffect(()=>{invoke("set_autostart",{on:cfg.autostart})},[cfg.autostart]);
  useEffect(()=>{invoke("pin",{on:page})},[page]);
  useEffect(()=>{const m=q.match(/^(f |in:|file:|folder:)?\s*(.{2,})/);if(!m||(!m[1]&&(!cfg.files||/^([>=]|(ps|bm|cb|g|b|ddg|yt) )/.test(q)))){setFiles([]);return}let live=true;
   const t=setTimeout(()=>invoke<Item[]>("files",{q:m[2],content:m[1]==="in:",only:m[1]==="file:"?"file":m[1]==="folder:"?"folder":""}).then(r=>{if(live)setFiles(r)}),60);
   return()=>{live=false;clearTimeout(t)}},[q,cfg.files]);
+ const parse=(s:string)=>s.split("\n").map(l=>l.split("|").map(x=>x.trim()));
+ const custom=useMemo<Item[]>(()=>parse(cfg.commands).filter(p=>p.length>=2&&p[0]&&p[1]).map(([title,target])=>({title,sub:target,kind:"open",target})),[cfg.commands]);
+ const eng=useMemo<Record<string,[string,string]>>(()=>({...engines,...Object.fromEntries(parse(cfg.providers).filter(p=>p.length>=3&&p[0]&&p[2]).map(([k,n,u])=>[k,[n,u] as [string,string]]))}),[cfg.providers]);
  const results=useMemo<Item[]>(()=>{
   const s=q.trim();
   if(!s)return [{title:"Tìm file",sub:"file: tên cần tìm",kind:"query",target:"file:"},{title:"Tìm thư mục",sub:"folder: tên cần tìm",kind:"query",target:"folder:"},...(cfg.history?hist:[])];
@@ -74,20 +82,20 @@ function App(){
   const item=(title:string,sub:string,kind:string,target:string):Item=>({title,sub,kind,target});
   if(s[0]===">")return [item(s.slice(1).trim(),"Chạy bằng CMD","cmd",s.slice(1).trim())];
   if(head==="ps"&&arg)return [item(arg,"Chạy bằng PowerShell","ps",arg)];
-  if(cfg.web&&engines[head]&&arg)return [item(arg,"Tìm trên "+engines[head][0],"open",engines[head][1]+encodeURIComponent(arg))];
+  if(cfg.web&&eng[head]&&arg)return [item(arg,"Tìm trên "+eng[head][0],"open",su(eng[head][1],arg))];
   if(head==="cb")return clips.filter(c=>norm(c).includes(norm(arg))).map(c=>item(c.slice(0,100),"Enter để sao chép lại","copy",c));
   if(/^(f |in:|file:|folder:)/.test(s))return files;
   const n=calc(s.replace(/^=/,""));
   if(n!==null&&(s[0]==="="||/\d\s*[-+*/%^]/.test(s))){const v=String(+n.toPrecision(12));return [item(v,"Enter để sao chép kết quả","copy",v)]}
-  const bm=head==="bm",key=norm(bm?arg:s);
+  const mode=["bm","app","set","sys"].includes(head)?head:"",bm=!!mode,key=norm(bm?arg:s);
   const folders=cfg.folders.split("\n").filter(Boolean).map(p=>item(p.split(/[\\/]/).filter(Boolean).pop()??p,p,"open",p));
-  const pool=bm?index.filter(i=>i.kind==="bm"):[...index,...folders,...settings,...system];
-  const found=pool.map(i=>[score(i.title,key),i] as const).filter(x=>x[0]).sort((a,b)=>b[0]-a[0]).slice(0,30).map(x=>x[1]);
+  const pool=bm?[...index,...settings,...system,...custom].filter(mode==="bm"?(i:Item)=>i.kind==="bm":mode==="app"?(i:Item)=>i.sub==="Ứng dụng":mode==="set"?(i:Item)=>i.sub==="Cài đặt Windows":(i:Item)=>i.kind==="sys"):[...index,...folders,...custom,...tools,...settings,...system];
+  const found=pool.map(i=>{const b=score(i.title,key);return [b?b+Math.min(usage.current[i.target]??0,10)*.15:0,i] as const}).filter(x=>x[0]).sort((a,b)=>b[0]-a[0]).slice(0,30).map(x=>x[1]);
   const order=[...new Set(found.map(group))];
   found.sort((a,b)=>order.indexOf(group(a))-order.indexOf(group(b)));
-  const [name,url]=engines[cfg.engine];
-  return bm?found:[...found.slice(0,cfg.max),...files.slice(0,cfg.max),...(cfg.web?[item(s,"Tìm trên "+name,"open",url+encodeURIComponent(s))]:[])];
- },[q,index,files,clips,cfg.folders,cfg.engine,cfg.web,cfg.max,cfg.history,hist]);
+  const [name,url]=eng[cfg.engine]??engines.g;
+  return bm?found:[...found.slice(0,cfg.max),...files.slice(0,cfg.max),...(cfg.web?[item(s,"Tìm trên "+name,"open",su(url,s))]:[])];
+ },[q,index,files,clips,cfg.folders,cfg.engine,cfg.web,cfg.max,cfg.history,hist,eng,custom]);
  const open=!!q||results.length>0;
  useLayoutEffect(()=>{if(page)return;const h=page?560:open?Math.min(cfg.height,cfg.barH+(cfg.footer?36:0)+(body.current?.offsetHeight??0)+2):cfg.barH;
   win.setSize(new LogicalSize(page?Math.max(cfg.width,880):cfg.width,h))},[page,open,results,cfg,shown]);
@@ -102,6 +110,7 @@ function App(){
   if(cfg.history&&(i.kind==="open"||i.kind==="bm")){const h=[{...i,recent:true},...hist.filter(x=>x.target!==i.target)].slice(0,8);setHist(h);localStorage.setItem("recent",JSON.stringify(h))}
   if(i.kind==="sys"&&i.target!=="lock"&&armed!==i.target){setArmed(i.target);return}
   if(cfg.sound)beep();setArmed("");
+  usage.current[i.target]=(usage.current[i.target]??0)+1;localStorage.setItem("usage",JSON.stringify(usage.current));
   invoke("run",{kind:i.kind==="bm"?"open":i.kind,target:i.target}).then(()=>win.hide()).catch(e=>alert(String(e)))}
  function key(e:React.KeyboardEvent){
   if(e.ctrlKey&&e.key===","){if(page)setPage(false);else openSettings();return}
@@ -110,6 +119,8 @@ function App(){
   const cur=results[sel];
   if(e.key==="Delete"&&!q&&cur?.recent){forget(cur);return}
   if(e.key==="Tab"){e.preventDefault();if(cur?.kind==="query")fill(cur.target);return}
+  if(e.key==="Enter"&&e.ctrlKey&&e.shiftKey&&cur&&/^[a-z]:/i.test(cur.target)){invoke("run",{kind:"admin",target:cur.target}).then(()=>win.hide());return}
+  if(e.key.toLowerCase()==="c"&&e.ctrlKey&&e.shiftKey&&cur&&/^[a-z]:/i.test(cur.target)){e.preventDefault();invoke("run",{kind:"copy",target:cur.target});return}
   if(e.key==="Enter"&&e.ctrlKey&&cur&&/^[a-z]:/i.test(cur.target)){invoke("run",{kind:"reveal",target:cur.target}).then(()=>win.hide());return}
   if(e.altKey&&/^[1-9]$/.test(e.key)){e.preventDefault();run(results[+e.key-1]);return}
   if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();setArmed("");setSel(v=>(v+(e.key==="ArrowDown"?1:-1)+results.length)%(results.length||1))}
@@ -129,6 +140,7 @@ function App(){
   {cfg.icons&&<Icon item={r}/>}
   <div className="min-w-0 flex-1"><div className="truncate"><Mark text={t(r.title)} q={mark}/></div>
    <div className={"truncate text-xs "+(armed===r.target&&n===sel?"text-red-500":"text-(--mut)")}>{armed===r.target&&n===sel?t("Nhấn Enter lần nữa để xác nhận"):t(r.sub)}</div></div>
+  {r.meta&&<span className="whitespace-nowrap text-xs text-(--mut)">{r.meta}</span>}
   {r.recent&&<button aria-label={t("Xóa khỏi lịch sử")} title={t("Xóa (Delete)")} onClick={e=>{e.stopPropagation();forget(r)}} className="icon-btn !size-7 opacity-0 group-hover:opacity-100"><X className="size-4"/></button>}
   {cfg.hints&&n<9&&<kbd className="text-(--mut)">Alt+{n+1}</kbd>}
  </div>;

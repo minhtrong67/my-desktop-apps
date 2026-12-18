@@ -5,7 +5,7 @@ import {engines,shortcuts} from "./data";
 import {t as tr} from "./i18n";
 import {getVersion} from "@tauri-apps/api/app";
 import logo from "./logo.png";
-const base={mode:"system",accent:"#0078d4",lightBg:"#f3f3f3",darkBg:"#202020",width:640,height:460,effect:"mica",opacity:80,radius:6,rowH:52,barH:60,fontFamily:"Segoe UI Variable Text",clock:true,lang:"system",auto:true,timeFmt:"24",dateFmt:"none",center:false,history:true,font:14,motion:"slide",speed:180,max:20,glow:false,web:true,files:true,footer:true,groups:true,icons:true,hints:true,placeholder:"Tìm ứng dụng, file, lệnh…",sound:false,engine:"g",folders:"",themes:{} as Record<string,string[]>};
+const base={mode:"system",accent:"#0078d4",lightBg:"#f3f3f3",darkBg:"#202020",width:640,height:460,effect:"mica",opacity:80,radius:6,rowH:52,barH:60,fontFamily:"Segoe UI Variable Text",clock:true,hotkey:"Alt+Space",autostart:false,providers:"",commands:"",lang:"system",auto:true,timeFmt:"24",dateFmt:"none",center:false,history:true,font:14,motion:"slide",speed:180,max:20,glow:false,web:true,files:true,footer:true,groups:true,icons:true,hints:true,placeholder:"Tìm ứng dụng, file, lệnh…",sound:false,engine:"g",folders:"",themes:{} as Record<string,string[]>};
 export type Config=Omit<typeof base,"mode">&{mode:"system"|"light"|"dark"};
 export const load=():Config=>{try{const c={...base,...JSON.parse(localStorage.getItem("cfg")??"{}")};if(c.width===720)c.width=640;return c}catch{return {...base} as Config}};
 const mix=(a:string,b:string,t:number)=>"#"+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*t+parseInt(b.slice(i,i+2),16)*(1-t)).toString(16).padStart(2,"0")).join("");
@@ -33,12 +33,13 @@ function Select({value,options,onChange,font}:{value:string|number;options:[stri
   </ul>}
  </>;
 }
+const Area=({label,value,onChange,ph=""}:{label:string;value:string;onChange:(v:string)=>void;ph?:string})=><div className="card"><p className="mb-2">{tr(label)}</p><textarea className="w-full font-mono text-xs" rows={3} spellCheck={false} placeholder={ph} value={value} onChange={e=>onChange(e.target.value)}/></div>;
 const tabs=[["Giao diện",Palette],["Cửa sổ",AppWindow],["Hiệu ứng",Sparkles],["Tìm kiếm",Search],["Phím tắt",Keyboard],["Giới thiệu",Info]] as const;
 const Row=({label,children}:{label:string;children:React.ReactNode})=><div className="card flex flex-wrap justify-between items-center gap-3 min-h-14"><span>{tr(label)}</span>{children}</div>;
 type Key<T>={[K in keyof Config]:Config[K] extends T?K:never}[keyof Config];
 export default function Settings({cfg,set,clear,back}:{cfg:Config;set:(c:Config)=>void;clear:()=>void;back:()=>void}){
- const [ex,setEx]=useState(""),[ver,setVer]=useState(""),saveEx=useRef(0),[tab,setTab]=useState(0),[name,setName]=useState(""),[fonts,setFonts]=useState<string[]>([]);
- useEffect(()=>{loadFonts().then(setFonts);getVersion().then(setVer);invoke<string[]>("get_exclude",{reset:false}).then(l=>setEx(l.join("\n")))},[]);
+ const [ex,setEx]=useState(""),[roots,setRoots]=useState(""),saveRoots=useRef(0),[ver,setVer]=useState(""),saveEx=useRef(0),[tab,setTab]=useState(0),[name,setName]=useState(""),[fonts,setFonts]=useState<string[]>([]);
+ useEffect(()=>{loadFonts().then(setFonts);getVersion().then(setVer);invoke<string[]>("get_exclude",{reset:false}).then(l=>setEx(l.join("\n")));invoke<string[]>("get_roots").then(l=>setRoots(l.join("\n")))},[]);
  const up=(p:Partial<Config>)=>set({...cfg,...p});
  const toggle=(k:Key<boolean>,label:string)=><Row label={label}><input type="checkbox" aria-label={label} className="switch" checked={cfg[k]} onChange={e=>up({[k]:e.target.checked})}/></Row>;
  const seg=(k:Key<string|number>,label:string,opts:[string|number,string][])=><Row label={label}><Select value={cfg[k]} options={opts} onChange={v=>up({[k]:typeof cfg[k]==="number"?+v:v})}/></Row>;
@@ -62,7 +63,7 @@ export default function Settings({cfg,set,clear,back}:{cfg:Config;set:(c:Config)
     {([["accent","Màu nhấn"],["lightBg","Nền sáng"],["darkBg","Nền tối"]] as const).map(([k,l])=><Row key={k} label={l}><input type="color" value={cfg[k]} onChange={e=>up({[k]:e.target.value,...(k==="accent"?{auto:false}:{})})}/></Row>)}
     <div className="flex gap-2"><input className="flex-1 min-w-0" value={name} placeholder={tr("Tên theme mới")} onChange={e=>setName(e.target.value)}/>
      <button className="btn" disabled={!name.trim()} onClick={()=>{up({themes:{...cfg.themes,[name.trim()]:[cfg.accent,cfg.lightBg,cfg.darkBg]}});setName("")}}>{tr("Lưu theme")}</button></div></>}
-   {tab===1&&<>{seg("width","Chiều rộng",[[560,"Hẹp"],[640,"Vừa"],[760,"Rộng"],[900,"Rất rộng"]])}{seg("height","Chiều cao tối đa",[[400,"Thấp"],[460,"Vừa"],[560,"Cao"],[660,"Rất cao"]])}{seg("barH","Thanh tìm kiếm",[[52,"Gọn"],[60,"Vừa"],[72,"Lớn"]])}{seg("rowH","Mật độ dòng",[[44,"Gọn"],[52,"Vừa"],[62,"Thoáng"]])}{seg("radius","Bo góc",[[0,"Vuông"],[6,"Vừa"],[14,"Tròn"]])}
+   {tab===1&&<>{seg("hotkey","Phím tắt mở launcher",[["Alt+Space","Alt + Space"],["Ctrl+Space","Ctrl + Space"],["Ctrl+Alt+Space","Ctrl + Alt + Space"],["Shift+Alt+Space","Shift + Alt + Space"],["Ctrl+Shift+Space","Ctrl + Shift + Space"]])}{toggle("autostart","Khởi động cùng Windows")}{seg("width","Chiều rộng",[[560,"Hẹp"],[640,"Vừa"],[760,"Rộng"],[900,"Rất rộng"]])}{seg("height","Chiều cao tối đa",[[400,"Thấp"],[460,"Vừa"],[560,"Cao"],[660,"Rất cao"]])}{seg("barH","Thanh tìm kiếm",[[52,"Gọn"],[60,"Vừa"],[72,"Lớn"]])}{seg("rowH","Mật độ dòng",[[44,"Gọn"],[52,"Vừa"],[62,"Thoáng"]])}{seg("radius","Bo góc",[[0,"Vuông"],[6,"Vừa"],[14,"Tròn"]])}
     {toggle("center","Luôn mở giữa màn hình")}{toggle("clock","Đồng hồ")}{seg("timeFmt","Định dạng giờ",[["24","24 giờ"],["12","12 giờ (AM/PM)"]])}{seg("dateFmt","Hiển thị ngày",[["none","Không hiển thị"],["short","Ngắn"],["weekday","Có thứ"],["long","Đầy đủ"]])}{toggle("footer","Thanh gợi ý phím")}{toggle("groups","Tiêu đề nhóm")}{toggle("icons","Icon kết quả")}{toggle("hints","Nhãn Alt + số")}
     <Row label="Chữ gợi ý"><input value={cfg.placeholder} onChange={e=>up({placeholder:e.target.value})}/></Row>
     <Row label="Vị trí cửa sổ (kéo thanh tìm kiếm để di chuyển)"><button className="btn" onClick={()=>invoke("reset_pos")}>{tr("Đặt lại")}</button></Row></>}
@@ -70,11 +71,15 @@ export default function Settings({cfg,set,clear,back}:{cfg:Config;set:(c:Config)
    {tab===3&&<>{toggle("files","Tìm file trên mọi ổ đĩa")}{toggle("web","Tìm trên web")}{toggle("history","Lưu mục đã mở gần đây")}{seg("max","Số kết quả mỗi loại",[[10,"10"],[20,"20"],[40,"40"]])}
     <Row label="Tìm web mặc định"><Select value={cfg.engine} options={Object.entries(engines).map(([k,[n]])=>[k,n] as [string,string])} onChange={v=>up({engine:v})}/></Row>
     <div className="card"><p className="mb-2">{tr("Thư mục truy cập nhanh (mỗi dòng một đường dẫn)")}</p><textarea className="w-full" rows={4} value={cfg.folders} placeholder="D:\Projects" onChange={e=>up({folders:e.target.value})}/></div>
+    <Area label="Công cụ tìm kiếm tùy chỉnh (từ khóa, tên, URL chứa %s)" ph="yt|YouTube|https://www.youtube.com/results?search_query=%s" value={cfg.providers} onChange={v=>up({providers:v})}/>
+    <Area label="Lệnh tùy chỉnh (tên, đường dẫn hoặc URL)" ph="Notepad|notepad.exe" value={cfg.commands} onChange={v=>up({commands:v})}/>
+    <Area label="Vị trí lập chỉ mục (mỗi dòng một ổ đĩa hoặc thư mục, để trống = tất cả ổ)" ph="D:\" value={roots} onChange={v=>{setRoots(v);clearTimeout(saveRoots.current);saveRoots.current=window.setTimeout(()=>invoke("set_roots",{list:v.split("\n")}),800)}}/>
     <div className="card"><p className="mb-2">{tr("Loại trừ khi tìm kiếm (mỗi dòng một tên, *.đuôi cho phần mở rộng)")}</p>
      <textarea className="w-full font-mono text-xs" rows={7} spellCheck={false} value={ex} onChange={e=>{const v=e.target.value;setEx(v);clearTimeout(saveEx.current);saveEx.current=window.setTimeout(()=>invoke("set_exclude",{list:v.split("\n")}),800)}}/>
      <div className="flex flex-wrap items-center gap-2 mt-2"><button className="btn" onClick={()=>invoke("reindex")}>{tr("Quét lại ngay")}</button>
       <button className="btn" onClick={()=>invoke<string[]>("get_exclude",{reset:true}).then(l=>{setEx(l.join("\n"));invoke("set_exclude",{list:l})})}>{tr("Khôi phục mặc định")}</button>
       <span className="text-xs text-(--mut)">{tr("Áp dụng sau lần quét lại (vài phút).")}</span></div></div>
+    <Row label="Dữ liệu"><div className="flex gap-2"><button className="btn" onClick={()=>{localStorage.removeItem("usage");location.reload()}}>{tr("Xóa lịch sử sử dụng")}</button><button className="btn" onClick={()=>{localStorage.removeItem("cfg");location.reload()}}>{tr("Đặt lại toàn bộ cài đặt")}</button></div></Row>
     <Row label="Lịch sử đã mở"><button className="btn" onClick={()=>localStorage.removeItem("recent")}>{tr("Xóa")}</button></Row>
     <Row label="Lịch sử clipboard"><button className="btn" onClick={clear}>{tr("Xóa")}</button></Row></>}
    {tab===5&&<div className="flex flex-col items-center gap-2 pt-4">

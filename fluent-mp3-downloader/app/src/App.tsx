@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { ArrowDownload24Regular } from "@fluentui/react-icons";
+import { DownloadIcon } from "lucide-react";
 import { getCurrentWindow, ProgressBarStatus } from "@tauri-apps/api/window";
 import { TitleBar } from "./layout/TitleBar";
 import { NavPane, type Page } from "./layout/NavPane";
@@ -148,7 +148,7 @@ export default function App() {
       {dragging && (
         <div className="animate-fade pointer-events-none fixed inset-x-0 bottom-0 top-8 z-[250] grid place-items-center bg-smoke p-6" aria-hidden="true">
           <div className="animate-pop flex flex-col items-center gap-3 rounded-ovl border-2 border-dashed border-acc bg-flyout px-14 py-10 text-center shadow-dlg">
-            <ArrowDownload24Regular className="h-10 w-10 text-acc-text" />
+            <DownloadIcon className="h-10 w-10 text-acc-text" />
             <p className="text-subtitle font-semibold">{t("dnd.title")}</p><p className="text-body text-fg-2">{t("dnd.sub")}</p>
           </div>
         </div>)}

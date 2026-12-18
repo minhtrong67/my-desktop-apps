@@ -90,7 +90,7 @@ export function Sidebar() {
   const go = (p: string) => () => void navigate(id, p);
   const Sec = ({ children }: { children: string }) => <div className="px-3.5 pt-3 pb-1 text-xs font-medium tracking-wide text-on-surface-variant">{children}</div>;
   return (
-    <nav ref={navRef} aria-label={t('sidebar.aria')} className="glass flex h-full w-full flex-none flex-col gap-0.5 overflow-y-auto rounded-[28px] bg-surface px-2 pt-2 pb-2">
+    <nav ref={navRef} aria-label={t('sidebar.aria')} className="flex h-full w-full flex-none flex-col gap-0.5 overflow-y-auto rounded-[28px] bg-surface px-2 pt-2 pb-2">
       <NavItem id={id} icon={Home} tint={tc('home')} label={t('place.home')} path={HOME} active={cur === HOME} onClick={go(HOME)} />
       <Sec>{t('sidebar.quick')}</Sec>
       {quick.map((q, i) => q.placeId

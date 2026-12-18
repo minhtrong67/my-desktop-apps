@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Dismiss20Regular } from "@fluentui/react-icons";
+import { XIcon } from "lucide-react";
 import { Button, IconButton } from "./Button";
 import { useI18n } from "../../lib/i18n";
 
@@ -86,7 +86,7 @@ export function SidePanel({ open, onClose, title, subtitle, children, footer }: 
         className={`flex h-full w-full max-w-[440px] flex-col rounded-l-ovl border-l border-flyout-line bg-flyout shadow-dlg transition-transform duration-[250ms] ease-out ${shown ? "translate-x-0" : "translate-x-10"}`}>
         <div className="flex items-start gap-3 px-6 pb-3 pt-5">
           <div className="min-w-0 flex-1"><h2 className="truncate text-subtitle font-semibold">{title}</h2>{subtitle && <p className="truncate text-cap text-fg-2">{subtitle}</p>}</div>
-          <IconButton icon={Dismiss20Regular} label={t("b.close")} onClick={onClose} />
+          <IconButton icon={XIcon} label={t("b.close")} onClick={onClose} />
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-1">{children}</div>
         {footer && <div className="flex flex-none flex-wrap justify-end gap-2 border-t border-line bg-solid p-4">{footer}</div>}

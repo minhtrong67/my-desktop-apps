@@ -6,8 +6,8 @@ import { api, convertFileSrc, IS_TAURI } from './api';
 import { getSettings } from '../store/settings';
 import type { AppInfo, Handler, ShellInfo, ShellVerb } from './types';
 
-interface AppsState { known: AppInfo[]; exists: Record<string, boolean>; icons: Record<string, string>; handlers: Record<string, Handler[]>; verbs: ShellVerb[]; shells: ShellInfo[] }
-export const useApps = create<AppsState>(() => ({ known: [], exists: {}, icons: {}, handlers: {}, verbs: [], shells: [] }));
+interface AppsState { known: AppInfo[]; exists: Record<string, boolean>; icons: Record<string, string>; handlers: Record<string, Handler[]>; verbs: ShellVerb[]; shells: ShellInfo[]; defaultShell: string }
+export const useApps = create<AppsState>(() => ({ known: [], exists: {}, icons: {}, handlers: {}, verbs: [], shells: [], defaultShell: '' }));
 
 const key = (p: string) => p.toLowerCase();
 const NOTEPAD = 'C:\\Windows\\notepad.exe';
@@ -71,10 +71,10 @@ export async function refreshVerbs(force = false) {
 let shellsAt = 0;
 export async function refreshShells(force = false) {
   if (!force && Date.now() - shellsAt < 60000 && useApps.getState().shells.length) return; shellsAt = Date.now();
-  try { const shells = await api.listShells(); useApps.setState({ shells }); await ensureIcons(shells.filter((s) => s.id !== 'wt').map((s) => s.exe)); } catch { /* optional */ }
+  try { const [shells, defaultShell] = await Promise.all([api.listShells(), api.defaultShell().catch(() => '')]); useApps.setState({ shells, defaultShell }); await ensureIcons(shells.map((s) => s.icon || s.exe)); } catch { /* optional */ }
 }
-/** the shell "Open in PowerShell" uses: the user's choice, or PowerShell 7 / Windows PowerShell when left on automatic */
+/** the shell the terminal entry opens: the user's choice, or this PC's default terminal when left on Default */
 export function chosenShell(): ShellInfo | undefined {
-  const { shells } = useApps.getState(); const id = getSettings().shellId;
-  return (id !== 'auto' ? shells.find((s) => s.id === id) : undefined) ?? shells.find((s) => s.id === 'pwsh') ?? shells.find((s) => s.id === 'winps') ?? shells[0];
+  const { shells, defaultShell } = useApps.getState(); const id = getSettings().shellId;
+  return (id !== 'auto' ? shells.find((s) => s.id === id) : undefined) ?? shells.find((s) => s.id === defaultShell) ?? shells.find((s) => s.id === 'cmd') ?? shells[0];
 }

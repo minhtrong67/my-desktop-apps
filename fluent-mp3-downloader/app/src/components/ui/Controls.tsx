@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
-import { Checkmark12Filled, type FluentIcon } from "@fluentui/react-icons";
+import { CheckIcon, type LucideIcon } from "lucide-react";
 import { useI18n } from "../../lib/i18n";
 
 /** ToggleSwitch của Fluent: 40×20, nút tròn 12px; bật → nền màu nhấn. */
@@ -16,7 +16,7 @@ export function Switch({ checked, onChange, label, showLabel }: { checked: boole
   );
 }
 
-export interface ChoiceOpt<T extends string> { value: T; label: string; icon?: FluentIcon }
+export interface ChoiceOpt<T extends string> { value: T; label: string; icon?: LucideIcon }
 interface CProps<T extends string> { value: T; options: ChoiceOpt<T>[]; onChange: (v: T) => void; label: string; small?: boolean; className?: string }
 
 type Box = { x: number; y: number; w: number; h: number };
@@ -111,7 +111,7 @@ export function TextField({ label, header, value, onChange, leading, trailing, i
 export function CheckBox({ checked }: { checked: boolean }) {
   return (
     <span className={`grid h-5 w-5 flex-none place-items-center rounded-ctl border transition-colors ${checked ? "border-acc bg-acc text-on-acc" : "border-strong bg-ctl"}`}>
-      {checked && <Checkmark12Filled />}
+      {checked && <CheckIcon className="h-3.5 w-3.5" strokeWidth={3} />}
     </span>
   );
 }

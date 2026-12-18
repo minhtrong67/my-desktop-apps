@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { TextBulletListAdd20Regular } from "@fluentui/react-icons";
+import { ListPlusIcon } from "lucide-react";
 import { SidePanel } from "./ui/Overlay";
 import { Button } from "./ui/Button";
 import { CheckBox } from "./ui/Controls";
@@ -28,7 +28,7 @@ export function PlaylistSheet({ open, url, onClose, onAdd }: { open: boolean; ur
     <SidePanel open={open} onClose={onClose} title={data?.title || t("pl.title")} subtitle={data ? t("pl.selected", { n: sel.size, m: all.length }) : undefined}
       footer={<>
         <Button onClick={onClose}>{t("b.cancel")}</Button>
-        <Button variant="accent" icon={TextBulletListAdd20Regular} disabled={!sel.size} onClick={() => { onAdd(all.filter((e) => sel.has(e.id))); onClose(); }}>{t("pl.add", { n: sel.size })}</Button>
+        <Button variant="accent" icon={ListPlusIcon} disabled={!sel.size} onClick={() => { onAdd(all.filter((e) => sel.has(e.id))); onClose(); }}>{t("pl.add", { n: sel.size })}</Button>
       </>}>
       {!data && !err && <div className="flex items-center gap-3 px-2 py-8 text-fg-2"><ProgressRing size={24} />{t("pl.loading")}</div>}
       {err && <InfoBar severity="error" selectable className="m-2">{err}</InfoBar>}

@@ -19,7 +19,7 @@ export function CommandBar() {
   const menuAt = (items: ReturnType<typeof sortMenuItems>) => (e: React.MouseEvent<HTMLElement>) => { const r = e.currentTarget.getBoundingClientRect(); showMenu(items, r.left, r.bottom + 4, r.right); };
   const chev = <ChevronDown className="!size-3.5 opacity-70" />;
   if (path === RECYCLE) return (
-    <div className="flex-none px-2 pb-2"><div role="toolbar" aria-label={t('toolbar.aria')} className="toolbar-float glass flex h-14 items-center gap-0.5 overflow-x-auto rounded-[28px] bg-surface px-2 [scrollbar-width:none]">
+    <div className="flex-none px-2 pb-2"><div role="toolbar" aria-label={t('toolbar.aria')} className="toolbar-float flex h-14 items-center gap-0.5 overflow-x-auto rounded-[28px] bg-surface px-2 [scrollbar-width:none]">
       <CmdButton icon={Undo2} label={t('bin.restore')} kbd="Enter" disabled={!has} onClick={() => void restoreSelection(id)} className="cmd-accent" />
       <span className="flex-1" />
       <CmdButton icon={Trash2} label={t('bin.empty')} danger disabled={!nItems} onClick={() => void emptyRecycle(id)} />
@@ -33,7 +33,7 @@ export function CommandBar() {
     </div></div>
   );
   return (
-    <div className="flex-none px-2 pb-2"><div role="toolbar" aria-label={t('toolbar.aria')} className="toolbar-float glass flex h-14 items-center gap-0.5 overflow-x-auto rounded-[28px] bg-surface px-2 [scrollbar-width:none]">
+    <div className="flex-none px-2 pb-2"><div role="toolbar" aria-label={t('toolbar.aria')} className="toolbar-float flex h-14 items-center gap-0.5 overflow-x-auto rounded-[28px] bg-surface px-2 [scrollbar-width:none]">
       <CmdButton icon={Plus} label={t('cmd.new')} disabled={!real} onClick={(e) => menuAt(newMenuItems(id))(e)} extra={chev} className="cmd-accent !pr-3" />
       <i className="mx-1 h-6 w-px flex-none rounded-full bg-outline-variant" />
       <CmdButton icon={Scissors} label={t('cmd.cut')} hideLabel kbd="Ctrl+X" disabled={!has} onClick={() => copyToClipboard(id, true)} />

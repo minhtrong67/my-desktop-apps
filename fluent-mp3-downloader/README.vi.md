@@ -24,7 +24,7 @@
 
 | | |
 |---|---|
-| 🎨 **Fluent Design** | Segoe UI Variable, NavigationView, control WinUI, InfoBar, hộp thoại, Fluent System Icons |
+| 🎨 **Fluent Design** | Segoe UI Variable, NavigationView, control WinUI, InfoBar, hộp thoại, icon Lucide |
 | 🪟 **Mica** | Nền Mica của Windows 11 do chính hệ điều hành áp dụng; tự dùng nền đặc kiểu Fluent trên Windows 10 |
 | 🌈 **Màu nhấn Windows** | Tự động theo màu nhấn của Windows, hoặc chọn trong 48 màu Microsoft / mã hex bất kỳ |
 | 🎵 **3 nguồn** | YouTube, TikTok, Spotify — link, playlist hoặc chỉ cần tên bài |
@@ -50,7 +50,7 @@
 
 <img src="https://skillicons.dev/icons?i=tauri,rust,react,ts,vite,tailwind,nodejs,pnpm&perline=8" alt="Tauri, Rust, React, TypeScript, Vite, Tailwind CSS, Node.js, pnpm">
 
-![Fluent UI](https://img.shields.io/badge/Fluent%20System%20Icons-0078D4?style=flat-square&logo=microsoft&logoColor=white)
+![Lucide](https://img.shields.io/badge/Lucide%20Icons-F56565?style=flat-square&logo=lucide&logoColor=white)
 ![Zustand](https://img.shields.io/badge/Zustand-433E38?style=flat-square)
 ![yt-dlp](https://img.shields.io/badge/yt--dlp-FF0000?style=flat-square&logo=youtube&logoColor=white)
 ![FFmpeg](https://img.shields.io/badge/FFmpeg-007808?style=flat-square&logo=ffmpeg&logoColor=white)
@@ -62,7 +62,7 @@
 |---|---|
 | Vỏ | **Tauri 2** (Rust) — `window-vibrancy` cho Mica |
 | Giao diện | **React 18**, **TypeScript**, **Vite**, **Tailwind CSS** |
-| Thiết kế | Microsoft Fluent Design 2 (token WinUI 3), Fluent System Icons |
+| Thiết kế | Microsoft Fluent Design 2 (token WinUI 3), icon [Lucide](https://lucide.dev) |
 | Engine | yt-dlp (tải) · ffmpeg (chuyển đổi + gắn thông tin) · Deno (tuỳ chọn, tránh lỗi 403 của YouTube) |
 
 ## 🚀 Bắt đầu
@@ -115,4 +115,4 @@ Fluent MP3 Downloader là phần mềm **mã nguồn mở hoàn toàn** theo [gi
 
 - **Tác giả:** `minhtrong67`
 - **AI hỗ trợ:** Claude Sonnet 5.5 (Anthropic)
-- Xây dựng trên [Tauri](https://tauri.app), [yt-dlp](https://github.com/yt-dlp/yt-dlp), [FFmpeg](https://ffmpeg.org), [Fluent System Icons](https://github.com/microsoft/fluentui-system-icons)
+- Xây dựng trên [Tauri](https://tauri.app), [yt-dlp](https://github.com/yt-dlp/yt-dlp), [FFmpeg](https://ffmpeg.org), [Lucide](https://lucide.dev)

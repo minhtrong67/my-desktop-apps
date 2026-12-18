@@ -15,7 +15,7 @@ export function FilePane({ id }: { id: PaneId }) {
     <section data-pane={id} onPointerDownCapture={() => setActivePane(id)} aria-label={`Pane ${id}`}
       className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
       <TabsBar id={id} />
-      <div className={`pane-surface glass flex min-h-0 flex-1 flex-col overflow-hidden rounded-[28px] bg-surface transition-[outline-color] duration-200 outline-2 -outline-offset-2 ${dual && active ? 'outline outline-primary' : 'outline-transparent'}`}>
+      <div className={`pane-surface flex min-h-0 flex-1 flex-col overflow-hidden rounded-[28px] bg-surface transition-[outline-color] duration-200 outline-2 -outline-offset-2 ${dual && active ? 'outline outline-primary' : 'outline-transparent'}`}>
         <NavBar id={id} />
         <div className="relative min-h-0 flex-1 overflow-hidden">
           <div key={String(path)} className="h-full animate-[nav-in_var(--dur-spatial)_var(--spring-spatial)]" style={{ ['--nx' as string]: navDir * 20 + 'px' }}>

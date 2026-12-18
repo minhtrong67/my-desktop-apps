@@ -13,11 +13,10 @@ import { isNativeDragActive } from '../lib/nativeDrag';
 import { restoreWindow, snapshotWindow } from '../lib/windowState';
 import type { PaneId } from '../lib/types';
 
-let fxChain: Promise<void> = Promise.resolve();
 
 /** Theme (Material You), language, window material, window title/size, watcher events, native file drops and tray. */
 export function useAppEffects() {
-  const theme = useSettings((s) => s.theme); const seed = useSettings((s) => s.seed); const font = useSettings((s) => s.font); const systemFont = useSettings((s) => s.systemFont); const effect = useSettings((s) => s.effect); const variant = useSettings((s) => s.variant);
+  const theme = useSettings((s) => s.theme); const seed = useSettings((s) => s.seed); const font = useSettings((s) => s.font); const systemFont = useSettings((s) => s.systemFont); const variant = useSettings((s) => s.variant);
   const uiFont = useSettings((s) => s.uiFont); const density = useSettings((s) => s.density); const lang = useSettings((s) => s.lang);
 
   // "Dynamic" colour (Material You): follow the Windows accent colour (re-read when the window regains focus)
@@ -32,9 +31,9 @@ export function useAppEffects() {
   }, [seed]);
 
   useEffect(() => {
-    const apply = () => { const dark = applyTheme({ theme, seed, font, systemFont, effect, uiFont, density, variant }); if (appWindow) void appWindow.setTheme(theme === 'system' ? null : dark ? 'dark' : 'light').catch(() => {}); };
+    const apply = () => { const dark = applyTheme({ theme, seed, font, systemFont, uiFont, density, variant }); if (appWindow) void appWindow.setTheme(theme === 'system' ? null : dark ? 'dark' : 'light').catch(() => {}); };
     apply(); return onSystemSchemeChange(() => { if (theme === 'system') apply(); });
-  }, [theme, seed, variant, font, systemFont, effect, uiFont, density, accentTick, wallTick]);
+  }, [theme, seed, variant, font, systemFont, uiFont, density, accentTick, wallTick]);
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
 
   // programs for the "Open with" / TortoiseSVN menu entries: look again at start, when the window gets focus (a program may have been
@@ -54,23 +53,13 @@ export function useAppEffects() {
     const sel = p.entries.find((e) => p.selected.has(e.path)); if (sel && !sel.isDir) loadHandlers(extOf(sel.name));
   }), []);
 
-  // Window look. Frosted glass is painted by the page itself (a blurred copy of the user's wallpaper under translucent glass layers), so the
-  // window needs no system backdrop and behaves the same on Windows 10 and 11, even while it is dragged. Solid: opaque Material surfaces.
-  useEffect(() => {
-    const root = document.documentElement; root.dataset.fx = effect === 'solid' ? 'solid' : 'glass';
-    const win = appWindow; if (!win) return;
-    const dark = theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-    fxChain = fxChain.then(async () => { try { await api.setBackdrop('none', dark); } catch { /* none to clear */ } try { await win.clearEffects(); } catch { /* none to clear */ } });
-  }, [theme, effect]);
-
-  // The wallpaper gives the glass its colours: its dominant colour is the Material You seed (Dynamic) and a small copy, blurred by the CSS,
-  // sits behind the glass. Looked at again when the window gets focus (the user may change the wallpaper), at most once a minute.
+  // Dynamic colour: the dominant colour of the desktop wallpaper is the Material You seed. Looked at again when the window gets focus
+  // (the user may change the wallpaper), at most once a minute.
   useEffect(() => {
     let last = 0; let live = true;
     const read = (force?: boolean) => {
       if (!force && Date.now() - last < 60000) return; last = Date.now();
-      void api.wallpaper().then((w) => { if (!live) return; setWallpaperSeed(w.seed); document.documentElement.style.setProperty('--wall', `url("${w.thumb}")`); document.documentElement.dataset.wall = '1'; setWallTick((n) => n + 1); })
-        .catch(() => { setWallpaperSeed(null); delete document.documentElement.dataset.wall; });
+      void api.wallpaper().then((w) => { if (!live) return; setWallpaperSeed(w.seed); setWallTick((n) => n + 1); }).catch(() => { setWallpaperSeed(null); });
     };
     read(true); const f = () => read(); window.addEventListener('focus', f); return () => { live = false; window.removeEventListener('focus', f); };
   }, []);
@@ -98,7 +87,6 @@ export function useAppEffects() {
     void (async () => {
       const s = useSettings.getState();
       try { await restoreWindow(win, s.windowMode === 'remember' || s.windowMode === 'maximized' ? s.winState : null, s.windowMode === 'maximized', isMain); } catch { /* ignore */ }
-      await Promise.race([fxChain, new Promise((r) => window.setTimeout(r, 800))]); // show the window once its material is in place (no flash of the wrong one)
       await win.show().catch(() => {});
       if (off) return;
       for (const reg of [win.onResized(later), win.onMoved(later)]) void reg.then((u) => { if (off) u(); else offs.push(u); });

@@ -1,7 +1,7 @@
 import type { FolderDesign } from '../lib/folderDesign';
 import { create } from 'zustand';
 import type { GroupBy, SortKey, TagId, ViewMode } from '../lib/types';
-import { AUTO_SEED, MATERIAL_FONTS, VARIANTS, type SchemeVariant, type WindowEffect, EFFECTS } from '../lib/theme';
+import { AUTO_SEED, MATERIAL_FONTS, VARIANTS, type SchemeVariant } from '../lib/theme';
 
 export interface Layout { view?: ViewMode; sortKey?: SortKey; sortDir?: 'asc' | 'desc'; groupBy?: GroupBy }
 export type ColId = 'modified' | 'created' | 'accessed' | 'type' | 'size' | 'ext' | 'attrs' | 'tags' | 'dims' | 'path';
@@ -23,8 +23,6 @@ export interface Settings {
   mediaViewer: boolean;
   /** the Drop Dock (temporary shelf) is available */
   dockEnabled: boolean;
-  /** window material: Frosted glass (default), Clear glass or Solid */
-  effect: WindowEffect;
   /** how drive capacity is drawn on This PC and Home */
   driveStyle: 'bar' | 'line' | 'ring' | 'gauge' | 'blocks' | 'tile';
   /** tonal colours on the sidebar icons */
@@ -108,7 +106,7 @@ function systemLang(): 'en' | 'vi' {
 export const resolveLang = (mode: 'system' | 'en' | 'vi'): 'en' | 'vi' => (mode === 'system' ? systemLang() : mode);
 
 export const DEFAULTS: Settings = {
-  theme: 'system', seed: AUTO_SEED, variant: 'tonalSpot', font: 'expressive', systemFont: false, mediaViewer: false, dockEnabled: true, effect: 'frosted', driveStyle: 'bar', colorIcons: true, unpinned: [], dateFmt: 'auto', dateCustom: 'dd/MM/yyyy HH:mm', timeFmt: 'auto', showSeconds: false, autoFitCols: false, sidebarW: 240, quickOrder: [], uiFont: 14, listFont: 14, startTab: 'home', startPath: '', folderSizes: true, menu: {}, customMenu: [], openApps: [], appsHidden: [], verbsOn: {}, nativeMenu: false, shellId: 'auto', density: 'comfortable',
+  theme: 'system', seed: AUTO_SEED, variant: 'tonalSpot', font: 'expressive', systemFont: false, mediaViewer: false, dockEnabled: true, driveStyle: 'bar', colorIcons: true, unpinned: [], dateFmt: 'auto', dateCustom: 'dd/MM/yyyy HH:mm', timeFmt: 'auto', showSeconds: false, autoFitCols: false, sidebarW: 240, quickOrder: [], uiFont: 14, listFont: 14, startTab: 'home', startPath: '', folderSizes: true, menu: {}, customMenu: [], openApps: [], appsHidden: [], verbsOn: {}, nativeMenu: false, shellId: 'auto', density: 'comfortable',
   lang: systemLang(), langMode: 'system',
   view: 'details', sortKey: 'name', sortDir: 'asc', groupBy: 'none',
   showHidden: false, showExt: true, showChecks: false, showNav: true, showDetails: false, autoExpandTree: false,
@@ -129,7 +127,7 @@ function load(): Settings {
     if (raw.uiFont === undefined && raw.fontSize) s.uiFont = ({ sm: 13, md: 14, lg: 15.5 } as Record<string, number>)[raw.fontSize as string] ?? 14;
     s.uiFont = Math.max(11, Math.min(20, Number(s.uiFont) || 14)); s.listFont = Math.max(11, Math.min(22, Number(s.listFont) || 14));
     s.menu = { ...(raw.menu || {}) };
-    if (!EFFECTS.includes(s.effect)) s.effect = 'frosted';
+    delete (s as unknown as Record<string, unknown>).effect; // the frosted glass option was removed
     if (!VARIANTS.includes(s.variant)) s.variant = 'tonalSpot';
     if (s.font === 'system') { s.font = 'expressive'; s.systemFont = true; }
     if (!MATERIAL_FONTS.some((f) => f.id === s.font)) s.font = 'expressive'; // fonts that were removed fall back to Google Sans Flex

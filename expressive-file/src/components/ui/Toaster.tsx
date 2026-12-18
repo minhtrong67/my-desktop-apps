@@ -15,7 +15,7 @@ export function Toaster() {
         const k = KIND[t.kind]; const Icon = k.icon;
         return (
           <div key={t.id} role={t.kind === 'error' ? 'alert' : 'status'} onMouseEnter={() => holdToast(t.id, true)} onMouseLeave={() => holdToast(t.id, false)}
-            className={`pointer-events-auto glass flex items-center gap-3 rounded-2xl py-2.5 pr-2 pl-4 shadow-[var(--shadow-3)] ${k.cls} ${t.leaving ? 'animate-[toast-out_var(--dur-effects-fast)_forwards]' : 'animate-[toast-in_var(--dur-spatial)_var(--spring-spatial)]'}`}>
+            className={`pointer-events-auto flex items-center gap-3 rounded-2xl py-2.5 pr-2 pl-4 shadow-[var(--shadow-3)] ${k.cls} ${t.leaving ? 'animate-[toast-out_var(--dur-effects-fast)_forwards]' : 'animate-[toast-in_var(--dur-spatial)_var(--spring-spatial)]'}`}>
             <Icon solid className="size-6 flex-none text-[var(--accent)]" />
             <span className="line-clamp-3 min-w-0 flex-1 break-words">{t.msg}</span>{(t.count ?? 1) > 1 && <span className="flex-none rounded-full bg-on-surface/12 px-2 text-xs tabular-nums">×{t.count}</span>}
             <button type="button" aria-label="Close" onClick={() => dismissToast(t.id)} className="ibtn sm ripple"><X /></button>

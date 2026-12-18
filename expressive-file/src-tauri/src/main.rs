@@ -995,11 +995,10 @@ async fn save_image(path: String, data_url: String, copy: bool) -> Result<String
     .map_err(|e| e.to_string())?
 }
 
-/// What the frosted glass is made from: the dominant colour and a small copy of the user's desktop wallpaper.
+/// The dominant colour of the user's desktop wallpaper (the Material You seed).
 #[derive(serde::Serialize)]
 struct Wallpaper {
     seed: String,
-    thumb: String,
 }
 
 fn wallpaper_path() -> Option<PathBuf> {
@@ -1026,20 +1025,7 @@ fn wallpaper_path() -> Option<PathBuf> {
     None
 }
 
-fn wp_b64(data: &[u8]) -> String {
-    const T: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let mut out = String::with_capacity(data.len() / 3 * 4 + 4);
-    for c in data.chunks(3) {
-        let n = ((c[0] as u32) << 16) | ((*c.get(1).unwrap_or(&0) as u32) << 8) | (*c.get(2).unwrap_or(&0) as u32);
-        out.push(T[((n >> 18) & 63) as usize] as char);
-        out.push(T[((n >> 12) & 63) as usize] as char);
-        out.push(if c.len() > 1 { T[((n >> 6) & 63) as usize] as char } else { '=' });
-        out.push(if c.len() > 2 { T[(n & 63) as usize] as char } else { '=' });
-    }
-    out
-}
-
-/// Reads the desktop wallpaper and returns its most vivid dominant colour (the Material You seed) and a 192 px copy for the glass background.
+/// Reads the desktop wallpaper and returns its most vivid dominant colour (the Material You seed).
 #[tauri::command]
 async fn wallpaper_info() -> Result<Wallpaper, String> {
     tauri::async_runtime::spawn_blocking(|| {
@@ -1050,7 +1036,7 @@ async fn wallpaper_info() -> Result<Wallpaper, String> {
             .map_err(|e| e.to_string())?
             .decode()
             .map_err(|e| e.to_string())?;
-        let thumb = img.resize(192, 108, image::imageops::FilterType::Triangle).to_rgb8();
+        let thumb = img.resize(96, 54, image::imageops::FilterType::Triangle).to_rgb8();
         // dominant colour: 4096 colour buckets, each weighted by saturation and brightness so a vivid colour beats a large grey area
         let mut score = vec![0f64; 4096];
         let mut sum = vec![(0u64, 0u64, 0u64, 0u64); 4096];
@@ -1075,11 +1061,7 @@ async fn wallpaper_info() -> Result<Wallpaper, String> {
         let s = sum[best];
         let n = s.3.max(1);
         let seed = format!("#{:02X}{:02X}{:02X}", s.0 / n, s.1 / n, s.2 / n);
-        let mut buf: Vec<u8> = Vec::new();
-        image::DynamicImage::ImageRgb8(thumb)
-            .write_to(&mut std::io::Cursor::new(&mut buf), image::ImageFormat::Jpeg)
-            .map_err(|e| e.to_string())?;
-        Ok(Wallpaper { seed, thumb: format!("data:image/jpeg;base64,{}", wp_b64(&buf)) })
+        Ok(Wallpaper { seed })
     })
     .await
     .map_err(|e| e.to_string())?
@@ -1292,6 +1274,7 @@ fn main() {
             shellmenu::run_verb,
             shellmenu::list_shells,
             shellmenu::open_shell,
+            shellmenu::default_shell,
             shellmenu::show_native_menu,
             extras::open_with_handlers,
             extras::choose_app,
