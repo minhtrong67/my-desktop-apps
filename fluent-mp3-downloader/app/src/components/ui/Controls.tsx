@@ -1,4 +1,4 @@
-import type { ReactNode, RefObject } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Checkmark12Filled, type FluentIcon } from "@fluentui/react-icons";
 import { useI18n } from "../../lib/i18n";
 
@@ -16,33 +16,73 @@ export function Switch({ checked, onChange, label, showLabel }: { checked: boole
   );
 }
 
-export interface ChoiceOpt<T extends string> { value: T; label: string; icon?: FluentIcon; font?: string }
+export interface ChoiceOpt<T extends string> { value: T; label: string; icon?: FluentIcon }
 interface CProps<T extends string> { value: T; options: ChoiceOpt<T>[]; onChange: (v: T) => void; label: string; small?: boolean; className?: string }
 
-/** Nhóm lựa chọn đơn kiểu Segmented: mục chọn nổi lên với vạch nhấn ở đáy. */
+type Box = { x: number; y: number; w: number; h: number };
+/** Đo phần tử đang chọn để "thanh trượt" di chuyển mượt tới đó (và đo lại khi đổi cỡ chữ / cỡ cửa sổ). */
+function useSlider(value: string, deps: unknown[]) {
+  const wrap = useRef<HTMLDivElement>(null);
+  const [box, setBox] = useState<Box | null>(null);
+  const first = useRef(true);
+  const measure = useCallback(() => {
+    const el = wrap.current?.querySelector<HTMLElement>('[aria-checked="true"],[aria-selected="true"]');
+    if (el) setBox({ x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight });
+  }, []);
+  useLayoutEffect(() => { measure(); requestAnimationFrame(() => { first.current = false; }); }, [value, measure, ...deps]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const ro = new ResizeObserver(measure);
+    if (wrap.current) ro.observe(wrap.current);
+    return () => ro.disconnect();
+  }, [measure]);
+  return { wrap, box, animate: !first.current };
+}
+
+/** Nhóm lựa chọn đơn kiểu Segmented: mục chọn là một "viên" trượt mượt giữa các lựa chọn, có vạch nhấn ở đáy. */
 export function Segmented<T extends string>({ value, options, onChange, label, small, className = "" }: CProps<T>) {
+  const { wrap, box, animate } = useSlider(value, [options.length]);
   const key = (e: React.KeyboardEvent, i: number) => {
     const d = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
     if (!d) return;
     e.preventDefault();
-    const n = options[(i + d + options.length) % options.length];
-    onChange(n.value);
-    (e.currentTarget.parentElement?.querySelectorAll("button")[(i + d + options.length) % options.length] as HTMLElement)?.focus();
+    const n = (i + d + options.length) % options.length;
+    onChange(options[n].value);
+    (wrap.current?.querySelectorAll("button")[n] as HTMLElement)?.focus();
   };
   return (
-    <div role="radiogroup" aria-label={label} className={`inline-flex max-w-full flex-wrap gap-0.5 rounded-ctl border border-stroke bg-hov p-0.5 ${className}`}>
+    <div ref={wrap} role="radiogroup" aria-label={label} className={`relative inline-flex max-w-full flex-wrap gap-0.5 rounded-ctl border border-stroke bg-hov p-0.5 ${className}`}>
+      {box && (
+        <span aria-hidden className={`pointer-events-none absolute left-0 top-0 rounded-[3px] bg-card shadow-knob ring-1 ring-card-line ${animate ? "transition-[transform,width,height] duration-200 ease-out" : ""}`}
+          style={{ width: box.w, height: box.h, transform: `translate(${box.x}px,${box.y}px)` }}>
+          <span className="absolute bottom-[1px] left-1/2 h-[3px] w-4 -translate-x-1/2 rounded-full bg-acc" />
+        </span>)}
       {options.map((o, i) => {
         const sel = o.value === value;
         return (
           <button key={o.value} type="button" role="radio" aria-checked={sel} tabIndex={sel ? 0 : -1} onClick={() => onChange(o.value)} onKeyDown={(e) => key(e, i)}
-            style={o.font ? { fontFamily: o.font } : undefined}
-            className={`relative inline-flex items-center justify-center gap-1.5 rounded-[3px] px-3 transition-colors duration-100 ${small ? "h-6 text-cap" : "h-7 text-body"} ${sel ? "bg-card font-semibold text-fg shadow-knob ring-1 ring-card-line" : "text-fg-2 hover:bg-hov hover:text-fg"}`}>
+            className={`relative z-[1] inline-flex items-center justify-center gap-1.5 rounded-[3px] px-3 transition-colors duration-150 ${small ? "h-6 text-cap" : "h-7 text-body"} ${sel ? "font-semibold text-fg" : "text-fg-2 hover:text-fg"}`}>
             {o.icon && <o.icon className="h-4 w-4" />}
             {o.label}
-            {sel && <span className="absolute bottom-[1px] left-1/2 h-[3px] w-4 -translate-x-1/2 rounded-full bg-acc" />}
           </button>
         );
       })}
+    </div>
+  );
+}
+
+/** SelectorBar / Pivot của Fluent: các tab chữ, vạch nhấn trượt dưới tab đang chọn. */
+export function Tabs<T extends string>({ value, options, onChange, label }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string }) {
+  const { wrap, box, animate } = useSlider(value, [options.length]);
+  return (
+    <div ref={wrap} role="tablist" aria-label={label} className="relative -mx-1 flex gap-1 overflow-x-auto px-1">
+      {options.map((o) => {
+        const sel = o.value === value;
+        return (
+          <button key={o.value} type="button" role="tab" aria-selected={sel} onClick={() => onChange(o.value)}
+            className={`h-9 flex-none rounded-ctl px-3 text-body transition-colors duration-150 hover:bg-hov active:bg-prs ${sel ? "font-semibold text-fg" : "text-fg-2 hover:text-fg"}`}>{o.label}</button>
+        );
+      })}
+      {box && <span aria-hidden className={`pointer-events-none absolute bottom-0 left-0 h-[3px] w-4 rounded-full bg-acc ${animate ? "transition-transform duration-200 ease-out" : ""}`} style={{ transform: `translateX(${box.x + box.w / 2 - 8}px)` }} />}
     </div>
   );
 }

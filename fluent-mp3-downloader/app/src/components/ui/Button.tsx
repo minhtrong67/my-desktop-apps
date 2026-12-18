@@ -17,7 +17,7 @@ interface Props extends ButtonHTMLAttributes<HTMLButtonElement> { variant?: Vari
 export function Button({ variant = "standard", size = "md", icon: Icon, children, className = "", ...p }: Props) {
   return (
     <button type="button" {...p}
-      className={`inline-flex flex-none select-none items-center justify-center whitespace-nowrap rounded-ctl transition-colors duration-100 disabled:pointer-events-none ${SZ[size]} ${V[variant]} ${className}`}>
+      className={`inline-flex flex-none select-none items-center justify-center whitespace-nowrap rounded-ctl transition-[background-color,color,transform] duration-100 active:scale-[.98] disabled:pointer-events-none ${SZ[size]} ${V[variant]} ${className}`}>
       {Icon && <Icon className={size === "sm" ? "h-4 w-4" : "h-5 w-5"} />}
       {children}
     </button>
@@ -36,7 +36,7 @@ export function IconButton({ icon: Icon, label, tone = "subtle", active, small, 
   return (
     <Tooltip label={label}>
       <button type="button" aria-label={label} aria-pressed={active} {...p}
-        className={`grid flex-none place-items-center rounded-ctl border transition-colors duration-100 disabled:pointer-events-none disabled:opacity-40 ${small ? "h-7 w-7" : "h-8 w-8"} ${active ? "border-transparent bg-hov text-acc-text" : IT[tone]} ${className}`}>
+        className={`grid flex-none place-items-center rounded-ctl border transition-[background-color,color,transform] duration-100 active:scale-95 disabled:pointer-events-none disabled:opacity-40 ${small ? "h-7 w-7" : "h-8 w-8"} ${active ? "border-transparent bg-hov text-acc-text" : IT[tone]} ${className}`}>
         <Icon className={small ? "h-4 w-4" : "h-5 w-5"} />
       </button>
     </Tooltip>

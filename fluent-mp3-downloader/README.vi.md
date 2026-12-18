@@ -25,7 +25,7 @@
 | | |
 |---|---|
 | 🎨 **Fluent Design** | Segoe UI Variable, NavigationView, control WinUI, InfoBar, hộp thoại, Fluent System Icons |
-| 🪟 **4 chất liệu cửa sổ** | Mica (mặc định), Mica Alt, Acrylic và Smoke — do chính Windows áp dụng |
+| 🪟 **Mica** | Nền Mica của Windows 11 do chính hệ điều hành áp dụng; tự dùng nền đặc kiểu Fluent trên Windows 10 |
 | 🌈 **Màu nhấn Windows** | Tự động theo màu nhấn của Windows, hoặc chọn trong 48 màu Microsoft / mã hex bất kỳ |
 | 🎵 **3 nguồn** | YouTube, TikTok, Spotify — link, playlist hoặc chỉ cần tên bài |
 | 🏷️ **MP3 có thông tin** | Nhúng ảnh bìa, tên bài, nghệ sĩ, album, năm; sửa thông tin trước khi tải |
@@ -37,23 +37,12 @@
 
 | | |
 |:---:|:---:|
-| <img src="screenshots/02-history.png" alt="Lịch sử (tối, Mica Alt)"> | <img src="screenshots/03-settings.png" alt="Cài đặt (sáng, Acrylic)"> |
-| **Lịch sử** — nền tối, Mica Alt | **Cài đặt** — chất liệu cửa sổ & màu nhấn |
-| <img src="screenshots/04-search.png" alt="Tìm theo tên (tối, Smoke)"> | <img src="screenshots/01-download.png" alt="Hàng đợi tải (sáng, Mica)"> |
-| **Tìm theo tên** — nền tối, Smoke | **Hàng đợi** — tiến độ trực tiếp, nền sáng, Mica |
+| <img src="screenshots/02-history.png" alt="Lịch sử (nền tối)"> | <img src="screenshots/03-settings.png" alt="Cài đặt › Chung (nền tối)"> |
+| **Lịch sử** — nền tối | **Cài đặt › Chung** — màu nhấn, cỡ chữ, ngôn ngữ |
+| <img src="screenshots/04-downloads-settings.png" alt="Cài đặt › Tải xuống (nền sáng)"> | <img src="screenshots/01-download.png" alt="Hàng đợi tải (nền sáng)"> |
+| **Cài đặt › Tải xuống** — mục gấp gọn | **Hàng đợi** — tiến độ trực tiếp |
 
-> Ảnh được dựng với chất liệu giả lập; trên Windows, Mica / Acrylic thật lấy màu từ hình nền của bạn.
-
-## 🪟 Chất liệu cửa sổ
-
-| Chất liệu | Diện mạo | Yêu cầu |
-|---|---|---|
-| **Mica** *(mặc định)* | Mềm, ngả màu theo hình nền — nhẹ máy | Windows 11 |
-| **Mica Alt** | Mica đậm và ngả màu hơn | Windows 11 22H2+ |
-| **Acrylic** | Kính mờ, làm nhoè nền phía sau cửa sổ | Windows 10 1809+ |
-| **Smoke** | Kính khói tối, trong mờ | Windows 10 1809+ |
-
-Nếu máy không hỗ trợ, app tự chuyển sang nền đặc kiểu Fluent và báo trong **Cài đặt → Giao diện**.
+> Ảnh được dựng với nền Mica giả lập; trên Windows 11, Mica thật lấy màu từ hình nền của bạn.
 
 ## 🧰 Công nghệ
 
@@ -71,7 +60,7 @@ Nếu máy không hỗ trợ, app tự chuyển sang nền đặc kiểu Fluent 
 
 | Lớp | Công nghệ |
 |---|---|
-| Vỏ | **Tauri 2** (Rust) — `window-vibrancy` cho Mica / Mica Alt / Acrylic / Smoke |
+| Vỏ | **Tauri 2** (Rust) — `window-vibrancy` cho Mica |
 | Giao diện | **React 18**, **TypeScript**, **Vite**, **Tailwind CSS** |
 | Thiết kế | Microsoft Fluent Design 2 (token WinUI 3), Fluent System Icons |
 | Engine | yt-dlp (tải) · ffmpeg (chuyển đổi + gắn thông tin) · Deno (tuỳ chọn, tránh lỗi 403 của YouTube) |

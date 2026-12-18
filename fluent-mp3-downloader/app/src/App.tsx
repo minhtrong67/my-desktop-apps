@@ -3,13 +3,11 @@ import { ArrowDownload24Regular } from "@fluentui/react-icons";
 import { getCurrentWindow, ProgressBarStatus } from "@tauri-apps/api/window";
 import { TitleBar } from "./layout/TitleBar";
 import { NavPane, type Page } from "./layout/NavPane";
-import { AboutDialog } from "./components/AboutDialog";
-import { ShortcutsDialog } from "./components/ShortcutsDialog";
 import { ToastHost } from "./components/ui/ToastHost";
 import DownloadPage from "./pages/DownloadPage";
 import { useIntake, useSettings } from "./lib/stores";
 import { DEFAULT_SEED, applySize, applyTheme, refreshSysAccent, useDark, useNarrow, useSysAccent } from "./lib/theme";
-import { applyEffect } from "./lib/effect";
+import { applyMica } from "./lib/effect";
 import { inTauri, invoke, listen, urlsIn, type ProgressEvt } from "./lib/tauri";
 import { useActiveCount, useOverallPercent, useQueue } from "./lib/queue";
 import { autoCheck, checkYtdlpUpdate, refreshTools, useToolState, type ToolId } from "./lib/tools";
@@ -18,6 +16,7 @@ import { useI18n } from "./lib/i18n";
 // Trang phụ nạp khi cần → mở app nhanh hơn, tốn ít RAM hơn
 const HistoryPage = lazy(() => import("./pages/HistoryPage"));
 const SettingsPage = lazy(() => import("./pages/SettingsPage"));
+import type { SettingsTab } from "./pages/SettingsPage";
 
 const isEditable = (t: EventTarget | null) => {
   const el = t as HTMLElement | null;
@@ -28,8 +27,7 @@ export default function App() {
   const { s, set } = useSettings();
   const { lang, t } = useI18n();
   const [page, setPage] = useState<Page>("download");
-  const [about, setAbout] = useState(false);
-  const [help, setHelp] = useState(false);
+  const [stab, setStab] = useState<SettingsTab>("general");
   const [dragging, setDragging] = useState(false);
   const active = useActiveCount();
   const pct = useOverallPercent();
@@ -48,16 +46,19 @@ export default function App() {
   }, []);
   const seed = s.accentAuto ? sysAccent ?? DEFAULT_SEED : s.seed;
   useEffect(() => { applyTheme(seed, dark); }, [seed, dark]);
-  // Chất liệu cửa sổ (Mica / Acrylic / Mica Alt). Cửa sổ chỉ hiện sau khi hiệu ứng đã áp dụng để không bị nháy.
+  // Nền Mica: cửa sổ chỉ hiện sau khi Mica đã áp dụng để không bị nháy.
   useEffect(() => {
     (async () => {
-      await applyEffect(s.effect, dark, s.mode === "auto");
+      await applyMica(dark, s.mode === "auto");
       if (!shown.current) {
         shown.current = true;
-        requestAnimationFrame(() => requestAnimationFrame(() => invoke("show_main").catch(() => {})));
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          invoke("show_main").catch(() => {});
+          document.documentElement.classList.add("ready"); // bắt đầu hiệu ứng hiện cửa sổ
+        }));
       }
     })();
-  }, [s.effect, s.mode, dark]);
+  }, [s.mode, dark]);
   useEffect(() => { applySize(s.fontSize); }, [s.fontSize]);
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
   // Tiến độ tổng hiện trên tiêu đề cửa sổ / thanh tác vụ
@@ -102,7 +103,7 @@ export default function App() {
       else if (mod && k === "2") { e.preventDefault(); setPage("history"); }
       else if (mod && (k === "3" || k === ",")) { e.preventDefault(); setPage("settings"); }
       else if ((mod && k === "k") || (!mod && !editing && k === "/")) { e.preventDefault(); setPage("download"); useIntake.getState().focusInput(); }
-      else if (!mod && !editing && e.key === "?") { e.preventDefault(); setHelp(true); }
+      else if (!mod && !editing && e.key === "?") { e.preventDefault(); setStab("shortcuts"); setPage("settings"); }
       else if (mod && k === "v" && !editing) { e.preventDefault(); pasteAnywhere(); }
     };
     addEventListener("keydown", onKey);
@@ -132,19 +133,17 @@ export default function App() {
     <div className="flex h-full flex-col">
       <TitleBar />
       <div className="flex min-h-0 flex-1">
-        <NavPane page={page} onPage={setPage} onAbout={() => setAbout(true)} badge={active} open={navOpen} onToggle={() => set({ navOpen: !s.navOpen })} forcedCompact={narrow} />
+        <NavPane page={page} onPage={setPage} badge={active} open={navOpen} onToggle={() => set({ navOpen: !s.navOpen })} forcedCompact={narrow} />
         <main id="main" className="relative min-w-0 flex-1 overflow-y-auto overflow-x-hidden rounded-tl-ovl border-l border-t border-card-line bg-layer">
           <div className="mx-auto max-w-[900px] px-8 pb-10 pt-7">
             <div className={page === "download" ? "animate-page" : "hidden"}><DownloadPage /></div>
             <Suspense fallback={null}>
               {page === "history" && <div className="animate-page"><HistoryPage /></div>}
-              {page === "settings" && <div className="animate-page"><SettingsPage /></div>}
+              {page === "settings" && <div className="animate-page"><SettingsPage tab={stab} onTab={setStab} /></div>}
             </Suspense>
           </div>
         </main>
       </div>
-      <AboutDialog open={about} onClose={() => setAbout(false)} onShortcuts={() => setHelp(true)} />
-      <ShortcutsDialog open={help} onClose={() => setHelp(false)} />
       <ToastHost />
       {dragging && (
         <div className="animate-fade pointer-events-none fixed inset-x-0 bottom-0 top-8 z-[250] grid place-items-center bg-smoke p-6" aria-hidden="true">

@@ -1,7 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { DEFAULT_SEED, type FontSize, type Mode } from "./theme";
-import { DEFAULT_EFFECT, type Effect } from "./effect";
 import type { TrackInfo } from "./tauri";
 
 export type Lang = "auto" | "en" | "vi";
@@ -10,13 +9,13 @@ export type NameTpl = "artist-title" | "title" | "title-artist" | "artist-album-
 export type DupPolicy = "rename" | "skip" | "overwrite";
 
 export interface Settings {
-  seed: string; accentAuto: boolean; mode: Mode; effect: Effect; navOpen: boolean; lang: Lang; fontSize: FontSize;
+  seed: string; accentAuto: boolean; mode: Mode; navOpen: boolean; lang: Lang; fontSize: FontSize;
   quality: Quality; outDir: string; crop: boolean;
   nameTpl: NameTpl; artistFolder: boolean; dup: DupPolicy; parallel: number; speed: string;
   cookies: string; proxy: string; notify: boolean; checkUpdates: boolean; clipWatch: boolean;
 }
 export const DEFAULTS: Settings = {
-  seed: DEFAULT_SEED, accentAuto: true, mode: "auto", effect: DEFAULT_EFFECT, navOpen: true, lang: "auto", fontSize: "medium",
+  seed: DEFAULT_SEED, accentAuto: true, mode: "auto", navOpen: true, lang: "auto", fontSize: "medium",
   quality: "best", outDir: "", crop: true,
   nameTpl: "artist-title", artistFolder: false, dup: "rename", parallel: 2, speed: "",
   cookies: "", proxy: "", notify: true, checkUpdates: true, clipWatch: true,

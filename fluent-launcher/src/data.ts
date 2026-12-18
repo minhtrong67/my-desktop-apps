@@ -1,4 +1,4 @@
-export type Item={title:string;sub:string;kind:string;target:string};
+export type Item={title:string;sub:string;kind:string;target:string;recent?:boolean};
 const it=(title:string,target:string,sub:string,kind="open"):Item=>({title,sub,kind,target});
 export const system:Item[]=[["Khóa máy (Lock)","lock"],["Ngủ (Sleep)","sleep"],["Đăng xuất (Sign out)","logoff"],["Khởi động lại (Restart)","restart"],["Tắt máy (Shutdown)","shutdown"]].map(([t,a])=>it(t,a,"Lệnh hệ thống","sys"));
 export const settings:Item[]=[["Display / Màn hình","ms-settings:display"],["Sound / Âm thanh","ms-settings:sound"],["Bluetooth","ms-settings:bluetooth"],["Wi-Fi / Mạng","ms-settings:network"],["Apps / Ứng dụng","ms-settings:appsfeatures"],["Personalization / Cá nhân hóa","ms-settings:personalization"],["Windows Update","ms-settings:windowsupdate"],["Power / Pin","ms-settings:powersleep"],["Storage / Bộ nhớ","ms-settings:storagesense"],["Startup apps","ms-settings:startupapps"],["Control Panel","control"],["Device Manager","devmgmt.msc"],["Programs and Features","appwiz.cpl"],["Network Connections","ncpa.cpl"]].map(([t,u])=>it(t,u,"Cài đặt Windows"));

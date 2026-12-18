@@ -13,7 +13,7 @@ const MaxIcon = () => <svg width="10" height="10" viewBox="0 0 10 10" aria-hidde
 const RestoreIcon = () => <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden><path d="M2.5 2.5v-1a1 1 0 0 1 1-1h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-1" {...G} /><rect x=".5" y="2.5" width="7" height="7" rx="1.5" {...G} /></svg>;
 const CloseIcon = () => <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden><path d="M.5.5l9 9M9.5.5l-9 9" {...G} /></svg>;
 
-/** Thanh tiêu đề Fluent: trong suốt trên nền Mica/Acrylic, nút cửa sổ 46×32 như Windows 11. */
+/** Thanh tiêu đề Fluent: trong suốt trên nền Mica, nút cửa sổ 46×32 như Windows 11. */
 export function TitleBar() {
   const { t } = useI18n();
   const [max, setMax] = useState(false);

@@ -1447,34 +1447,22 @@ fn open_file(app: AppHandle, path: String) -> Result<(), String> {
     app.opener().open_path(path, None::<&str>).map_err(es)
 }
 
-/// Áp dụng chất liệu nền của Windows: "mica" | "tabbed" (Mica Alt) | "acrylic" | "smoke" (Acrylic phủ tông khói do giao diện vẽ).
-/// `dark`: giao diện đang tối; `follow_system`: để Windows tự theo chủ đề hệ thống.
-/// Trả về Err nếu hệ thống không hỗ trợ (ví dụ Windows 10 với Mica) để giao diện chuyển sang nền đặc.
+/// Áp dụng nền Mica của Windows 11. `dark`: giao diện đang tối; `follow_system`: để Windows tự theo chủ đề hệ thống.
+/// Trả về Err nếu hệ thống không hỗ trợ (ví dụ Windows 10) để giao diện chuyển sang nền đặc.
 #[tauri::command]
-fn set_window_effect(window: tauri::WebviewWindow, effect: String, dark: bool, follow_system: bool) -> Result<(), String> {
+fn set_mica(window: tauri::WebviewWindow, dark: bool, follow_system: bool) -> Result<(), String> {
     #[cfg(windows)]
     {
         use tauri::Theme;
-        if !matches!(effect.as_str(), "mica" | "acrylic" | "tabbed" | "smoke") {
-            return Err("@bad_effect".into());
-        }
-        // Chủ đề của cửa sổ quyết định Mica/Acrylic sáng hay tối
+        // Chủ đề của cửa sổ quyết định Mica sáng hay tối
         let theme = if follow_system { None } else if dark { Some(Theme::Dark) } else { Some(Theme::Light) };
         let _ = window.set_theme(theme);
-        // Gỡ hiệu ứng cũ trước khi áp dụng hiệu ứng mới
         let _ = window_vibrancy::clear_mica(&window);
-        let _ = window_vibrancy::clear_acrylic(&window);
-        let r = match effect.as_str() {
-            "mica" => window_vibrancy::apply_mica(&window, Some(dark)),
-            "tabbed" => window_vibrancy::apply_tabbed(&window, Some(dark)),
-            "smoke" => window_vibrancy::apply_acrylic(&window, Some(if dark { (10, 10, 12, 170) } else { (205, 210, 220, 170) })),
-            _ => window_vibrancy::apply_acrylic(&window, Some(if dark { (32, 32, 32, 110) } else { (243, 243, 243, 110) })),
-        };
-        r.map_err(|e| format!("@fx_unsupported:{e}"))
+        window_vibrancy::apply_mica(&window, Some(dark)).map_err(|e| format!("@fx_unsupported:{e}"))
     }
     #[cfg(not(windows))]
     {
-        let _ = (&window, effect, dark, follow_system);
+        let _ = (&window, dark, follow_system);
         Err("@fx_unsupported".into())
     }
 }
@@ -1639,7 +1627,7 @@ pub fn run() {
             set_window_mode,
             open_file,
             get_accent_color,
-            set_window_effect,
+            set_mica,
             show_main
         ])
         .run(tauri::generate_context!())

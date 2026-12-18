@@ -29,7 +29,7 @@ const EN: Record<string, string> = {
   "hi.again": "Download again", "hi.delFile": "Delete file", "hi.remove": "Remove from history", "hi.clearAll": "Clear history", "hi.count": "{n} songs",
   "set.fontSize": "Text size", "set.fontSizeDesc": "Scales text across the whole app.",
   "fs.small": "Small", "fs.medium": "Medium", "fs.large": "Large",
-  "set.naming": "File names", "set.namingDesc": "How saved files are named.",
+  "set.naming": "File names",
   "tpl.artist-title": "Artist - Title", "tpl.title": "Title", "tpl.title-artist": "Title - Artist", "tpl.artist-album-title": "Artist - Album - Title",
   "set.artistFolder": "Folder per artist", "set.artistFolderDesc": "Save each song in a sub-folder named after the artist.",
   "set.dup": "If the file already exists", "dup.rename": "Keep both (add a number)", "dup.skip": "Skip the download", "dup.overwrite": "Replace the old file",
@@ -57,10 +57,8 @@ const EN: Record<string, string> = {
   "set.clipWatch": "Suggest links from the clipboard", "set.clipWatchDesc": "When you return to the app, offer to use a supported link you copied.",
   "undo": "Undo", "toast.removed": "Removed from the list",
   "flt.all": "All", "flt.active": "In progress", "flt.done": "Done", "flt.failed": "Failed",
-  "act.retryFailed": "Retry failed", "act.openFolder": "Open save folder",
-  "sc.title": "Keyboard shortcuts", "sc.focus": "Focus the search box", "sc.paste": "Paste a link anywhere", "sc.add": "Add to queue",
-  "sc.nav": "Go to Download / History / Settings", "sc.settings": "Open Settings", "sc.help": "Show this list", "sc.close": "Close dialogs",
-  "about.shortcuts": "Shortcuts", "tb.active": "{n} active",
+  "act.retryFailed": "Retry failed", "act.openFolder": "Open save folder", "sc.focus": "Focus the search box", "sc.paste": "Paste a link anywhere", "sc.add": "Add to queue",
+  "sc.nav": "Go to Download / History / Settings", "sc.settings": "Open Settings", "sc.help": "Show this list", "sc.close": "Close dialogs", "tb.active": "{n} active",
   "dl.heroTip": "Paste, drop or type — we handle the rest.",
 };
 const VI: Record<string, string> = {
@@ -88,7 +86,7 @@ const VI: Record<string, string> = {
   "hi.again": "Tải lại", "hi.delFile": "Xoá tệp", "hi.remove": "Gỡ khỏi lịch sử", "hi.clearAll": "Xoá lịch sử", "hi.count": "{n} bài",
   "set.fontSize": "Cỡ chữ", "set.fontSizeDesc": "Phóng to / thu nhỏ chữ trong toàn bộ app.",
   "fs.small": "Nhỏ", "fs.medium": "Vừa", "fs.large": "Lớn",
-  "set.naming": "Tên tệp", "set.namingDesc": "Cách đặt tên cho tệp đã lưu.",
+  "set.naming": "Tên tệp",
   "tpl.artist-title": "Nghệ sĩ - Tên bài", "tpl.title": "Tên bài", "tpl.title-artist": "Tên bài - Nghệ sĩ", "tpl.artist-album-title": "Nghệ sĩ - Album - Tên bài",
   "set.artistFolder": "Thư mục theo nghệ sĩ", "set.artistFolderDesc": "Lưu mỗi bài vào thư mục con mang tên nghệ sĩ.",
   "set.dup": "Khi tệp đã tồn tại", "dup.rename": "Giữ cả hai (thêm số)", "dup.skip": "Bỏ qua, không tải", "dup.overwrite": "Ghi đè tệp cũ",
@@ -116,10 +114,8 @@ const VI: Record<string, string> = {
   "set.clipWatch": "Gợi ý link từ clipboard", "set.clipWatchDesc": "Khi quay lại app, gợi ý dùng link được hỗ trợ mà bạn vừa sao chép.",
   "undo": "Hoàn tác", "toast.removed": "Đã gỡ khỏi danh sách",
   "flt.all": "Tất cả", "flt.active": "Đang xử lý", "flt.done": "Xong", "flt.failed": "Lỗi",
-  "act.retryFailed": "Thử lại mục lỗi", "act.openFolder": "Mở thư mục lưu",
-  "sc.title": "Phím tắt", "sc.focus": "Chuyển đến ô tìm kiếm", "sc.paste": "Dán link ở bất kỳ đâu", "sc.add": "Thêm vào hàng đợi",
-  "sc.nav": "Đến Tải xuống / Lịch sử / Cài đặt", "sc.settings": "Mở Cài đặt", "sc.help": "Hiện danh sách này", "sc.close": "Đóng hộp thoại",
-  "about.shortcuts": "Phím tắt", "tb.active": "{n} đang chạy",
+  "act.retryFailed": "Thử lại mục lỗi", "act.openFolder": "Mở thư mục lưu", "sc.focus": "Chuyển đến ô tìm kiếm", "sc.paste": "Dán link ở bất kỳ đâu", "sc.add": "Thêm vào hàng đợi",
+  "sc.nav": "Đến Tải xuống / Lịch sử / Cài đặt", "sc.settings": "Mở Cài đặt", "sc.help": "Hiện danh sách này", "sc.close": "Đóng hộp thoại", "tb.active": "{n} đang chạy",
   "dl.heroTip": "Dán, thả hoặc gõ — phần còn lại để app lo.",
 };
 

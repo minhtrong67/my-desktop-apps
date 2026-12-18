@@ -37,17 +37,8 @@ html[data-scheme="dark"] {
   --ok-bg: #393d1b; --warn-bg: #433519; --err-bg: #442726; --info-bg: #323232;
 }
 
-/* Chất liệu cửa sổ (Mica / Acrylic / Mica Alt): lớp nội dung "Layer" nhìn xuyên nhẹ lên nền chất liệu */
-html[data-scheme="light"][data-fxkind="acrylic"] { --layer: rgba(255,255,255,.55); }
-html[data-scheme="dark"][data-fxkind="acrylic"]  { --layer: rgba(40,40,40,.45); }
-html[data-scheme="light"][data-fxkind="tabbed"]  { --layer: rgba(255,255,255,.7); }
-html[data-scheme="dark"][data-fxkind="tabbed"]   { --layer: rgba(255,255,255,.04); }
-/* Không có hiệu ứng (Windows 10 / lỗi hệ thống): dùng nền đặc */
-html[data-scheme="light"][data-fxkind="smoke"]   { --layer: rgba(255,255,255,.35); }
-html[data-scheme="dark"][data-fxkind="smoke"]    { --layer: rgba(0,0,0,.28); }
-/* Smoke: Acrylic phủ thêm tông khói */
-html[data-fx="on"][data-fxkind="smoke"][data-scheme="dark"] body  { background: rgba(8,8,10,.5); }
-html[data-fx="on"][data-fxkind="smoke"][data-scheme="light"] body { background: rgba(96,102,116,.42); }
+/* Mica (Windows 11): lớp nội dung "Layer" nhìn xuyên nhẹ lên nền Mica; thanh tiêu đề và pane nằm trực tiếp trên Mica */
+/* Không có Mica (Windows 10 / lỗi hệ thống): dùng nền đặc kiểu Fluent */
 html[data-fx="off"][data-scheme="light"] { --layer: #f9f9f9; }
 html[data-fx="off"][data-scheme="dark"]  { --layer: #282828; }
 html[data-fx="off"] body { background: var(--solid); }
@@ -91,6 +82,8 @@ input:focus-visible, textarea:focus-visible { outline: none; }
 @keyframes indet1 { 0% { left: -35%; right: 100%; } 60% { left: 100%; right: -90%; } 100% { left: 100%; right: -90%; } }
 @keyframes indet2 { 0% { left: -200%; right: 100%; } 60% { left: 107%; right: -8%; } 100% { left: 107%; right: -8%; } }
 @keyframes shimmer { to { background-position: -200% 0; } }
+@keyframes appshow { from { opacity: 0; transform: scale(.985); } to { opacity: 1; transform: none; } }
+@keyframes expand { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 
 .animate-page   { animation: enter .333s cubic-bezier(0,0,0,1) both; }
 .animate-enter  { animation: enter-s .25s cubic-bezier(0,0,0,1) both; }
@@ -99,6 +92,14 @@ input:focus-visible, textarea:focus-visible { outline: none; }
 .animate-flyout { animation: flyout .167s cubic-bezier(0,0,0,1) both; transform-origin: top; }
 .animate-slide  { animation: slide-r .25s cubic-bezier(0,0,0,1) both; }
 .animate-indicator { animation: indicator .2s cubic-bezier(0,0,0,1) both; }
+/* Cửa sổ hiện ra mượt sau khi Mica đã áp dụng */
+html:not(.ready) #root { opacity: 0; }
+html.ready #root { animation: appshow .3s cubic-bezier(0,0,0,1) both; }
+/* Các thẻ trong một nhóm xuất hiện lần lượt */
+.stagger > * { animation: enter-s .32s cubic-bezier(0,0,0,1) both; }
+.stagger > *:nth-child(2) { animation-delay: 30ms; } .stagger > *:nth-child(3) { animation-delay: 60ms; } .stagger > *:nth-child(4) { animation-delay: 90ms; }
+.stagger > *:nth-child(5) { animation-delay: 120ms; } .stagger > *:nth-child(6) { animation-delay: 150ms; } .stagger > *:nth-child(n+7) { animation-delay: 180ms; }
+.animate-expand { animation: expand .22s cubic-bezier(0,0,0,1) both; }
 .skeleton { background: linear-gradient(90deg, var(--ctl) 25%, var(--ctl-h) 50%, var(--ctl) 75%); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
 
 @media (prefers-reduced-motion: reduce) {

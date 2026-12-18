@@ -2,31 +2,68 @@
 mod icons;
 mod index;
 use std::{fs, path::PathBuf, process::Command, sync::{atomic::{AtomicBool, Ordering}, Mutex}, thread, time::Duration};
-use tauri::{menu::{Menu, MenuItem}, tray::TrayIconBuilder, AppHandle, Emitter, Manager, State, WindowEvent};
+use tauri::{menu::{Menu, MenuItem}, tray::TrayIconBuilder, AppHandle, Emitter, LogicalSize, Manager, State, WindowEvent};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
 #[derive(Default)]
-struct App { clips: Mutex<Vec<String>>, pinned: AtomicBool, pos: Mutex<Option<(i32, i32)>> }
+struct Layout { center: bool, max_h: f64, w: f64, bar: f64 }
+#[derive(Default)]
+struct App { clips: Mutex<Vec<String>>, pinned: AtomicBool, pos: Mutex<Option<(i32, i32)>>, layout: Mutex<Layout> }
 
-fn store(app: &AppHandle) -> Option<PathBuf> { app.path().app_data_dir().ok().map(|d| d.join("clipboard.json")) }
-fn save(app: &AppHandle, c: &[String]) {
-    if let Some(p) = store(app) {
-        let _ = p.parent().map(fs::create_dir_all);
-        let _ = fs::write(p, serde_json::to_vec(c).unwrap_or_default());
-    }
+fn data_file(app: &AppHandle, n: &str) -> Option<PathBuf> { app.path().app_data_dir().ok().map(|d| d.join(n)) }
+fn write(app: &AppHandle, n: &str, bytes: Vec<u8>) {
+    if let Some(p) = data_file(app, n) { let _ = p.parent().map(fs::create_dir_all); let _ = fs::write(p, bytes); }
 }
 
 #[tauri::command]
 fn clips(s: State<App>) -> Vec<String> { s.clips.lock().unwrap().clone() }
 #[tauri::command]
-fn clear_clips(app: AppHandle, s: State<App>) { s.clips.lock().unwrap().clear(); save(&app, &[]); }
+fn clear_clips(app: AppHandle, s: State<App>) { s.clips.lock().unwrap().clear(); write(&app, "clipboard.json", b"[]".to_vec()); }
 #[tauri::command]
 fn pin(on: bool, s: State<App>) { s.pinned.store(on, Ordering::Relaxed); }
+#[tauri::command]
+fn set_layout(on: bool, height: f64, width: f64, bar: f64, s: State<App>) { *s.layout.lock().unwrap() = Layout { center: on, max_h: height, w: width, bar }; }
 
+/// Đặt cửa sổ: cài đặt luôn ở giữa màn hình; launcher theo chế độ "luôn giữa", vị trí đã kéo, hoặc mặc định.
+fn place(app: &AppHandle, w: f64, h: f64, settings: bool) {
+    let Some(win) = app.get_webview_window("main") else { return };
+    let Ok(Some(m)) = win.current_monitor() else { return };
+    let (mp, ms, sc) = (m.position(), m.size(), m.scale_factor());
+    let st = app.state::<App>();
+    let (center, max_h) = { let l = st.layout.lock().unwrap(); (l.center, l.max_h) };
+    let cx = mp.x + (ms.width as i32 - (w * sc) as i32) / 2;
+    let cy = mp.y + (ms.height as i32 - (h * sc) as i32) / 2;
+    let saved = *st.pos.lock().unwrap();
+    let (x, y) = if settings { (cx, cy) }
+        else if center { (cx, mp.y + ((ms.height as f64 - max_h * sc) / 2.0).max(0.0) as i32) }
+        else if let Some(p) = saved { p }
+        else { (cx, mp.y + ms.height as i32 / 5) };
+    let _ = win.set_position(tauri::PhysicalPosition::new(x, y));
+}
+#[tauri::command]
+fn place_cmd(app: AppHandle, w: f64, h: f64, settings: bool) {
+    if settings { if let Some(win) = app.get_webview_window("main") { let _ = win.set_size(LogicalSize::new(w, h)); } }
+    place(&app, w, h, settings);
+}
+/// Màu nhấn của Windows (#rrggbb).
+#[tauri::command(async)]
+fn accent() -> Option<String> {
+    use std::os::windows::process::CommandExt;
+    let o = Command::new("reg").args(["query", r"HKCU\Software\Microsoft\Windows\DWM", "/v", "AccentColor"]).creation_flags(0x0800_0000).output().ok()?;
+    let v = u32::from_str_radix(String::from_utf8_lossy(&o.stdout).split("0x").nth(1)?.split_whitespace().next()?, 16).ok()?;
+    Some(format!("#{:02x}{:02x}{:02x}", v & 255, (v >> 8) & 255, (v >> 16) & 255))
+}
+#[tauri::command]
+fn save_pos(app: AppHandle, s: State<App>) {
+    if let Some(Ok(p)) = app.get_webview_window("main").map(|w| w.outer_position()) {
+        *s.pos.lock().unwrap() = Some((p.x, p.y));
+        write(&app, "pos.json", serde_json::to_vec(&(p.x, p.y)).unwrap_or_default());
+    }
+}
 #[tauri::command]
 fn reset_pos(app: AppHandle, s: State<App>) {
     *s.pos.lock().unwrap() = None;
-    if let Ok(d) = app.path().app_data_dir() { let _ = fs::remove_file(d.join("pos.json")); }
+    if let Some(p) = data_file(&app, "pos.json") { let _ = fs::remove_file(p); }
 }
 
 #[tauri::command]
@@ -56,19 +93,14 @@ fn run(kind: String, target: String) -> Result<(), String> {
 }
 
 fn show(app: &AppHandle) {
-    if let Some(w) = app.get_webview_window("main") {
-        let saved = *app.state::<App>().pos.lock().unwrap();
-        if let Some((x, y)) = saved {
-            let _ = w.set_position(tauri::PhysicalPosition::new(x, y));
-        } else if let Ok(Some(m)) = w.current_monitor() {
-            let (mp, ms) = (m.position(), m.size());
-            let width = w.outer_size().map(|s| s.width).unwrap_or(720);
-            let _ = w.set_position(tauri::PhysicalPosition::new(mp.x + (ms.width as i32 - width as i32) / 2, mp.y + ms.height as i32 / 5));
-        }
-        let _ = w.show();
-        let _ = w.set_focus();
-        let _ = w.emit("shown", ());
-    }
+    let Some(w) = app.get_webview_window("main") else { return };
+    let st = app.state::<App>();
+    let (lw, bar) = { let l = st.layout.lock().unwrap(); if l.w > 0.0 { (l.w, l.bar) } else { (640.0, 60.0) } };
+    let _ = w.set_size(LogicalSize::new(lw, bar));
+    place(app, lw, bar, false);
+    let _ = w.show();
+    let _ = w.set_focus();
+    let _ = w.emit("shown", ());
 }
 
 fn main() {
@@ -76,30 +108,22 @@ fn main() {
         .plugin(tauri_plugin_single_instance::init(|app, _, _| show(app)))
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .manage(App::default())
-        .invoke_handler(tauri::generate_handler![index::scan, index::files, icons::icon, clips, clear_clips, pin, run, reset_pos, icons::fonts])
+        .invoke_handler(tauri::generate_handler![index::scan, index::files, index::get_exclude, index::set_exclude, index::reindex, accent, icons::icon, icons::fonts, clips, clear_clips, pin, set_layout, place_cmd, save_pos, reset_pos, run])
         .on_window_event(|w, e| match e {
             WindowEvent::Focused(false) if !w.state::<App>().pinned.load(Ordering::Relaxed) => {
                 let w = w.clone();
                 thread::spawn(move || {
                     thread::sleep(Duration::from_millis(150)); // kéo cửa sổ có thể làm mất focus thoáng qua
-                    if w.is_focused().unwrap_or(false) { return; }
-                    let _ = w.hide();
-                    let p = *w.state::<App>().pos.lock().unwrap();
-                    if let (Some(p), Ok(d)) = (p, w.app_handle().path().app_data_dir()) {
-                        let _ = fs::write(d.join("pos.json"), serde_json::to_vec(&p).unwrap_or_default());
-                    }
+                    if !w.is_focused().unwrap_or(false) { let _ = w.hide(); }
                 });
             }
-            WindowEvent::Moved(p) if w.is_visible().unwrap_or(false) => { *w.state::<App>().pos.lock().unwrap() = Some((p.x, p.y)); }
             WindowEvent::CloseRequested { api, .. } => { api.prevent_close(); let _ = w.hide(); }
             _ => {}
         })
         .setup(|app| {
-            let toggle = |app: &AppHandle| {
-                match app.get_webview_window("main") {
-                    Some(w) if w.is_visible().unwrap_or(false) => { let _ = w.hide(); }
-                    _ => show(app),
-                }
+            let toggle = |app: &AppHandle| match app.get_webview_window("main") {
+                Some(w) if w.is_visible().unwrap_or(false) => { let _ = w.hide(); }
+                _ => show(app),
             };
             let register = |keys: &str| app.global_shortcut().on_shortcut(keys, move |a, _, e| {
                 if e.state == ShortcutState::Pressed { toggle(a) }
@@ -115,11 +139,12 @@ fn main() {
             tray.build(app)?;
 
             let handle = app.handle().clone();
+            index::load_exclude(&handle);
             index::start_indexer(handle.clone());
-            if let Some(p) = handle.path().app_data_dir().ok().and_then(|d| fs::read(d.join("pos.json")).ok()).and_then(|d| serde_json::from_slice(&d).ok()) {
+            if let Some(p) = data_file(&handle, "pos.json").and_then(|p| fs::read(p).ok()).and_then(|d| serde_json::from_slice(&d).ok()) {
                 *handle.state::<App>().pos.lock().unwrap() = Some(p);
             }
-            if let Some(old) = store(&handle).and_then(|p| fs::read(p).ok()).and_then(|d| serde_json::from_slice(&d).ok()) {
+            if let Some(old) = data_file(&handle, "clipboard.json").and_then(|p| fs::read(p).ok()).and_then(|d| serde_json::from_slice(&d).ok()) {
                 *handle.state::<App>().clips.lock().unwrap() = old;
             }
             thread::spawn(move || {
@@ -134,10 +159,10 @@ fn main() {
                             c.retain(|x| x != &t);
                             c.insert(0, t);
                             c.truncate(50);
-                            save(&handle, &c);
+                            write(&handle, "clipboard.json", serde_json::to_vec(&*c).unwrap_or_default());
                         }
                     }
-                    thread::sleep(Duration::from_millis(900));
+                    thread::sleep(Duration::from_millis(1000));
                 }
             });
             Ok(())

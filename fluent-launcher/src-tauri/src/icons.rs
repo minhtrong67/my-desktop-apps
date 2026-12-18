@@ -6,12 +6,26 @@ const N: i32 = 32;
 
 /// Icon mà Explorer hiển thị cho đường dẫn, dạng data URL PNG.
 #[tauri::command(async)]
-pub fn icon(path: String) -> Option<String> {
+pub fn icon(app: tauri::AppHandle, path: String) -> Option<String> {
+    use tauri::Manager;
+    // Icon mặc định của Windows cho "một file bất kỳ" và "một thư mục bất kỳ"
+    let path = match path.as_str() {
+        "@file" | "@folder" => {
+            let dir = app.path().app_data_dir().ok()?;
+            let _ = std::fs::create_dir_all(&dir);
+            if path == "@folder" { dir.to_string_lossy().into_owned() } else {
+                let f = dir.join("generic.fluentfile");
+                if !f.exists() { std::fs::File::create(&f).ok()?; }
+                f.to_string_lossy().into_owned()
+            }
+        }
+        _ => path,
+    };
     let mut px = vec![0u8; (N * N * 4) as usize];
     unsafe {
         let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
         let item: IShellItemImageFactory = SHCreateItemFromParsingName(&HSTRING::from(path.replace('/', "\\")), None).ok()?;
-        let bmp = item.GetImage(SIZE { cx: N, cy: N }, SIIGBF_ICONONLY).ok()?;
+        let bmp = item.GetImage(SIZE { cx: N, cy: N }, SIIGBF_ICONONLY).or_else(|_| item.GetImage(SIZE { cx: N, cy: N }, SIIGBF_BIGGERSIZEOK)).ok()?;
         let mut info = BITMAPINFO::default();
         info.bmiHeader = BITMAPINFOHEADER { biSize: size_of::<BITMAPINFOHEADER>() as u32, biWidth: N, biHeight: -N, biPlanes: 1, biBitCount: 32, ..Default::default() };
         let dc = GetDC(HWND::default());

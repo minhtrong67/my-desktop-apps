@@ -25,7 +25,7 @@ A free, 100 % open-source Windows app with a native **Microsoft Fluent Design** 
 | | |
 |---|---|
 | 🎨 **Fluent Design** | Segoe UI Variable, NavigationView, WinUI controls, InfoBars, content dialogs, Fluent System Icons |
-| 🪟 **4 window materials** | Mica (default), Mica Alt, Acrylic and Smoke — applied by Windows itself |
+| 🪟 **Mica** | Windows 11 Mica backdrop applied by the OS itself; a solid Fluent background is used on Windows 10 |
 | 🌈 **Windows accent** | Follows your Windows accent color automatically, or pick from the 48 Microsoft colors / any hex |
 | 🎵 **3 sources** | YouTube, TikTok, Spotify — links, playlists or just a song name |
 | 🏷️ **Tagged MP3** | Cover art, title, artist, album and year embedded; edit tags before downloading |
@@ -37,23 +37,12 @@ A free, 100 % open-source Windows app with a native **Microsoft Fluent Design** 
 
 | | |
 |:---:|:---:|
-| <img src="screenshots/02-history.png" alt="History (dark, Mica Alt)"> | <img src="screenshots/03-settings.png" alt="Settings (light, Acrylic)"> |
-| **History** — dark theme, Mica Alt | **Settings** — window material & accent color |
-| <img src="screenshots/04-search.png" alt="Search (dark, Smoke)"> | <img src="screenshots/01-download.png" alt="Download queue (light, Mica)"> |
-| **Search by name** — dark theme, Smoke | **Queue** — live progress, light theme, Mica |
+| <img src="screenshots/02-history.png" alt="History (dark)"> | <img src="screenshots/03-settings.png" alt="Settings › General (dark)"> |
+| **History** — dark theme | **Settings › General** — accent color, text size, language |
+| <img src="screenshots/04-downloads-settings.png" alt="Settings › Downloads (light)"> | <img src="screenshots/01-download.png" alt="Download queue (light)"> |
+| **Settings › Downloads** — tidy expanders | **Queue** — live progress |
 
-> Screenshots are rendered with simulated materials; on Windows the real Mica / Acrylic comes from your wallpaper.
-
-## 🪟 Window materials
-
-| Material | Look | Needs |
-|---|---|---|
-| **Mica** *(default)* | Soft, tinted by your wallpaper — light on resources | Windows 11 |
-| **Mica Alt** | Deeper, more tinted Mica | Windows 11 22H2+ |
-| **Acrylic** | Frosted glass that blurs what is behind the window | Windows 10 1809+ |
-| **Smoke** | Dark translucent smoked glass | Windows 10 1809+ |
-
-If a material isn't supported, the app switches to a solid Fluent background and says so in **Settings → Appearance**.
+> Screenshots use a simulated Mica backdrop; on Windows 11 the real Mica takes its color from your wallpaper.
 
 ## 🧰 Tech stack
 
@@ -71,7 +60,7 @@ If a material isn't supported, the app switches to a solid Fluent background and
 
 | Layer | Technology |
 |---|---|
-| Shell | **Tauri 2** (Rust) — `window-vibrancy` for Mica / Mica Alt / Acrylic / Smoke |
+| Shell | **Tauri 2** (Rust) — `window-vibrancy` for Mica |
 | UI | **React 18**, **TypeScript**, **Vite**, **Tailwind CSS** |
 | Design | Microsoft Fluent Design 2 (WinUI 3 tokens), Fluent System Icons |
 | Engines | yt-dlp (download) · ffmpeg (convert + tags) · Deno (optional, avoids YouTube 403) |
@@ -109,7 +98,7 @@ fluent-mp3-downloader/
 │  ├─ components/        Fluent controls (Button, Select, Overlay, InfoBar…) + feature components
 │  ├─ layout/            TitleBar, NavPane
 │  ├─ pages/             Download, History, Settings
-│  └─ lib/               theme (accent), effect (materials), i18n, stores, queue, tools
+│  └─ lib/               theme (accent), effect (Mica), i18n, stores, queue, tools
 ├─ src-tauri/            Rust backend, config, capabilities, icons
 ├─ store-assets/         Microsoft Store logo set (see its README)
 ├─ scripts/              Icon generator
