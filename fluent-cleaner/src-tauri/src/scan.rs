@@ -9,9 +9,13 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 use std::{
     cmp::{Ordering, Reverse},
-    collections::{BinaryHeap, HashMap},
+    collections::{BinaryHeap, HashMap, VecDeque},
     fs,
     path::{Path, PathBuf},
+    sync::{
+        atomic::{AtomicU64, Ordering as AtomicOrdering},
+        mpsc, Condvar, Mutex,
+    },
     time::Instant,
 };
 
@@ -62,6 +66,14 @@ impl TopK {
     }
     pub fn would_accept(&self, size: u64) -> bool {
         self.cap > 0 && (self.heap.len() < self.cap || self.heap.peek().map_or(true, |r| size > r.0.size))
+    }
+    /// Smallest size that can still enter the collection (0 while it has room).
+    pub fn floor(&self) -> u64 {
+        if self.cap == 0 || self.heap.len() < self.cap {
+            0
+        } else {
+            self.heap.peek().map_or(0, |r| r.0.size)
+        }
     }
     pub fn push(&mut self, r: FileRec) {
         self.heap.push(Reverse(r));
@@ -208,7 +220,125 @@ impl Cov {
     }
 }
 
-pub fn run_scan(root: &str, drive: (u64, u64), cancel: &Cancel, emit: &Emit) -> Res<ScanData> {
+struct Job {
+    id: u32,
+    path: PathBuf,
+}
+
+struct ExtEntry {
+    ext: String,
+    count: u64,
+    size: u64,
+    best_size: u64,
+    best_name: String,
+    best_mtime: i64,
+}
+
+/// Everything one worker learned about a single folder.
+struct DirOut {
+    id: u32,
+    path: PathBuf,
+    own: u64,
+    files: u64,
+    subdirs: Vec<(String, i64)>,
+    exts: Vec<ExtEntry>,
+    cands: Vec<FileRec>,
+    errors: Vec<(PathBuf, std::io::Error)>,
+    skipped: u64,
+}
+
+fn read_one(job: Job, floor: &AtomicU64) -> DirOut {
+    let mut out = DirOut {
+        id: job.id,
+        path: job.path,
+        own: 0,
+        files: 0,
+        subdirs: Vec::new(),
+        exts: Vec::new(),
+        cands: Vec::new(),
+        errors: Vec::new(),
+        skipped: 0,
+    };
+    let rd = match fs::read_dir(&out.path) {
+        Ok(r) => r,
+        Err(e) => {
+            out.errors.push((out.path.clone(), e));
+            return out;
+        }
+    };
+    let min_size = floor.load(AtomicOrdering::Relaxed);
+    let mut buf = String::new();
+    for entry in rd {
+        let entry = match entry {
+            Ok(e) => e,
+            Err(e) => {
+                out.errors.push((out.path.clone(), e));
+                continue;
+            }
+        };
+        let ft = match entry.file_type() {
+            Ok(f) => f,
+            Err(e) => {
+                out.errors.push((entry.path(), e));
+                continue;
+            }
+        };
+        if ft.is_symlink() {
+            out.skipped += 1;
+            continue;
+        }
+        let name = entry.file_name();
+        if ft.is_dir() {
+            let m = entry.metadata().map(|m| mtime(&m)).unwrap_or(0);
+            out.subdirs.push((name.to_string_lossy().into_owned(), m));
+            continue;
+        }
+        let md = match entry.metadata() {
+            Ok(m) => m,
+            Err(e) => {
+                out.errors.push((entry.path(), e));
+                continue;
+            }
+        };
+        let size = md.len();
+        out.own += size;
+        out.files += 1;
+        let name_s = name.to_string_lossy();
+        ext_into(&name_s, &mut buf);
+        match out.exts.iter_mut().find(|e| e.ext == buf) {
+            Some(e) => {
+                e.count += 1;
+                e.size += size;
+                if size > e.best_size {
+                    e.best_size = size;
+                    e.best_name.clear();
+                    e.best_name.push_str(&name_s);
+                    e.best_mtime = mtime(&md);
+                }
+            }
+            None => out.exts.push(ExtEntry {
+                ext: buf.clone(),
+                count: 1,
+                size,
+                best_size: size,
+                best_name: name_s.to_string(),
+                best_mtime: mtime(&md),
+            }),
+        }
+        if size >= min_size && size > 0 {
+            out.cands.push(FileRec {
+                path: out.path.join(&name).to_string_lossy().into_owned(),
+                size,
+                mtime: mtime(&md),
+                ext: buf.clone(),
+            });
+        }
+    }
+    out
+}
+
+/// Multi-threaded scan: workers list folders, this thread builds the tree.
+pub fn run_scan(root: &str, drive: (u64, u64), workers: usize, cancel: &Cancel, emit: &Emit) -> Res<ScanData> {
     let root_path = PathBuf::from(root);
     if !root_path.is_dir() {
         return fail("Folder not found");
@@ -230,113 +360,139 @@ pub fn run_scan(root: &str, drive: (u64, u64), cancel: &Cancel, emit: &Emit) -> 
     let mut large = TopK::new(LARGE_CAP);
     let mut cov = Cov { issues: Vec::new(), denied: 0, errors: 0 };
     let mut skipped = 0u64;
-    let mut complete = true;
 
-    let mut stack: Vec<(u32, PathBuf)> = vec![(0, root_path)];
+    let floor = AtomicU64::new(0);
+    let queue: Mutex<(VecDeque<Job>, bool)> = Mutex::new((VecDeque::new(), false));
+    let cv = Condvar::new();
+    let (tx, rx) = mpsc::channel::<DirOut>();
+
     let (mut files_seen, mut bytes_seen, mut dirs_seen) = (0u64, 0u64, 1u64);
     let mut thr = Throttle::new(120);
-    let mut buf = String::new();
+    let mut was_cancelled = false;
 
-    while let Some((id, dir)) = stack.pop() {
-        if cancelled(cancel) {
-            complete = false;
-            break;
-        }
-        let rd = match fs::read_dir(&dir) {
-            Ok(r) => r,
-            Err(e) => {
-                cov.add(&dir, &e);
-                continue;
-            }
-        };
-        for entry in rd {
-            let entry = match entry {
-                Ok(e) => e,
-                Err(e) => {
-                    cov.add(&dir, &e);
-                    continue;
-                }
-            };
-            let ft = match entry.file_type() {
-                Ok(f) => f,
-                Err(e) => {
-                    cov.add(&entry.path(), &e);
-                    continue;
-                }
-            };
-            if ft.is_symlink() {
-                skipped += 1;
-                continue;
-            }
-            let name = entry.file_name();
-            if ft.is_dir() {
-                let m = entry.metadata().map(|m| mtime(&m)).unwrap_or(0);
-                let nid = nodes.len() as u32;
-                nodes.push(DirNode {
-                    name: name.to_string_lossy().into_owned(),
-                    parent: id,
-                    own: 0,
-                    size: 0,
-                    files: 0,
-                    dirs: 0,
-                    mtime: m,
-                    children: Vec::new(),
-                });
-                nodes[id as usize].children.push(nid);
-                stack.push((nid, dir.join(&name)));
-                dirs_seen += 1;
-            } else {
-                let md = match entry.metadata() {
-                    Ok(m) => m,
-                    Err(e) => {
-                        cov.add(&entry.path(), &e);
-                        continue;
+    std::thread::scope(|scope| {
+        for _ in 0..workers.clamp(1, 32) {
+            let tx = tx.clone();
+            let (queue, cv, floor) = (&queue, &cv, &floor);
+            scope.spawn(move || loop {
+                let job = {
+                    let mut g = queue.lock().unwrap();
+                    loop {
+                        if let Some(j) = g.0.pop_front() {
+                            break Some(j);
+                        }
+                        if g.1 {
+                            break None;
+                        }
+                        g = cv.wait(g).unwrap();
                     }
                 };
-                let size = md.len();
-                let n = &mut nodes[id as usize];
-                n.own += size;
-                n.size += size;
-                n.files += 1;
-                files_seen += 1;
-                bytes_seen += size;
-
-                let name_s = name.to_string_lossy();
-                ext_into(&name_s, &mut buf);
-                if !exts.contains_key(buf.as_str()) {
-                    exts.insert(
-                        buf.clone(),
-                        ExtAcc { count: 0, size: 0, top: TopK::new(EXT_TOP) },
-                    );
+                let Some(job) = job else { break };
+                let out = if cancelled(cancel) {
+                    DirOut {
+                        id: job.id,
+                        path: job.path,
+                        own: 0,
+                        files: 0,
+                        subdirs: Vec::new(),
+                        exts: Vec::new(),
+                        cands: Vec::new(),
+                        errors: Vec::new(),
+                        skipped: 0,
+                    }
+                } else {
+                    read_one(job, floor)
+                };
+                if tx.send(out).is_err() {
+                    break;
                 }
-                let acc = exts.get_mut(buf.as_str()).unwrap();
-                acc.count += 1;
-                acc.size += size;
-                let for_large = large.would_accept(size);
-                let for_ext = acc.top.would_accept(size);
-                if for_large || for_ext {
-                    let rec = FileRec {
-                        path: dir.join(&name).to_string_lossy().into_owned(),
-                        size,
-                        mtime: mtime(&md),
-                        ext: buf.clone(),
-                    };
-                    if for_large {
-                        large.push(rec.clone());
-                    }
-                    if for_ext {
-                        acc.top.push(rec);
-                    }
+            });
+        }
+        drop(tx);
+
+        let mut pending = 1usize;
+        {
+            let mut g = queue.lock().unwrap();
+            g.0.push_back(Job { id: 0, path: root_path.clone() });
+        }
+        cv.notify_one();
+
+        while pending > 0 {
+            let Ok(out) = rx.recv() else { break };
+            pending -= 1;
+            let id = out.id as usize;
+            {
+                let n = &mut nodes[id];
+                n.own = out.own;
+                n.size = out.own;
+                n.files = out.files;
+            }
+            files_seen += out.files;
+            bytes_seen += out.own;
+            skipped += out.skipped;
+            for (p, e) in &out.errors {
+                cov.add(p, e);
+            }
+            for e in out.exts {
+                let acc = exts
+                    .entry(e.ext.clone())
+                    .or_insert_with(|| ExtAcc { count: 0, size: 0, top: TopK::new(EXT_TOP) });
+                acc.count += e.count;
+                acc.size += e.size;
+                if acc.top.would_accept(e.best_size) {
+                    acc.top.push(FileRec {
+                        path: out.path.join(&e.best_name).to_string_lossy().into_owned(),
+                        size: e.best_size,
+                        mtime: e.best_mtime,
+                        ext: e.ext,
+                    });
                 }
             }
+            for c in out.cands {
+                if large.would_accept(c.size) {
+                    large.push(c);
+                }
+            }
+            floor.store(large.floor(), AtomicOrdering::Relaxed);
+
+            if cancelled(cancel) {
+                was_cancelled = true;
+            } else if !out.subdirs.is_empty() {
+                let mut fresh: Vec<Job> = Vec::with_capacity(out.subdirs.len());
+                for (name, m) in out.subdirs {
+                    let nid = nodes.len() as u32;
+                    fresh.push(Job { id: nid, path: out.path.join(&name) });
+                    nodes.push(DirNode {
+                        name,
+                        parent: id as u32,
+                        own: 0,
+                        size: 0,
+                        files: 0,
+                        dirs: 0,
+                        mtime: m,
+                        children: Vec::new(),
+                    });
+                    nodes[id].children.push(nid);
+                    dirs_seen += 1;
+                }
+                pending += fresh.len();
+                let mut g = queue.lock().unwrap();
+                g.0.extend(fresh);
+                drop(g);
+                cv.notify_all();
+            }
+            if thr.ready() {
+                emit(json!({
+                    "task": "scan", "files": files_seen, "dirs": dirs_seen,
+                    "bytes": bytes_seen, "path": out.path.to_string_lossy()
+                }));
+            }
         }
-        if thr.ready() {
-            emit(json!({
-                "task": "scan", "files": files_seen, "dirs": dirs_seen,
-                "bytes": bytes_seen, "path": dir.to_string_lossy()
-            }));
-        }
-    }
+        // Release the workers.
+        queue.lock().unwrap().1 = true;
+        cv.notify_all();
+    });
+    let complete = !was_cancelled && !cancelled(cancel);
 
     // Parents always have a smaller id than their children, so one reverse pass
     // folds sizes up the tree.

@@ -9,6 +9,7 @@ import SettingsPage, { Credits } from "./pages/SettingsPage";
 import Shortcuts from "./pages/Shortcuts";
 import { api } from "./lib/api";
 import { useStore } from "./lib/store";
+import { isDark } from "./lib/theme";
 
 type Page = "home" | "covers" | "appearance" | "shortcuts" | "privacy" | "settings";
 
@@ -58,14 +59,16 @@ function TitleBar({ onInfo }: { onInfo: () => void }) {
 }
 
 export default function App() {
-  const { t, dark, toastMsg } = useStore();
+  const { s, t, toastMsg } = useStore();
   const [page, setPage] = useState<Page>("home");
   const [credits, setCredits] = useState(false);
 
   // Show the window only after the first paint to avoid a white flash.
   useEffect(() => {
     requestAnimationFrame(() =>
-      api.mainReady(dark).then((mica) => document.documentElement.classList.toggle("mica", mica)),
+      api
+        .mainReady(isDark(s.themeMode), s.themeMode === "system")
+        .then((mica) => document.documentElement.classList.toggle("mica", mica)),
     );
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -88,7 +91,7 @@ export default function App() {
             </button>
           ))}
         </nav>
-        <main className="min-w-0 flex-1 overflow-y-auto px-8 pb-8 pt-4">
+        <main className="min-w-0 flex-1 overflow-y-auto rounded-tl-lg border-l border-t border-stroke bg-layer px-8 pb-8 pt-6 themed">
           <div key={page} className="mx-auto max-w-4xl">
             {page === "home" && <Home go={setPage} />}
             {page === "covers" && <Covers />}

@@ -78,7 +78,7 @@ export function Btn({ variant = "subtle", icon, children, className = "", ...p }
   return (
     <button
       {...p}
-      className={`inline-flex h-8 items-center justify-center gap-2 rounded-md border px-3 text-[13px] font-medium transition active:scale-[0.98] disabled:opacity-50 ${v} ${className}`}
+      className={`inline-flex h-8 items-center justify-center gap-2 rounded border px-3 text-[13px] font-medium transition active:scale-[0.98] disabled:opacity-50 ${v} ${className}`}
     >
       {icon}
       {children}
@@ -101,7 +101,7 @@ export function Seg<T extends string>({
         <button
           key={o.id}
           onClick={() => onChange(o.id)}
-          className={`inline-flex h-7 items-center gap-1.5 rounded px-3 text-[13px] transition ${
+          className={`inline-flex h-7 items-center gap-1.5 rounded-[3px] px-3 text-[13px] transition ${
             value === o.id ? "bg-accent text-onaccent" : "hover:bg-hover"
           }`}
         >

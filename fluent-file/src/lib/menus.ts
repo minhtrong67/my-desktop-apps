@@ -1,5 +1,6 @@
 import { shellLabel } from './shell';
 import { addToDock } from '../store/dock';
+import { useShellVerbs } from '../store/shellVerbs';
 import {
   AppWindow, ArrowDownUp, CheckSquare, ClipboardCopy, ClipboardPaste, Columns2, Copy, Eye, FileArchive, FilePlus, Filter, FolderInput, FolderOpen,
   FolderPlus, FolderSearch, Image as ImageIcon, Info, LayoutGrid, List, Pencil, Pin, PinOff, Plus, RefreshCw, Scissors, SquareArrowOutUpRight,
@@ -161,11 +162,12 @@ function customItems(scope: 'file' | 'folder' | 'bg', paths: string[]): MenuItem
   return [{ sep: true }, ...list.map((c): MenuItem => ({ label: c.label, icon: AppWindow, img: appIcon(c.program), run: () => { void runCustomEntry(c, paths).catch((e) => toast(String(e), 'error')); } }))];
 }
 
-/** entries of installed programs that the user turned on (Settings > Context menu > Programs' menu entries) */
-function shellItems(scope: 'file' | 'folder' | 'bg', paths: string[]): MenuItem[] {
-  const list = getSettings().shellEntries.filter((e) => e.scope === scope);
-  if (!list.length) return [];
-  return [{ sep: true }, ...list.map((e): MenuItem => ({ label: e.label, icon: AppWindow, img: appIcon(e.exe), run: () => { for (const p of paths) void api.runShellVerb(e.command, p).catch((err) => toast(String(err), 'error')); } }))];
+const norm = (x: string) => x.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+/** Windows menu entries of installed programs (not hidden in Settings) for this kind of item; entries that repeat a label already in the menu are left out */
+function shellItems(scope: 'file' | 'folder' | 'bg', paths: string[], taken: Set<string>): MenuItem[] {
+  const hidden = getSettings().shellHidden;
+  const list = useShellVerbs.getState().list.filter((v) => v.scope === scope && !hidden.includes(v.id) && !taken.has(norm(v.label)));
+  return list.map((v): MenuItem => ({ label: v.label, icon: AppWindow, img: appIcon(v.exe), run: () => { for (const p of paths) void api.runShellVerb(v.command, p).catch((err) => toast(String(err), 'error')); } }));
 }
 
 /** starts a program once per path (editors open every file; a folder opens as a project) */
@@ -180,7 +182,7 @@ function openWithItems(paths: string[], foldersOnly: boolean, entries: Entry[]):
   const out: MenuItem[] = []; const seen = new Set<string>();
   const add = (name: string, exe: string, id?: string) => {
     if (seen.has(exe.toLowerCase()) || (id && S.appsHidden.includes(id))) return;
-    seen.add(exe.toLowerCase()); out.push({ label: name, icon: AppWindow, img: appIcon(exe), run: () => launchApp(exe, paths) });
+    seen.add(exe.toLowerCase()); out.push({ label: t('cmd.openWithApp', { name }), icon: AppWindow, img: appIcon(exe), run: () => launchApp(exe, paths) });
   };
   if (foldersOnly) {
     for (const a of st.known) if (a.role === 'editor') add(a.name, a.exe, a.id); // programs that open a folder as a project
@@ -250,12 +252,11 @@ function itemMenuItems(id: PaneId): MenuItem[] {
     if (on('newTab')) items.push({ label: t('cmd.openNewTab'), icon: Plus, run: () => newTab(id, one.path) });
     if (on('newWindow')) items.push({ label: t('cmd.openNewWindow'), icon: SquareArrowOutUpRight, run: () => openNewWindow(one.path) });
     if (on('powershell')) items.push({ label: shellLabel(), icon: Terminal, img: appIcon(POWERSHELL), kbd: 'Ctrl+Alt+T', run: () => openWith('powershell', one.path) });
-    if (on('code') && T.code) more.push({ label: t('cmd.openCode'), icon: Code2, img: appIcon(knownApp('code')?.exe), run: () => openWith('code', one.path) });
   }
-  if ((dirs || sel.every((e) => !e.isDir)) && on('openWith')) {
-    const w = openWithItems(paths, dirs, sel);
-    if (w.length) more.push({ label: t('cmd.openWith'), icon: AppWindow, items: w });
-  }
+  // programs that can open the selection: listed one by one under More options ("Open with Zed", ...)
+  const withApps = (dirs || sel.every((e) => !e.isDir)) && on('openWith') ? openWithItems(paths, dirs, sel) : [];
+  if (one?.isDir && on('code') && T.code && !withApps.some((w) => /\bcode\b/i.test(w.label ?? ''))) withApps.unshift({ label: t('cmd.openCode'), icon: Code2, img: appIcon(knownApp('code')?.exe), run: () => openWith('code', one.path) });
+  more.push(...withApps);
   if (one && !one.isDir && on('preview') && isPreviewable(one)) items.push({ label: t('cmd.preview'), icon: Eye, kbd: 'Space', run: () => previewEntry(one) });
   if (one && p.search) items.push({ label: t('cmd.openLocation'), icon: FolderOpen, run: () => navigate(id, parentOf(one.path) || '', { select: [one.path] }) });
 
@@ -271,7 +272,7 @@ function itemMenuItems(id: PaneId): MenuItem[] {
   }
   if (p.path && !p.search && on('compress')) {
     items.push({ label: t('cmd.zipTo'), icon: FileArchive, img: rarImg, run: () => compressSelection(id, 'zip') });
-    if (T.winrar) more.push({ label: t('cmd.rarTo'), icon: FileArchive, img: rarImg, run: () => compressSelection(id, 'rar') });
+    if (T.winrar) items.push({ label: t('cmd.rarTo'), icon: FileArchive, img: rarImg, run: () => compressSelection(id, 'rar') });
   }
 
   // 3. organise
@@ -279,16 +280,17 @@ function itemMenuItems(id: PaneId): MenuItem[] {
   if (one?.isDir && ex().clip && p.path && !p.search) items.push({ label: t('cmd.pasteInto'), icon: ClipboardPaste, run: () => pasteClipboard(id, one.path) });
   if (one?.isDir && on('pin')) items.push({ label: isPinned(one.path) ? t('cmd.unpin') : t('cmd.pin'), icon: isPinned(one.path) ? PinOff : Pin, run: () => togglePin(one.path) });
   if (getSettings().dockEnabled) items.push({ label: t('cmd.addDock'), icon: DockIcon, run: () => addToDock(paths) });
-  if (dirs && on('customize')) more.push({ label: t('cmd.customizeFolder'), icon: PaletteIcon, run: () => openModal('folderStyle', { paths }) });
-  if (on('tag')) more.push({ label: t('tag.title'), icon: Tag, items: tagMenu(paths) });
-  if (on('random')) more.push({ label: t('cmd.randomRename'), icon: Shuffle, items: randomMenu(id) });
+  if (dirs && on('customize')) items.push({ label: t('cmd.customizeFolder'), icon: PaletteIcon, run: () => openModal('folderStyle', { paths }) });
+  if (on('tag')) items.push({ label: t('tag.title'), icon: Tag, items: tagMenu(paths) });
+  if (on('random')) items.push({ label: t('cmd.randomRename'), icon: Shuffle, items: randomMenu(id) });
   if (getSettings().dualPane && on('otherPane')) more.push({ label: t('cmd.copyOther'), icon: FolderInput, run: () => copyToOtherPane(id, false) }, { label: t('cmd.moveOther'), icon: FolderOutput, run: () => copyToOtherPane(id, true) });
 
   // 4. extras
   if (one && !one.isDir && on('wallpaper') && ['jpg', 'jpeg', 'png', 'bmp'].includes(extOf(one.name))) more.push({ label: t('cmd.setWallpaper'), icon: ImageIcon, run: () => setWallpaper(one.path) });
   if (on('copyPath')) items.push({ label: t('cmd.copyPath'), icon: ClipboardCopy, kbd: 'Ctrl+Shift+C', run: () => copyPaths(id) });
   if (one && on('reveal')) items.push({ label: t('cmd.reveal'), icon: Monitor, img: appIcon(EXPLORER), run: () => revealItem(one.path) });
-  more.push(...customItems(dirs ? 'folder' : 'file', paths), ...shellItems(dirs ? 'folder' : 'file', paths));
+  const taken = new Set([...items, ...more].map((i) => norm(i.label ?? '')));
+  more.push({ sep: true }, ...shellItems(dirs ? 'folder' : 'file', paths, taken), ...customItems(dirs ? 'folder' : 'file', paths));
   if (on('properties')) items.push({ label: t('cmd.properties'), icon: Info, kbd: 'Alt+Enter', run: () => showProperties(id) });
   const rest = tidyMenu(more);
   if (rest.length) items.push({ sep: true }, { label: t('menu.more'), icon: MoreHorizontal, items: rest });
@@ -315,7 +317,7 @@ export function backgroundMenuItems(id: PaneId): MenuItem[] {
   if (on('pin')) items.push({ label: isPinned(path) ? t('cmd.unpin') : t('cmd.pin'), icon: isPinned(path) ? PinOff : Pin, run: () => togglePin(path) });
   if (on('customize') && parentOf(path) !== '') items.push({ label: t('cmd.customizeFolder'), icon: PaletteIcon, run: () => openModal('folderStyle', { paths: [path] }) });
   if (on('copyPath')) items.push({ label: t('cmd.copyPathBtn'), icon: ClipboardCopy, run: () => copyText(path) });
-  items.push(...customItems('bg', [path]), ...shellItems('bg', [path]));
+  items.push(...customItems('bg', [path]), ...shellItems('bg', [path], new Set(items.map((i) => norm(i.label ?? '')))));
   items.push({ sep: true });
   if (on('selectAll')) items.push({ label: t('cmd.selectAll'), icon: CheckSquare, kbd: 'Ctrl+A', run: () => selectAll(id) });
   if (on('properties')) items.push({ label: t('cmd.properties'), icon: Info, run: () => showProperties(id) });

@@ -1,0 +1,68 @@
+import { createEffect, createMemo, createSignal } from "solid-js";
+import { listen } from "@tauri-apps/api/event";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import { api, errMsg, type Settings } from "./ipc";
+
+const DEFAULTS: Settings = {
+  theme: "system", language: "system", showTray: true, closeToTray: true, startWithWindows: false,
+  shortcuts: [], shortcutsPaused: false, defaultMode: "rectangle", quickMarkup: true, autoCopy: true,
+  autoSave: false, saveDir: "", format: "png", jpegQuality: 90, notifications: true, delay: 0, magnetic: true,
+  ocrLanguage: "auto", ocrAutoCopy: true, ocrKeepBreaks: true, ocrDetectSensitive: true, recordingDir: "",
+};
+
+export const [settings, setSettings] = createSignal<Settings>(DEFAULTS);
+const [sysDark, setSysDark] = createSignal(matchMedia("(prefers-color-scheme: dark)").matches);
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (e) => setSysDark(e.matches));
+
+export const resolvedTheme = createMemo<"light" | "dark">(() => {
+  const t = settings().theme;
+  return t === "system" ? (sysDark() ? "dark" : "light") : t;
+});
+
+// ---------------------------------------------------------------- toasts
+export interface ToastItem { id: number; kind: "info" | "error"; message: string }
+export const [toasts, setToasts] = createSignal<ToastItem[]>([]);
+let toastId = 1;
+export function toast(message: string, kind: "info" | "error" = "info") {
+  const id = toastId++;
+  setToasts((l) => [...l, { id, kind, message }]);
+  setTimeout(() => setToasts((l) => l.filter((x) => x.id !== id)), kind === "error" ? 6000 : 2600);
+}
+
+// ---------------------------------------------------------------- settings
+export async function loadSettings() {
+  try { setSettings(await api.getSettings()); } catch (e) { toast(errMsg(e), "error"); }
+}
+
+/** Persist a change. The backend validates (e.g. shortcut conflicts) and may refuse it. */
+export async function patch(p: Partial<Settings>): Promise<boolean> {
+  try {
+    setSettings(await api.updateSettings({ ...settings(), ...p }));
+    return true;
+  } catch (e) {
+    toast(errMsg(e), "error");
+    await loadSettings();
+    return false;
+  }
+}
+
+/** Theme, accent colour and live updates. Call once per window, inside the component tree. */
+export function useAppChrome(listenToasts = false) {
+  void loadSettings();
+  void listen<Settings>("settings-changed", (e) => setSettings(e.payload));
+  if (listenToasts) void listen<{ kind: "info" | "error"; message: string }>("toast", (e) => toast(e.payload.message, e.payload.kind));
+
+  createEffect(resolvedTheme, (th) => { document.documentElement.dataset.theme = th; });
+  createEffect(
+    () => settings().theme,
+    (t) => { void getCurrentWindow().setTheme(t === "system" ? null : t).catch(() => {}); },
+  );
+  const accent = async () => {
+    try {
+      const c = await api.accent();
+      if (c) document.documentElement.style.setProperty("--accent", c);
+    } catch { /* keep default */ }
+  };
+  void accent();
+  window.addEventListener("focus", () => void accent());
+}

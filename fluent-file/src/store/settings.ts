@@ -59,7 +59,7 @@ export interface Settings {
   nativeMenu: boolean;
   /** command line started by "Open in PowerShell" */
   shellApp: ShellApp;
-  shellEntries: { id: string; label: string; scope: 'file' | 'folder' | 'bg'; command: string; exe: string }[];
+  shellHidden: string[];
   customMenu: { id: string; label: string; program: string; args: string; scope: 'file' | 'folder' | 'any' | 'bg' }[];
   density: 'comfortable' | 'compact';
   /** the language in use; with langMode 'system' it follows the Windows display language */
@@ -107,7 +107,7 @@ function systemLang(): 'en' | 'vi' {
 export const resolveLang = (mode: 'system' | 'en' | 'vi'): 'en' | 'vi' => (mode === 'system' ? systemLang() : mode);
 
 export const DEFAULTS: Settings = {
-  theme: 'system', seed: AUTO_SEED, font: 'system', effect: 'mica', driveStyle: 'bar', colorIcons: true, winIcons: false, appViewer: false, shellEntries: [], shellApp: 'auto', nativeMenu: false, dockEnabled: true, unpinned: [], dateFmt: 'auto', dateCustom: 'dd/MM/yyyy HH:mm', timeFmt: 'auto', showSeconds: false, autoFitCols: false, sidebarW: 240, quickOrder: [], uiFont: 14, listFont: 14, startTab: 'home', startPath: '', folderSizes: true, menu: {}, customMenu: [], openApps: [], appsHidden: [], density: 'comfortable',
+  theme: 'system', seed: AUTO_SEED, font: 'system', effect: 'mica', driveStyle: 'bar', colorIcons: true, winIcons: false, appViewer: false, shellHidden: [], shellApp: 'auto', nativeMenu: false, dockEnabled: true, unpinned: [], dateFmt: 'auto', dateCustom: 'dd/MM/yyyy HH:mm', timeFmt: 'auto', showSeconds: false, autoFitCols: false, sidebarW: 240, quickOrder: [], uiFont: 14, listFont: 14, startTab: 'home', startPath: '', folderSizes: true, menu: {}, customMenu: [], openApps: [], appsHidden: [], density: 'comfortable',
   lang: systemLang(), langMode: 'system',
   view: 'details', sortKey: 'name', sortDir: 'asc', groupBy: 'none',
   showHidden: false, showExt: true, showChecks: false, showNav: true, showDetails: false, autoExpandTree: false,
@@ -139,7 +139,8 @@ function load(): Settings {
     if (!Array.isArray(s.customMenu)) s.customMenu = [];
     if (!Array.isArray(s.openApps)) s.openApps = [];
     if (!Array.isArray(s.appsHidden)) s.appsHidden = [];
-    if (!Array.isArray(s.shellEntries)) s.shellEntries = [];
+    if (!Array.isArray(s.shellHidden)) s.shellHidden = [];
+    delete (s as { shellEntries?: unknown }).shellEntries; // replaced: every entry is listed unless it is hidden
     if (!['auto', 'pwsh', 'winps', 'terminal', 'cmd'].includes(s.shellApp)) s.shellApp = 'auto';
     delete (s as { randomStyles?: unknown }).randomStyles; // custom random rename styles were removed
     if (!Array.isArray(s.unpinned)) s.unpinned = [];

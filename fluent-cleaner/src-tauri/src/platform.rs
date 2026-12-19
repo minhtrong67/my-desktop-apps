@@ -49,6 +49,20 @@ pub fn drive_usage(root: &str) -> (u64, u64) {
         .unwrap_or((0, 0))
 }
 
+/// Worker threads for scanning: few on spinning disks (seeks hurt), many on SSDs.
+pub fn scan_threads(root: &str) -> usize {
+    let key = crate::common::norm_key(root);
+    let hdd = drives().iter().any(|d| {
+        d.kind == "HDD" && (key == crate::common::norm_key(&d.path) || key.starts_with(&crate::common::norm_key(&d.path)))
+    });
+    let cores = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4);
+    if hdd {
+        2
+    } else {
+        (cores * 2).clamp(4, 12)
+    }
+}
+
 #[cfg(windows)]
 mod imp {
     use super::*;

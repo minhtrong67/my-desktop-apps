@@ -5,6 +5,7 @@ mod db;
 mod error;
 mod guard;
 mod history;
+mod icons;
 mod index;
 mod platform;
 mod scan;
@@ -150,9 +151,10 @@ async fn scan_start(app: AppHandle, state: State<'_, AppState>, root: String) ->
     let cancel = state.begin("scan")?;
     let emit = emitter(&app);
     let drive = platform::drive_usage(&root);
+    let workers = platform::scan_threads(&root);
     let data = {
         let (root, cancel, emit) = (root.clone(), cancel.clone(), emit.clone());
-        blocking(move || scan::run_scan(&root, drive, &cancel, &emit)).await?
+        blocking(move || scan::run_scan(&root, drive, workers, &cancel, &emit)).await?
     };
     let mut summary = data.summary(None);
     if data.complete {
@@ -381,7 +383,7 @@ fn journal_clear(state: State<'_, AppState>) -> Res<()> {
 
 #[tauri::command]
 async fn apps_list() -> Res<Vec<apps::InstalledApp>> {
-    blocking(|| Ok(apps::installed_apps())).await
+    blocking(|| Ok(apps::installed_apps_with_icons())).await
 }
 
 #[tauri::command]
@@ -460,6 +462,13 @@ pub fn run() {
                 live: index::Live::default(),
             };
             app.manage(state);
+            // Safety net: the window starts hidden and the UI shows it once styled.
+            if let Some(win) = app.get_webview_window("main") {
+                std::thread::spawn(move || {
+                    std::thread::sleep(std::time::Duration::from_secs(4));
+                    let _ = win.show();
+                });
+            }
             // Resume live index watchers off the UI thread so start-up stays fast.
             let handle = app.handle().clone();
             std::thread::spawn(move || {

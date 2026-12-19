@@ -250,8 +250,9 @@ pub async fn set_autostart(app: AppHandle, enabled: bool) -> Res<bool> {
 
 /// Called by the settings window after its first paint: applies Mica and shows it.
 #[tauri::command]
-pub async fn main_ready(app: AppHandle, dark: bool) -> Res<bool> {
+pub async fn main_ready(app: AppHandle, dark: bool, system: bool) -> Res<bool> {
     let Some(w) = app.get_webview_window("main") else { return Ok(false) };
+    apply_theme(&w, dark, system);
     let ok = window_vibrancy::apply_mica(&w, Some(dark)).is_ok();
     MICA.store(ok, Relaxed);
     let _ = w.show();
@@ -260,13 +261,27 @@ pub async fn main_ready(app: AppHandle, dark: bool) -> Res<bool> {
 }
 
 #[tauri::command]
-pub async fn set_backdrop(app: AppHandle, dark: bool) -> Res<()> {
-    if MICA.load(Relaxed) {
-        if let Some(w) = app.get_webview_window("main") {
+pub async fn set_backdrop(app: AppHandle, dark: bool, system: bool) -> Res<()> {
+    if let Some(w) = app.get_webview_window("main") {
+        apply_theme(&w, dark, system);
+        if MICA.load(Relaxed) {
             let _ = window_vibrancy::apply_mica(&w, Some(dark));
         }
     }
     Ok(())
+}
+
+/// Keeps the native window theme (and so the Mica tone) in sync with the UI.
+/// In "system" mode the window follows Windows, otherwise it is forced.
+fn apply_theme(w: &tauri::WebviewWindow, dark: bool, system: bool) {
+    let theme = if system {
+        None
+    } else if dark {
+        Some(tauri::Theme::Dark)
+    } else {
+        Some(tauri::Theme::Light)
+    };
+    let _ = w.set_theme(theme);
 }
 
 #[tauri::command]

@@ -20,7 +20,7 @@ pub fn show(hwnd: HWND, path: &str) -> Result<(), String> {
         let ctx: IContextMenu = item.BindToHandler(None::<&IBindCtx>, &BHID_SFUIObject).map_err(|e| e.to_string())?;
         let menu = CreatePopupMenu().map_err(|e| e.to_string())?;
         let result = (|| -> Result<(), String> {
-            ctx.QueryContextMenu(menu, 0, 1, 0x7FFF, CMF_NORMAL).map_err(|e| e.to_string())?;
+            ctx.QueryContextMenu(menu, 0, 1, 0x7FFF, CMF_NORMAL).ok().map_err(|e| e.to_string())?; // HRESULT -> Result
             let mut pt = POINT::default();
             GetCursorPos(&mut pt).map_err(|e| e.to_string())?;
             let _ = SetForegroundWindow(hwnd);

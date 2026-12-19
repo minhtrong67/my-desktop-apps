@@ -213,6 +213,7 @@ export interface InstalledApp {
   install_date: string;
   scope: string;
   can_uninstall: boolean;
+  icon?: string | null;
 }
 export interface FootItem {
   path: string;
@@ -233,6 +234,7 @@ export interface StartupEntry {
   location: string;
   scope: string;
   enabled: boolean;
+  icon?: string | null;
 }
 export interface ChangeRow {
   id: number;

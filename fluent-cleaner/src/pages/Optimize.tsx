@@ -1,28 +1,56 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { api, errText, type ChangeRow, type StartupEntry, type SysInfo } from "../lib/api";
 import { useApp } from "../lib/app";
+import { useT } from "../lib/settings";
 import { fmtDate, fmtSize, pct } from "../lib/format";
-import { Bar, PageHead, Spinner, StatusBadge, Switch, useConfirm } from "../components/ui";
-import { Recycle, Shield, Undo } from "../components/icons";
+import { Badge, Bar, DataList, Empty, PageHead, Spinner, Switch, Tabs, Tile, useConfirm, type Col } from "../components/ui";
+import { AppIcon } from "../components/visual";
+import { Bolt, Clock, Cpu, Disk, Recycle, Rocket, Undo } from "../components/icons";
+
+type Tab = "startup" | "tools" | "system" | "changes";
+
+function ToolCard({ icon, color, title, text, children }: { icon: ReactNode; color: string; title: string; text: string; children: ReactNode }) {
+  return (
+    <div className="card pad stack" style={{ gap: 10 }}>
+      <div className="row" style={{ gap: 12 }}>
+        <Tile icon={icon} color={color} />
+        <div className="grow">
+          <b>{title}</b>
+          <div className="faint ell">{text}</div>
+        </div>
+      </div>
+      <div className="row-wrap">{children}</div>
+    </div>
+  );
+}
 
 function Info({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div className="stack" style={{ gap: 0 }}>
-      <span className="muted">{label}</span>
+      <span className="faint">{label}</span>
       <span className="sel">{value || "—"}</span>
     </div>
   );
 }
 
 export default function Optimize() {
+  const t = useT();
   const { toast } = useApp();
+  const [tab, setTab] = useState<Tab>("startup");
   const [info, setInfo] = useState<SysInfo | null>(null);
   const [startup, setStartup] = useState<StartupEntry[] | null>(null);
   const [changes, setChanges] = useState<ChangeRow[]>([]);
   const [ask, dialog] = useConfirm();
 
   const loadChanges = useCallback(() => api.changes().then(setChanges).catch(() => {}), []);
-  const loadStartup = useCallback(() => api.startup().then(setStartup).catch((e) => toast("error", errText(e))), [toast]);
+  const loadStartup = useCallback(
+    () =>
+      api.startup().then(setStartup).catch((e) => {
+        setStartup([]);
+        toast("error", errText(e));
+      }),
+    [toast],
+  );
 
   useEffect(() => {
     api.systemInfo().then(setInfo).catch((e) => toast("error", errText(e)));
@@ -47,7 +75,7 @@ export default function Optimize() {
       await api.revert(c.id);
       loadChanges();
       loadStartup();
-      toast("ok", "Restored");
+      toast("ok", t("Restored"));
     } catch (e) {
       toast("error", errText(e));
     }
@@ -56,186 +84,169 @@ export default function Optimize() {
   const emptyBin = async () => {
     if (!info) return;
     const ok = await ask({
-      title: "Empty the Recycle Bin?",
-      confirm: "Empty",
+      title: t("Empty the Recycle Bin?"),
+      confirm: t("Empty"),
       danger: true,
-      body: (
-        <p>
-          {info.recycle_items} item(s) · {fmtSize(info.recycle_size)} will be deleted for good.
-        </p>
-      ),
+      body: <p className="muted">{t("{n} items · {size}", { n: info.recycle_items, size: fmtSize(info.recycle_size) })}</p>,
     });
     if (!ok) return;
     try {
       await api.emptyRecycle();
       setInfo({ ...info, recycle_items: 0, recycle_size: 0 });
-      toast("ok", "Recycle Bin emptied");
+      toast("ok", t("Recycle Bin emptied"));
     } catch (e) {
       toast("error", errText(e));
     }
   };
 
-  return (
-    <div className="page">
-      <PageHead title="Optimize" sub="Safe Windows tools. Protected services and security settings are never changed." />
+  const startCols: Col<StartupEntry>[] = [
+    {
+      key: "n",
+      label: t("App"),
+      width: "minmax(200px,1fr)",
+      render: (s) => (
+        <>
+          <AppIcon name={s.name} src={s.icon} />
+          <div style={{ minWidth: 0 }} title={s.command}>
+            <div className="ell">{s.name}</div>
+            <div className="ell faint">{s.command}</div>
+          </div>
+        </>
+      ),
+    },
+    { key: "sc", label: t("For"), width: "110px", render: (s) => <Badge>{s.scope === "user" ? t("You") : t("All users")}</Badge> },
+    { key: "on", label: t("Run at sign-in"), width: "120px", right: true, render: (s) => <Switch on={s.enabled} onChange={(v) => setEnabled(s, v)} label={s.name} /> },
+  ];
 
-      <section className="stack">
-        <h2>Storage</h2>
-        <div className="grid-auto">
-          <div className="card card-pad stack">
-            <div className="row">
-              <Recycle className="ico" style={{ width: 22, height: 22, color: "var(--accent)" }} />
-              <b className="grow">Recycle Bin</b>
-            </div>
-            <div className="muted num">{info ? `${info.recycle_items} items · ${fmtSize(info.recycle_size)}` : "Checking…"}</div>
-            <div className="row-wrap">
-              <button className="btn" onClick={() => tool("recycle")}>
-                Open
-              </button>
-              <button className="btn" disabled={!info || info.recycle_items === 0} onClick={emptyBin}>
-                Empty
-              </button>
-            </div>
-          </div>
-          <div className="card card-pad stack">
-            <b>Windows storage</b>
-            <div className="muted">Built-in storage overview and cleanup recommendations.</div>
-            <div className="row-wrap">
-              <button className="btn" onClick={() => tool("storage")}>
-                Storage settings
-              </button>
-              <button className="btn" onClick={() => tool("storage_sense")}>
-                Storage Sense
-              </button>
-            </div>
-          </div>
-          <div className="card card-pad stack">
-            <b>Disk tools</b>
-            <div className="muted">Classic Windows cleanup and drive optimization.</div>
-            <div className="row-wrap">
-              <button className="btn" onClick={() => tool("cleanmgr")}>
-                Disk Cleanup
-              </button>
-              <button className="btn" onClick={() => tool("defrag")}>
-                Optimize drives
-              </button>
-            </div>
+  const changeCols: Col<ChangeRow>[] = [
+    {
+      key: "n",
+      label: t("Change"),
+      width: "minmax(200px,1fr)",
+      render: (c) => (
+        <div style={{ minWidth: 0 }}>
+          <div className="ell">{c.label}</div>
+          <div className="ell faint">
+            {c.before} → {c.after}
           </div>
         </div>
-      </section>
-
-      <section className="stack">
-        <div className="row">
-          <h2 className="grow">Startup apps</h2>
-          <button className="btn btn-sm" onClick={() => tool("startup_apps")}>
-            Windows settings
-          </button>
-        </div>
-        <p className="muted">Turn off apps you don't need at sign-in. The original setting is saved, so you can restore it below.</p>
-        {startup === null ? (
-          <Spinner />
-        ) : startup.length === 0 ? (
-          <div className="muted">No startup entries found.</div>
+      ),
+    },
+    { key: "d", label: t("When"), width: "160px", render: (c) => <span className="muted">{fmtDate(c.ts, true)}</span> },
+    {
+      key: "a",
+      width: "110px",
+      right: true,
+      render: (c) =>
+        c.reverted ? (
+          <Badge>{t("Restored")}</Badge>
         ) : (
-          <div className="card">
-            <table className="t">
-              <tbody>
-                {startup.map((s) => (
-                  <tr key={s.id}>
-                    <td>
-                      <div className="cell" title={s.command}>
-                        <span>{s.name}</span>
-                        <span className="faint">{s.command}</span>
-                      </div>
-                    </td>
-                    <td className="fit">
-                      <StatusBadge>{s.scope === "user" ? "You" : "All users"}</StatusBadge>
-                    </td>
-                    <td className="fit faint">{s.location}</td>
-                    <td className="fit">
-                      <Switch on={s.enabled} onChange={(v) => setEnabled(s, v)} label={`Start ${s.name} at sign-in`} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
+          <button className="btn btn-sm" onClick={() => revert(c)}>
+            <Undo /> {t("Restore")}
+          </button>
+        ),
+    },
+  ];
 
-      {changes.length > 0 && (
-        <section className="stack">
-          <h2>Change history</h2>
-          <div className="card">
-            <table className="t">
-              <tbody>
-                {changes.map((c) => (
-                  <tr key={c.id}>
-                    <td>
-                      <div className="cell">
-                        <span>{c.label}</span>
-                        <span className="faint">
-                          {c.before} → {c.after}
-                        </span>
-                      </div>
-                    </td>
-                    <td className="fit muted">{fmtDate(c.ts, true)}</td>
-                    <td className="fit">
-                      {c.reverted ? (
-                        <StatusBadge>Restored</StatusBadge>
-                      ) : (
-                        <button className="btn btn-sm" onClick={() => revert(c)}>
-                          <Undo /> Restore
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+  return (
+    <div className="wrap-fill">
+      <PageHead title={t("Optimize")} sub={t("Safe Windows tools. Nothing protected is touched.")}>
+        <Tabs
+          value={tab}
+          options={[
+            { value: "startup", label: t("Startup") },
+            { value: "tools", label: t("Tools") },
+            { value: "system", label: t("System") },
+            { value: "changes", label: t("Changes") },
+          ]}
+          onChange={setTab}
+        />
+      </PageHead>
+
+      {tab === "startup" && (
+        <>
+          <div className="row-wrap">
+            <span className="muted grow">{t("Turn off apps you don't need at sign-in.")}</span>
+            <button className="btn" onClick={() => tool("startup_apps")}>
+              {t("Windows settings")}
+            </button>
           </div>
-        </section>
+          {startup === null ? (
+            <Empty icon={<Spinner big />} title={t("Loading…")} />
+          ) : (
+            <DataList cols={startCols} rows={startup} rowKey={(s) => s.id} rowHeight={52} empty={<Empty icon={<Rocket />} title={t("No startup apps")} />} />
+          )}
+        </>
       )}
 
-      <section className="stack">
-        <h2>System</h2>
-        {!info ? (
-          <Spinner />
+      {tab === "tools" && (
+        <div className="scroll" style={{ margin: "0 -4px", padding: "0 4px" }}>
+          <div className="grid grid-3">
+            <ToolCard icon={<Recycle />} color="#ca5010" title={t("Recycle Bin")} text={info ? t("{n} items · {size}", { n: info.recycle_items, size: fmtSize(info.recycle_size) }) : "…"}>
+              <button className="btn" onClick={() => tool("recycle")}>
+                {t("Open")}
+              </button>
+              <button className="btn" disabled={!info || info.recycle_items === 0} onClick={emptyBin}>
+                {t("Empty")}
+              </button>
+            </ToolCard>
+            <ToolCard icon={<Disk />} color="#0078d4" title={t("Windows storage")} text={t("Overview and recommendations")}>
+              <button className="btn" onClick={() => tool("storage")}>
+                {t("Storage")}
+              </button>
+              <button className="btn" onClick={() => tool("storage_sense")}>
+                {t("Storage Sense")}
+              </button>
+            </ToolCard>
+            <ToolCard icon={<Bolt />} color="#8764b8" title={t("Disk tools")} text={t("Cleanup and drive optimizing")}>
+              <button className="btn" onClick={() => tool("cleanmgr")}>
+                {t("Disk Cleanup")}
+              </button>
+              <button className="btn" onClick={() => tool("defrag")}>
+                {t("Optimize drives")}
+              </button>
+            </ToolCard>
+            <ToolCard icon={<Cpu />} color="#10893e" title={t("Task Manager")} text={t("Processes and performance")}>
+              <button className="btn" onClick={() => tool("taskmgr")}>
+                {t("Open")}
+              </button>
+            </ToolCard>
+          </div>
+        </div>
+      )}
+
+      {tab === "system" &&
+        (!info ? (
+          <Empty icon={<Spinner big />} title={t("Loading…")} />
         ) : (
-          <div className="card card-pad stack">
-            <div className="grid-auto" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))" }}>
+          <div className="stack">
+            <div className="card pad" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: 16 }}>
               <Info label="Windows" value={`${info.os} ${info.version}`} />
-              <Info label="Build" value={info.build} />
-              <Info label="Architecture" value={info.arch} />
-              <Info label="Computer" value={info.computer} />
-              <Info label="Processor" value={`${info.cpu} (${info.cores} threads)`} />
-              <Info label="Memory" value={`${fmtSize(info.ram_used)} of ${fmtSize(info.ram_total)} used`} />
+              <Info label={t("Build")} value={info.build} />
+              <Info label={t("Architecture")} value={info.arch} />
+              <Info label={t("Computer")} value={info.computer} />
+              <Info label={t("Processor")} value={`${info.cpu} (${info.cores})`} />
+              <Info label={t("Memory")} value={`${fmtSize(info.ram_used)} / ${fmtSize(info.ram_total)}`} />
             </div>
-            <div className="stack" style={{ gap: 8 }}>
+            <div className="card pad stack" style={{ gap: 12 }}>
               {info.drives.map((d) => (
-                <div key={d.path} className="row">
-                  <span style={{ width: 160 }}>
+                <div key={d.path} className="row" style={{ gap: 14 }}>
+                  <span style={{ width: 120 }}>
                     {d.path.replace(/\\$/, "")} <span className="faint">{d.kind}</span>
                   </span>
                   <div className="grow">
                     <Bar value={pct(d.total - d.free, d.total)} />
                   </div>
-                  <span className="num muted" style={{ width: 190, textAlign: "right" }}>
-                    {fmtSize(d.free)} free of {fmtSize(d.total)}
+                  <span className="num muted" style={{ width: 180, textAlign: "right" }}>
+                    {t("{size} free", { size: fmtSize(d.free) })} / {fmtSize(d.total)}
                   </span>
                 </div>
               ))}
             </div>
-            <div className="row muted">
-              <Shield className="ico" />
-              <span>Task Manager and other Windows tools open in their own windows.</span>
-              <button className="btn btn-sm" onClick={() => tool("taskmgr")}>
-                Task Manager
-              </button>
-            </div>
           </div>
-        )}
-      </section>
+        ))}
+
+      {tab === "changes" && <DataList cols={changeCols} rows={changes} rowKey={(c) => String(c.id)} rowHeight={52} empty={<Empty icon={<Clock />} title={t("No changes yet")} />} />}
       {dialog}
     </div>
   );

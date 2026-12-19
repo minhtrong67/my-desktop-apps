@@ -1,34 +1,18 @@
-import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
-import {
-  api,
-  errText,
-  pickFolders,
-  type CleanupGroup,
-  type DupGroup,
-  type EmptyDir,
-  type ExecItem,
-  type FileRec,
-  type JournalRow,
-} from "../lib/api";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { api, errText, pickFolders, type CleanupGroup, type DupGroup, type EmptyDir, type ExecItem, type FileRec, type JournalRow } from "../lib/api";
 import { useApp, useTaskProgress } from "../lib/app";
-import { baseName, fmtDate, fmtNum, fmtSize, parentDir } from "../lib/format";
-import { useSettings } from "../lib/settings";
-import { Empty, PageHead, Progress, Seg, Spinner, StatusBadge, useConfirm } from "../components/ui";
-import { Broom, Check, Folder, Plus, Stop, Trash } from "../components/icons";
+import { baseName, fmtDate, fmtNum, fmtSize, PALETTE, parentDir } from "../lib/format";
+import { useSettings, useT } from "../lib/settings";
+import { Badge, Checkbox, DataList, Empty, NumberBox, PageHead, Progress, Spinner, Stat, Tabs, Tile, useConfirm, type Col } from "../components/ui";
+import { FileTile } from "../components/visual";
+import { Broom, Check, ChevronDown, Download, Eraser, Globe, Layers, Plus, Recycle, Stop, Trash } from "../components/icons";
 import { RowActions } from "../components/file-actions";
 
 type Tab = "smart" | "dups" | "large" | "empty" | "journal";
 
-const TABS: { value: Tab; label: string }[] = [
-  { value: "smart", label: "Smart cleanup" },
-  { value: "dups", label: "Duplicates" },
-  { value: "large", label: "Large files" },
-  { value: "empty", label: "Empty folders" },
-  { value: "journal", label: "Journal" },
-];
-
-/** Shared run-the-cleanup logic: confirm, execute, report. */
+/** Confirm, run and report a cleanup. */
 function useCleaner(onDone: () => void) {
+  const t = useT();
   const { toast } = useApp();
   const { settings } = useSettings();
   const [ask, dialog] = useConfirm();
@@ -40,15 +24,13 @@ function useCleaner(onDone: () => void) {
     const total = items.reduce((s, i) => s + i.size, 0);
     const perm = settings.deleteMode === "permanent";
     const ok = await ask({
-      title: perm ? "Delete permanently?" : "Move to Recycle Bin?",
-      confirm: perm ? "Delete" : "Clean up",
+      title: perm ? t("Delete permanently?") : t("Move to Recycle Bin?"),
+      confirm: perm ? t("Delete") : t("Clean up"),
       danger: perm,
       body: (
         <>
-          <p>
-            {fmtNum(items.length)} item(s) · about {fmtSize(total)}
-          </p>
-          <p className="muted">{perm ? "Permanent deletion cannot be undone." : "Items go to the Recycle Bin. Empty it to free the space."}</p>
+          <p>{t("{n} items · {size}", { n: fmtNum(items.length), size: fmtSize(total) })}</p>
+          <p className="muted">{perm ? t("This cannot be undone.") : t("Empty the Recycle Bin to free the space.")}</p>
         </>
       ),
     });
@@ -56,7 +38,7 @@ function useCleaner(onDone: () => void) {
     setRunning(true);
     try {
       const r = await api.exec(items, settings.deleteMode);
-      toast(r.failed.length ? "info" : "ok", `${fmtSize(r.freed)} ${perm ? "freed" : "moved to the Recycle Bin"}${r.failed.length ? ` · ${r.failed.length} in use or blocked` : ""}`);
+      toast(r.failed.length ? "info" : "ok", `${fmtSize(r.freed)}${r.failed.length ? ` · ${t("{n} failed", { n: r.failed.length })}` : ""}`);
       onDone();
     } catch (e) {
       toast("error", errText(e));
@@ -68,28 +50,63 @@ function useCleaner(onDone: () => void) {
 }
 
 export default function Cleanup() {
-  const [tab, setTab] = useState<Tab>("smart");
+  const t = useT();
   const { settings } = useSettings();
+  const [tab, setTab] = useState<Tab>("smart");
   return (
-    <div className="page">
-      <PageHead title="Cleanup" sub="Review what was found. Nothing is removed until you confirm.">
-        <StatusBadge kind={settings.deleteMode === "trash" ? "ok" : "warn"}>
-          {settings.deleteMode === "trash" ? "Recycle Bin first" : "Permanent delete"}
-        </StatusBadge>
+    <div className="wrap-fill">
+      <PageHead title={t("Cleanup")} sub={t("Nothing is removed until you confirm.")}>
+        <Badge kind={settings.deleteMode === "trash" ? "ok" : "warn"}>{settings.deleteMode === "trash" ? t("Recycle Bin") : t("Permanent")}</Badge>
       </PageHead>
-      <Seg value={tab} options={TABS} onChange={setTab} />
+      <Tabs
+        value={tab}
+        onChange={setTab}
+        options={[
+          { value: "smart", label: t("Smart") },
+          { value: "dups", label: t("Duplicates") },
+          { value: "large", label: t("Large files") },
+          { value: "empty", label: t("Empty folders") },
+          { value: "journal", label: t("Journal") },
+        ]}
+      />
       {tab === "smart" && <Smart />}
       {tab === "dups" && <Dups />}
       {tab === "large" && <Large />}
-      {tab === "empty" && <Empty_ />}
+      {tab === "empty" && <EmptyDirs />}
       {tab === "journal" && <Journal />}
     </div>
   );
 }
 
-// ---------- smart cleanup ----------
+function ActionBar({ size, count, unit, busy, label, onClick, hint }: { size?: number; count: number; unit: string; busy: boolean; label: string; onClick: () => void; hint?: string }) {
+  const t = useT();
+  if (count === 0) return null;
+  return (
+    <div className="actionbar fade-in">
+      <span className="grow">
+        {size != null && <b className="num">{fmtSize(size)}</b>} <span className="muted">· {fmtNum(count)} {unit}</span>
+      </span>
+      {busy && <span className="muted ell" style={{ maxWidth: 240 }}>{hint ?? t("Working…")}</span>}
+      <button className="btn btn-primary" disabled={busy} onClick={onClick}>
+        <Trash /> {label}
+      </button>
+    </div>
+  );
+}
+
+function groupIcon(key: string): ReactNode {
+  if (/temp|log|dump|report/i.test(key)) return <Eraser />;
+  if (/browser/i.test(key)) return <Globe />;
+  if (/download/i.test(key)) return <Download />;
+  if (/recycle/i.test(key)) return <Recycle />;
+  if (/cache/i.test(key)) return <Layers />;
+  return <Broom />;
+}
+
+// ---------- smart ----------
 
 function Smart() {
+  const t = useT();
   const { toast } = useApp();
   const { settings } = useSettings();
   const [groups, setGroups] = useState<CleanupGroup[] | null>(null);
@@ -102,21 +119,24 @@ function Smart() {
     try {
       const g = await api.cleanupScan(settings.downloadDays);
       setGroups(g);
-      // Safe groups start selected; downloads need an explicit choice.
       setSel(new Set(g.filter((x) => x.risk === "safe").flatMap((x) => x.items.filter((i) => i.selectable).map((i) => i.id))));
     } catch (e) {
-      toast("error", errText(e));
+      const m = errText(e);
+      if (m !== "Cancelled") toast("error", m);
     } finally {
       setBusy(false);
     }
   }, [settings.downloadDays, toast]);
 
+  useEffect(() => {
+    scan();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const cleaner = useCleaner(() => {
     scan();
   });
-
   const chosen = useMemo(() => (groups ?? []).flatMap((g) => g.items).filter((i) => sel.has(i.id)), [groups, sel]);
-  const chosenSize = chosen.reduce((s, i) => s + i.size, 0);
 
   const toggleGroup = (g: CleanupGroup, on: boolean) => {
     const n = new Set(sel);
@@ -124,34 +144,15 @@ function Smart() {
     setSel(n);
   };
 
-  if (groups === null) {
+  if (!groups) {
     return (
-      <div className="card card-pad stack" style={{ maxWidth: 560 }}>
-        <div className="row">
-          <Broom className="ico" style={{ width: 28, height: 28, color: "var(--accent)" }} />
-          <div className="grow">
-            <b>Find files you can remove</b>
-            <div className="muted">Checks temp files, caches, update leftovers, browsers and downloads.</div>
-          </div>
-        </div>
-        {busy ? (
-          <>
-            <Progress />
-            <div className="row">
-              <span className="muted grow">Looking…</span>
-              <button className="btn btn-sm" onClick={() => api.cancel("cleanup")}>
-                <Stop /> Stop
-              </button>
-            </div>
-          </>
-        ) : (
-          <div>
-            <button className="btn btn-accent" onClick={scan}>
-              Scan now
-            </button>
-          </div>
+      <Empty icon={<Spinner big />} title={t("Looking for junk…")} text={t("Temp files, caches, browsers and downloads.")}>
+        {busy && (
+          <button className="btn" onClick={() => api.cancel("cleanup")}>
+            <Stop /> {t("Stop")}
+          </button>
         )}
-      </div>
+      </Empty>
     );
   }
 
@@ -159,137 +160,134 @@ function Smart() {
   return (
     <>
       <div className="row-wrap">
-        <div className="stat">
-          <span className="muted">Can be reclaimed</span>
-          <b className="num">{fmtSize(total)}</b>
-        </div>
+        <Stat label={t("Can be freed")} value={fmtSize(total)} />
         <div className="grow" />
         <button className="btn" onClick={scan} disabled={busy}>
-          {busy ? "Scanning…" : "Rescan"}
+          {busy ? t("Scanning…") : t("Scan again")}
         </button>
       </div>
-      <div className="stack">
-        {groups.map((g) => {
-          const sel_ = g.items.filter((i) => i.selectable && sel.has(i.id));
-          const all = g.items.filter((i) => i.selectable).length;
+      <div className="scroll stack" style={{ gap: 10, margin: "0 -6px", padding: "0 6px 6px" }}>
+        {groups.map((g, gi) => {
+          const selectable = g.items.filter((i) => i.selectable);
+          const n = selectable.filter((i) => sel.has(i.id)).length;
           const expanded = open === g.key;
           return (
             <div key={g.key} className="card">
-              <div className="row card-pad" style={{ paddingBottom: expanded ? 8 : 16 }}>
-                <input
-                  type="checkbox"
-                  className="check"
-                  disabled={all === 0}
-                  checked={all > 0 && sel_.length === all}
-                  ref={(el) => {
-                    if (el) el.indeterminate = sel_.length > 0 && sel_.length < all;
-                  }}
-                  onChange={(e) => toggleGroup(g, e.target.checked)}
-                />
-                <div className="grow" onClick={() => setOpen(expanded ? null : g.key)} style={{ cursor: "default" }}>
+              <div className="set-row" style={{ cursor: "default" }} onClick={() => setOpen(expanded ? null : g.key)}>
+                <Checkbox checked={selectable.length > 0 && n === selectable.length} mixed={n > 0 && n < selectable.length} disabled={selectable.length === 0} onChange={(v) => toggleGroup(g, v)} />
+                <Tile icon={groupIcon(g.key)} color={PALETTE[gi % PALETTE.length]} size="sm" />
+                <div className="t">
                   <div className="row">
                     <b>{g.title}</b>
-                    {g.risk === "review" && <StatusBadge kind="warn">Review</StatusBadge>}
+                    {g.risk === "review" && <Badge kind="warn">{t("Review")}</Badge>}
                   </div>
-                  <div className="muted">{g.description}</div>
+                  <div className="d ell">{g.description}</div>
                 </div>
                 <b className="num">{fmtSize(g.total)}</b>
-                <button className="btn btn-sm" onClick={() => setOpen(expanded ? null : g.key)}>
-                  {expanded ? "Hide" : `Details (${g.items.length})`}
-                </button>
+                <ChevronDown style={{ width: 14, height: 14, transform: expanded ? "rotate(180deg)" : undefined, transition: "transform .15s" }} />
               </div>
               {expanded && (
-                <div style={{ borderTop: "1px solid var(--stroke)", maxHeight: 340, overflow: "auto" }}>
-                  {g.items.length === 0 && <div className="muted card-pad">Nothing found.</div>}
-                  <table className="t">
-                    <tbody>
-                      {g.items.map((i) => (
-                        <tr key={i.id}>
-                          <td className="fit">
-                            <input
-                              type="checkbox"
-                              className="check"
-                              disabled={!i.selectable}
-                              checked={sel.has(i.id)}
-                              onChange={(e) => {
-                                const n = new Set(sel);
-                                e.target.checked ? n.add(i.id) : n.delete(i.id);
-                                setSel(n);
-                              }}
-                            />
-                          </td>
-                          <td>
-                            <div className="cell" title={i.path}>
-                              <span>{i.label}</span>
-                              {i.note && <span className="faint">{i.note}</span>}
-                            </div>
-                          </td>
-                          <td className="fit r num">{fmtSize(i.size)}</td>
-                          <td className="fit">
-                            <RowActions path={i.path} canOpen={false} />
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                <div style={{ borderTop: "1px solid var(--stroke)", maxHeight: 320, overflow: "auto", background: "var(--hover)" }}>
+                  {g.items.length === 0 && <div className="muted pad">{t("Nothing found.")}</div>}
+                  {g.items.map((i) => (
+                    <div key={i.id} className="set-row" style={{ minHeight: 44, paddingTop: 6, paddingBottom: 6 }}>
+                      <Checkbox
+                        checked={sel.has(i.id)}
+                        disabled={!i.selectable}
+                        onChange={(v) => {
+                          const s = new Set(sel);
+                          v ? s.add(i.id) : s.delete(i.id);
+                          setSel(s);
+                        }}
+                      />
+                      <div className="t" title={i.path}>
+                        <div className="ell">{i.label}</div>
+                        {i.note && <div className="d ell">{i.note}</div>}
+                      </div>
+                      <span className="num">{fmtSize(i.size)}</span>
+                      <RowActions path={i.path} canOpen={false} />
+                    </div>
+                  ))}
                 </div>
               )}
             </div>
           );
         })}
       </div>
-      <div className="sticky-bar">
-        <span className="grow">
-          <b className="num">{fmtSize(chosenSize)}</b> <span className="muted">selected · {chosen.length} items</span>
-        </span>
-        {cleaner.running && <span className="muted ellipsis" style={{ maxWidth: 260 }}>{cleaner.prog?.path ?? "Working…"}</span>}
-        <button
-          className="btn btn-accent"
-          disabled={chosen.length === 0 || cleaner.running}
-          onClick={() => cleaner.run(chosen.map((i) => ({ path: i.path, kind: i.kind, size: i.size })))}
-        >
-          <Trash /> Clean selected
-        </button>
-      </div>
+      <ActionBar
+        size={chosen.reduce((s, i) => s + i.size, 0)}
+        count={chosen.length}
+        unit={t("items")}
+        busy={cleaner.running}
+        hint={cleaner.prog?.path}
+        label={t("Clean")}
+        onClick={() => cleaner.run(chosen.map((i) => ({ path: i.path, kind: i.kind, size: i.size })))}
+      />
       {cleaner.dialog}
     </>
   );
 }
 
-// ---------- shared folder picker ----------
+// ---------- folders picker ----------
 
 function useRoots() {
+  const t = useT();
   const [roots, setRoots] = useState<string[]>([]);
   useEffect(() => {
     api.defaultRoots().then(setRoots).catch(() => {});
   }, []);
   const add = async () => {
-    const p = await pickFolders("Add folders to check");
+    const p = await pickFolders(t("Add folders to check"));
     if (p.length) setRoots((r) => [...new Set([...r, ...p])]);
   };
   const ui = (
-    <div className="row-wrap">
+    <div className="row-wrap" style={{ gap: 6 }}>
       {roots.map((r) => (
-        <span key={r} className="badge" style={{ height: 26, gap: 6 }}>
-          <span className="ellipsis" style={{ maxWidth: 220 }} title={r}>
-            {r}
-          </span>
-          <button className="btn btn-ghost" style={{ height: 18, minWidth: 0, padding: "0 4px" }} onClick={() => setRoots(roots.filter((x) => x !== r))}>
+        <span key={r} className="badge" style={{ height: 26, gap: 6, paddingRight: 4 }}>
+          <span className="ell" style={{ maxWidth: 220 }} title={r}>{r}</span>
+          <button className="btn btn-ghost btn-icon btn-sm" style={{ width: 18, height: 18 }} onClick={() => setRoots(roots.filter((x) => x !== r))}>
             ×
           </button>
         </span>
       ))}
       <button className="btn btn-sm" onClick={add}>
-        <Plus /> Add folder
+        <Plus /> {t("Add folder")}
       </button>
     </div>
   );
   return { roots, ui };
 }
 
+function Panel({ roots, children, busy, action, stop, progress, hint }: { roots: ReactNode; children?: ReactNode; busy: boolean; action: ReactNode; stop: () => void; progress?: number | null; hint?: string }) {
+  const t = useT();
+  return (
+    <div className="card pad stack" style={{ gap: 10 }}>
+      {roots}
+      <div className="row-wrap">
+        {children}
+        <div className="grow" />
+        {busy ? (
+          <button className="btn" onClick={stop}>
+            <Stop /> {t("Stop")}
+          </button>
+        ) : (
+          action
+        )}
+      </div>
+      {busy && (
+        <>
+          <Progress value={progress} />
+          {hint && <div className="faint">{hint}</div>}
+        </>
+      )}
+    </div>
+  );
+}
+
 // ---------- duplicates ----------
 
 function Dups() {
+  const t = useT();
   const { toast } = useApp();
   const { roots, ui } = useRoots();
   const [minMb, setMinMb] = useState(1);
@@ -303,7 +301,6 @@ function Dups() {
     try {
       const g = await api.dups(roots, Math.round(minMb * 1024 * 1024));
       setGroups(g);
-      // Pre-select everything except the oldest file of each group.
       const n = new Set<string>();
       g.forEach((x) => [...x.files].sort((a, b) => a.mtime - b.mtime).slice(1).forEach((f) => n.add(f.path)));
       setSel(n);
@@ -319,115 +316,79 @@ function Dups() {
   const sizes = new Map<string, number>();
   groups?.forEach((g) => g.files.forEach((f) => sizes.set(f.path, g.size)));
   const chosen = [...sel].filter((p) => sizes.has(p));
-  const chosenSize = chosen.reduce((s, p) => s + (sizes.get(p) ?? 0), 0);
   const wasted = groups?.reduce((s, g) => s + g.wasted, 0) ?? 0;
-
-  const phase = prog?.phase === "hash" ? `Comparing ${fmtNum(prog.done)} of ${fmtNum(prog.total)}` : `Reading folders · ${fmtNum(prog?.seen ?? 0)} files`;
+  const hint = prog?.phase === "hash" ? t("Comparing {a} of {b}", { a: fmtNum(prog.done), b: fmtNum(prog.total) }) : t("Reading folders · {n} files", { n: fmtNum(prog?.seen ?? 0) });
 
   return (
     <>
-      <div className="card card-pad stack">
-        <div className="muted">Finds identical files by content. Keep at least one copy of each.</div>
-        {ui}
-        <div className="row-wrap">
-          <label className="row">
-            <span className="muted">Ignore files smaller than</span>
-            <input className="input" type="number" min={0} step={0.5} style={{ width: 70 }} value={minMb} onChange={(e) => setMinMb(Math.max(0, +e.target.value))} />
-            <span className="muted">MB</span>
-          </label>
-          <div className="grow" />
-          {busy ? (
-            <button className="btn" onClick={() => api.cancel("dups")}>
-              <Stop /> Stop
-            </button>
-          ) : (
-            <button className="btn btn-accent" disabled={roots.length === 0} onClick={find}>
-              Find duplicates
-            </button>
-          )}
-        </div>
-        {busy && (
-          <>
-            <Progress value={prog?.phase === "hash" && prog.total ? (prog.done / prog.total) * 100 : null} />
-            <div className="faint">{phase}</div>
-          </>
-        )}
-      </div>
+      <Panel
+        roots={ui}
+        busy={busy}
+        stop={() => api.cancel("dups")}
+        progress={prog?.phase === "hash" && prog.total ? (prog.done / prog.total) * 100 : null}
+        hint={hint}
+        action={
+          <button className="btn btn-primary" disabled={roots.length === 0} onClick={find}>
+            {t("Find duplicates")}
+          </button>
+        }
+      >
+        <span className="muted">{t("Ignore files under")}</span>
+        <NumberBox value={minMb} min={0} step={0.5} width={44} onChange={setMinMb} />
+        <span className="muted">MB</span>
+      </Panel>
 
-      {groups && (
-        <>
-          {groups.length === 0 ? (
-            <Empty icon={<Check />} title="No duplicates found" />
-          ) : (
-            <>
-              <div className="row-wrap">
-                <div className="stat">
-                  <span className="muted">Wasted space</span>
-                  <b className="num">{fmtSize(wasted)}</b>
-                </div>
-                <span className="muted">{fmtNum(groups.length)} groups</span>
-              </div>
-              <div className="stack">
-                {groups.slice(0, 200).map((g, i) => {
-                  const allSel = g.files.every((f) => sel.has(f.path));
-                  return (
-                    <div key={i} className="card">
-                      <div className="row" style={{ padding: "10px 14px", borderBottom: "1px solid var(--stroke)" }}>
-                        <b>{baseName(g.files[0].path)}</b>
-                        <span className="muted grow">
-                          {g.files.length} copies · {fmtSize(g.size)} each
-                        </span>
-                        {allSel && <StatusBadge kind="danger">All copies selected</StatusBadge>}
+      {groups &&
+        (groups.length === 0 ? (
+          <Empty icon={<Check />} title={t("No duplicates found")} />
+        ) : (
+          <>
+            <div className="row-wrap">
+              <Stat label={t("Wasted space")} value={fmtSize(wasted)} />
+              <span className="muted">{t("{n} groups", { n: fmtNum(groups.length) })}</span>
+            </div>
+            <div className="scroll stack" style={{ gap: 10, margin: "0 -6px", padding: "0 6px 6px" }}>
+              {groups.slice(0, 200).map((g, i) => {
+                const allSel = g.files.every((f) => sel.has(f.path));
+                return (
+                  <div key={i} className="card">
+                    <div className="set-row" style={{ minHeight: 44 }}>
+                      <FileTile ext={g.files[0].path.split(".").pop()} />
+                      <div className="t">
+                        <b className="ell" style={{ display: "block" }}>{baseName(g.files[0].path)}</b>
+                        <div className="d">{t("{n} copies · {size} each", { n: g.files.length, size: fmtSize(g.size) })}</div>
                       </div>
-                      <table className="t">
-                        <tbody>
-                          {g.files.map((f) => (
-                            <tr key={f.path}>
-                              <td className="fit">
-                                <input
-                                  type="checkbox"
-                                  className="check"
-                                  checked={sel.has(f.path)}
-                                  onChange={(e) => {
-                                    const n = new Set(sel);
-                                    e.target.checked ? n.add(f.path) : n.delete(f.path);
-                                    setSel(n);
-                                  }}
-                                />
-                              </td>
-                              <td>
-                                <div className="cell" title={f.path}>
-                                  <span>{parentDir(f.path)}</span>
-                                </div>
-                              </td>
-                              <td className="fit muted">{fmtDate(f.mtime)}</td>
-                              <td className="fit">
-                                <RowActions path={f.path} />
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
+                      {allSel && <Badge kind="danger">{t("All copies selected")}</Badge>}
                     </div>
-                  );
-                })}
-              </div>
-              <div className="sticky-bar">
-                <span className="grow">
-                  <b className="num">{fmtSize(chosenSize)}</b> <span className="muted">selected · {chosen.length} files</span>
-                </span>
-                <button
-                  className="btn btn-accent"
-                  disabled={chosen.length === 0 || cleaner.running}
-                  onClick={() => cleaner.run(chosen.map((p) => ({ path: p, kind: "path", size: sizes.get(p) ?? 0 })))}
-                >
-                  <Trash /> Remove selected
-                </button>
-              </div>
-            </>
-          )}
-        </>
-      )}
+                    {g.files.map((f) => (
+                      <div key={f.path} className="set-row" style={{ minHeight: 40, paddingTop: 4, paddingBottom: 4 }}>
+                        <Checkbox
+                          checked={sel.has(f.path)}
+                          onChange={(v) => {
+                            const n = new Set(sel);
+                            v ? n.add(f.path) : n.delete(f.path);
+                            setSel(n);
+                          }}
+                        />
+                        <span className="t ell sel" title={f.path}>{parentDir(f.path)}</span>
+                        <span className="muted">{fmtDate(f.mtime)}</span>
+                        <RowActions path={f.path} />
+                      </div>
+                    ))}
+                  </div>
+                );
+              })}
+            </div>
+            <ActionBar
+              size={chosen.reduce((s, p) => s + (sizes.get(p) ?? 0), 0)}
+              count={chosen.length}
+              unit={t("files")}
+              busy={cleaner.running}
+              label={t("Remove")}
+              onClick={() => cleaner.run(chosen.map((p) => ({ path: p, kind: "path" as const, size: sizes.get(p) ?? 0 })))}
+            />
+          </>
+        ))}
       {cleaner.dialog}
     </>
   );
@@ -436,6 +397,7 @@ function Dups() {
 // ---------- large files ----------
 
 function Large() {
+  const t = useT();
   const { toast } = useApp();
   const { roots, ui } = useRoots();
   const [minMb, setMinMb] = useState(500);
@@ -458,86 +420,64 @@ function Large() {
     }
   };
   const chosen = (files ?? []).filter((f) => sel.has(f.path));
+  const flip = (p: string) => {
+    const n = new Set(sel);
+    n.has(p) ? n.delete(p) : n.add(p);
+    setSel(n);
+  };
+
+  const cols: Col<FileRec>[] = [
+    { key: "cb", width: "28px", render: (f) => <Checkbox checked={sel.has(f.path)} onChange={() => flip(f.path)} /> },
+    {
+      key: "n",
+      label: t("Name"),
+      width: "minmax(180px,1fr)",
+      render: (f) => (
+        <>
+          <FileTile ext={f.ext} />
+          <div style={{ minWidth: 0 }} title={f.path}>
+            <div className="ell">{baseName(f.path)}</div>
+            <div className="ell faint">{parentDir(f.path)}</div>
+          </div>
+        </>
+      ),
+    },
+    { key: "s", label: t("Size"), width: "90px", right: true, render: (f) => <b className="num">{fmtSize(f.size)}</b> },
+    { key: "d", label: t("Modified"), width: "110px", render: (f) => <span className="muted">{fmtDate(f.mtime)}</span> },
+    { key: "a", width: "100px", right: true, render: (f) => <RowActions path={f.path} /> },
+  ];
 
   return (
     <>
-      <div className="card card-pad stack">
-        <div className="muted">Lists the biggest files in the folders below. Remove only what you know you don't need.</div>
-        {ui}
-        <div className="row-wrap">
-          <label className="row">
-            <span className="muted">Larger than</span>
-            <input className="input" type="number" min={1} style={{ width: 80 }} value={minMb} onChange={(e) => setMinMb(Math.max(1, +e.target.value))} />
-            <span className="muted">MB</span>
-          </label>
-          <div className="grow" />
-          {busy ? (
-            <button className="btn" onClick={() => api.cancel("large")}>
-              <Stop /> Stop
-            </button>
-          ) : (
-            <button className="btn btn-accent" disabled={roots.length === 0} onClick={find}>
-              Find large files
-            </button>
-          )}
-        </div>
-        {busy && (
-          <>
-            <Progress />
-            <div className="faint">{fmtNum(prog?.seen ?? 0)} files checked</div>
-          </>
-        )}
-      </div>
+      <Panel
+        roots={ui}
+        busy={busy}
+        stop={() => api.cancel("large")}
+        hint={t("{n} files checked", { n: fmtNum(prog?.seen ?? 0) })}
+        action={
+          <button className="btn btn-primary" disabled={roots.length === 0} onClick={find}>
+            {t("Find large files")}
+          </button>
+        }
+      >
+        <span className="muted">{t("Larger than")}</span>
+        <NumberBox value={minMb} min={1} step={100} width={52} onChange={(v) => setMinMb(Math.round(v))} />
+        <span className="muted">MB</span>
+      </Panel>
       {files &&
         (files.length === 0 ? (
-          <Empty icon={<Check />} title="No large files found" />
+          <Empty icon={<Check />} title={t("No large files found")} />
         ) : (
           <>
-            <div className="card">
-              <table className="t">
-                <tbody>
-                  {files.map((f) => (
-                    <tr key={f.path} className={sel.has(f.path) ? "sel-row" : ""}>
-                      <td className="fit">
-                        <input
-                          type="checkbox"
-                          className="check"
-                          checked={sel.has(f.path)}
-                          onChange={(e) => {
-                            const n = new Set(sel);
-                            e.target.checked ? n.add(f.path) : n.delete(f.path);
-                            setSel(n);
-                          }}
-                        />
-                      </td>
-                      <td>
-                        <div className="cell" title={f.path}>
-                          <span>{baseName(f.path)}</span>
-                          <span className="faint">{parentDir(f.path)}</span>
-                        </div>
-                      </td>
-                      <td className="fit r num">{fmtSize(f.size)}</td>
-                      <td className="fit muted">{fmtDate(f.mtime)}</td>
-                      <td className="fit">
-                        <RowActions path={f.path} />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <div className="sticky-bar">
-              <span className="grow">
-                <b className="num">{fmtSize(chosen.reduce((s, f) => s + f.size, 0))}</b> <span className="muted">selected · {chosen.length} files</span>
-              </span>
-              <button
-                className="btn btn-accent"
-                disabled={chosen.length === 0 || cleaner.running}
-                onClick={() => cleaner.run(chosen.map((f) => ({ path: f.path, kind: "path", size: f.size })))}
-              >
-                <Trash /> Remove selected
-              </button>
-            </div>
+            <DataList cols={cols} rows={files} rowKey={(f) => f.path} rowHeight={52} virtual selected={(f) => sel.has(f.path)} />
+            <ActionBar
+              size={chosen.reduce((s, f) => s + f.size, 0)}
+              count={chosen.length}
+              unit={t("files")}
+              busy={cleaner.running}
+              label={t("Remove")}
+              onClick={() => cleaner.run(chosen.map((f) => ({ path: f.path, kind: "path" as const, size: f.size })))}
+            />
           </>
         ))}
       {cleaner.dialog}
@@ -547,7 +487,8 @@ function Large() {
 
 // ---------- empty folders ----------
 
-function Empty_() {
+function EmptyDirs() {
+  const t = useT();
   const { toast } = useApp();
   const { roots, ui } = useRoots();
   const [busy, setBusy] = useState(false);
@@ -570,77 +511,54 @@ function Empty_() {
     }
   };
   const chosen = (dirs ?? []).filter((d) => sel.has(d.path));
+  const flip = (p: string) => {
+    const n = new Set(sel);
+    n.has(p) ? n.delete(p) : n.add(p);
+    setSel(n);
+  };
+
+  const cols: Col<EmptyDir>[] = [
+    { key: "cb", width: "28px", render: (d) => <Checkbox checked={sel.has(d.path)} onChange={() => flip(d.path)} /> },
+    {
+      key: "p",
+      label: t("Folder"),
+      width: "minmax(180px,1fr)",
+      render: (d) => (
+        <>
+          <FileTile dir />
+          <span className="ell sel" title={d.path}>{d.path}</span>
+        </>
+      ),
+    },
+    { key: "d", label: t("Modified"), width: "110px", render: (d) => <span className="muted">{fmtDate(d.mtime)}</span> },
+  ];
 
   return (
     <>
-      <div className="card card-pad stack">
-        <div className="muted">Finds folders that hold no files, including folders that only contain other empty folders.</div>
-        {ui}
-        <div className="row-wrap">
-          <div className="grow" />
-          {busy ? (
-            <button className="btn" onClick={() => api.cancel("empty")}>
-              <Stop /> Stop
-            </button>
-          ) : (
-            <button className="btn btn-accent" disabled={roots.length === 0} onClick={find}>
-              Find empty folders
-            </button>
-          )}
-        </div>
-        {busy && (
-          <>
-            <Progress />
-            <div className="faint">{fmtNum(prog?.seen ?? 0)} folders checked</div>
-          </>
-        )}
-      </div>
+      <Panel
+        roots={ui}
+        busy={busy}
+        stop={() => api.cancel("empty")}
+        hint={t("{n} folders checked", { n: fmtNum(prog?.seen ?? 0) })}
+        action={
+          <button className="btn btn-primary" disabled={roots.length === 0} onClick={find}>
+            {t("Find empty folders")}
+          </button>
+        }
+      />
       {dirs &&
         (dirs.length === 0 ? (
-          <Empty icon={<Check />} title="No empty folders" />
+          <Empty icon={<Check />} title={t("No empty folders")} />
         ) : (
           <>
-            <div className="card">
-              <table className="t">
-                <tbody>
-                  {dirs.map((d) => (
-                    <tr key={d.path}>
-                      <td className="fit">
-                        <input
-                          type="checkbox"
-                          className="check"
-                          checked={sel.has(d.path)}
-                          onChange={(e) => {
-                            const n = new Set(sel);
-                            e.target.checked ? n.add(d.path) : n.delete(d.path);
-                            setSel(n);
-                          }}
-                        />
-                      </td>
-                      <td>
-                        <div className="cell" title={d.path}>
-                          <Folder className="ico folder" />
-                          <span>{d.path}</span>
-                        </div>
-                      </td>
-                      <td className="fit muted">{fmtDate(d.mtime)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <div className="sticky-bar">
-              <span className="grow">
-                <b className="num">{chosen.length}</b> <span className="muted">folders selected</span>
-              </span>
-              <button
-                className="btn btn-accent"
-                disabled={chosen.length === 0 || cleaner.running}
-                onClick={() => cleaner.run(chosen.map((d) => ({ path: d.path, kind: "path", size: 0 })))}
-              >
-                <Trash /> Remove selected
-              </button>
-            </div>
+            <DataList cols={cols} rows={dirs} rowKey={(d) => d.path} rowHeight={44} virtual selected={(d) => sel.has(d.path)} />
+            <ActionBar
+              count={chosen.length}
+              unit={t("folders")}
+              busy={cleaner.running}
+              label={t("Remove")}
+              onClick={() => cleaner.run(chosen.map((d) => ({ path: d.path, kind: "path" as const, size: 0 })))}
+            />
           </>
         ))}
       {cleaner.dialog}
@@ -651,91 +569,83 @@ function Empty_() {
 // ---------- journal ----------
 
 function Journal() {
+  const t = useT();
   const { toast } = useApp();
   const [rows, setRows] = useState<JournalRow[] | null>(null);
   const [open, setOpen] = useState<number | null>(null);
   const [ask, dialog] = useConfirm();
 
-  const load = useCallback(() => api.journal().then(setRows).catch((e) => toast("error", errText(e))), [toast]);
+  const load = useCallback(() => api.journal().then(setRows).catch((e) => {
+    setRows([]);
+    toast("error", errText(e));
+  }), [toast]);
   useEffect(() => {
     load();
   }, [load]);
 
   const clear = async () => {
-    if (!(await ask({ title: "Clear the journal?", confirm: "Clear", danger: true, body: <p>This removes the history of cleanups. Your files are not touched.</p> }))) return;
+    if (!(await ask({ title: t("Clear the journal?"), confirm: t("Clear"), danger: true, body: <p className="muted">{t("Your files are not touched.")}</p> }))) return;
     await api.journalClear().catch((e) => toast("error", errText(e)));
     load();
   };
 
-  if (!rows) return <Spinner />;
-  if (rows.length === 0) return <Empty icon={<Broom />} title="No cleanups yet" text="Each cleanup is recorded here." />;
+  const cols: Col<JournalRow>[] = [
+    { key: "d", label: t("Date"), width: "minmax(160px,1fr)", render: (r) => fmtDate(r.ts, true) },
+    { key: "m", label: t("Method"), width: "120px", render: (r) => <Badge kind={r.mode === "trash" ? "ok" : "warn"}>{r.mode === "trash" ? t("Recycle Bin") : t("Permanent")}</Badge> },
+    { key: "i", label: t("Items"), width: "70px", right: true, render: (r) => <span className="num">{fmtNum(r.items)}</span> },
+    { key: "b", label: t("Freed"), width: "90px", right: true, render: (r) => <b className="num">{fmtSize(r.bytes)}</b> },
+    { key: "f", label: t("Failed"), width: "70px", right: true, render: (r) => <span className="num muted">{r.failed || ""}</span> },
+    {
+      key: "a",
+      width: "80px",
+      right: true,
+      render: (r) => (
+        <button className="btn btn-sm" onClick={() => setOpen(open === r.id ? null : r.id)}>
+          {open === r.id ? t("Hide") : t("Details")}
+        </button>
+      ),
+    },
+  ];
+
+  if (!rows) return <Empty icon={<Spinner big />} title={t("Loading…")} />;
   return (
     <>
-      <div className="row">
-        <div className="grow" />
-        <button className="btn" onClick={clear}>
-          Clear journal
-        </button>
-      </div>
-      <div className="card">
-        <table className="t">
-          <thead>
-            <tr>
-              <th>Date</th>
-              <th className="fit">Method</th>
-              <th className="fit r">Items</th>
-              <th className="fit r">Freed</th>
-              <th className="fit r">Failed</th>
-              <th className="fit" />
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => {
-              let details: { path: string; size: number; ok: boolean }[] = [];
-              try {
-                details = JSON.parse(r.details);
-              } catch {
-                /* ignore */
-              }
-              return (
-                <Fragment key={r.id}>
-                  <tr>
-                    <td>{fmtDate(r.ts, true)}</td>
-                    <td className="fit">
-                      <StatusBadge kind={r.mode === "trash" ? "ok" : "warn"}>{r.mode === "trash" ? "Recycle Bin" : "Permanent"}</StatusBadge>
-                    </td>
-                    <td className="fit r num">{fmtNum(r.items)}</td>
-                    <td className="fit r num">{fmtSize(r.bytes)}</td>
-                    <td className="fit r num">{r.failed || ""}</td>
-                    <td className="fit">
-                      <button className="btn btn-sm" onClick={() => setOpen(open === r.id ? null : r.id)}>
-                        {open === r.id ? "Hide" : "Details"}
-                      </button>
-                    </td>
-                  </tr>
-                  {open === r.id && (
-                    <tr>
-                      <td colSpan={6} style={{ maxWidth: "none", background: "var(--layer-2)" }}>
-                        <div style={{ maxHeight: 220, overflow: "auto" }} className="sel">
-                          {details.map((d, i) => (
-                            <div key={i} className="row" style={{ height: 26 }}>
-                              <span className="grow ellipsis" title={d.path}>
-                                {d.path}
-                              </span>
-                              <span className="num muted">{fmtSize(d.size)}</span>
-                              {!d.ok && <StatusBadge kind="danger">Failed</StatusBadge>}
-                            </div>
-                          ))}
-                        </div>
-                      </td>
-                    </tr>
-                  )}
-                </Fragment>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+      {rows.length > 0 && (
+        <div className="row">
+          <div className="grow" />
+          <button className="btn" onClick={clear}>
+            {t("Clear journal")}
+          </button>
+        </div>
+      )}
+      <DataList
+        cols={cols}
+        rows={rows}
+        rowKey={(r) => String(r.id)}
+        rowHeight={46}
+        selected={(r) => open === r.id}
+        empty={<Empty icon={<Broom />} title={t("No cleanups yet")} />}
+        expanded={(r) => {
+          if (open !== r.id) return null;
+          let details: { path: string; size: number; ok: boolean }[] = [];
+          try {
+            details = JSON.parse(r.details);
+          } catch {
+            /* ignore */
+          }
+          return (
+            <div style={{ maxHeight: 220, overflow: "auto" }} className="sel">
+              {details.map((d, i) => (
+                <div key={i} className="row" style={{ height: 26 }}>
+                  <span className="grow ell" title={d.path}>{d.path}</span>
+                  <span className="num muted">{fmtSize(d.size)}</span>
+                  {!d.ok && <Badge kind="danger">{t("Failed")}</Badge>}
+                </div>
+              ))}
+            </div>
+          );
+        }}
+      />
       {dialog}
     </>
   );

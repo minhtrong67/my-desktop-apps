@@ -81,7 +81,7 @@ export function StoreProvider({ children }: { children: (ready: boolean) => Reac
     const run = () => {
       const d = applyTheme(s);
       setDark(d);
-      api.setBackdrop(d);
+      api.setBackdrop(d, s.themeMode === "system");
     };
     run();
     return s.themeMode === "system" ? watchSystemTheme(run) : undefined;

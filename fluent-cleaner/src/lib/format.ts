@@ -52,3 +52,36 @@ export function hueOf(s: string): number {
   for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
   return Math.abs(h) % 360;
 }
+
+export type Cat = "video" | "audio" | "image" | "doc" | "archive" | "code" | "app" | "data" | "other";
+
+const CATS: Record<Cat, string[]> = {
+  video: ["mp4", "mkv", "avi", "mov", "wmv", "flv", "webm", "m4v", "mpg", "mpeg"],
+  audio: ["mp3", "flac", "wav", "aac", "ogg", "m4a", "wma", "opus", "mid"],
+  image: ["jpg", "jpeg", "png", "gif", "bmp", "webp", "heic", "tif", "tiff", "svg", "ico", "raw", "psd", "avif"],
+  doc: ["pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "md", "rtf", "odt", "csv", "epub"],
+  archive: ["zip", "rar", "7z", "tar", "gz", "bz2", "xz", "iso", "cab", "tgz", "vhd", "vhdx", "vmdk", "wim"],
+  code: ["js", "jsx", "ts", "tsx", "rs", "py", "java", "c", "cpp", "h", "cs", "go", "json", "html", "css", "php", "sql", "xml", "yml", "yaml", "toml"],
+  app: ["exe", "dll", "msi", "sys", "msix", "appx", "bat", "cmd", "lib"],
+  data: ["db", "sqlite", "log", "tmp", "bak", "dmp", "etl", "dat", "bin", "cache"],
+  other: [],
+};
+const EXT_MAP = new Map<string, Cat>();
+(Object.keys(CATS) as Cat[]).forEach((c) => CATS[c].forEach((e) => EXT_MAP.set(e, c)));
+
+export const catOf = (ext: string): Cat => EXT_MAP.get(ext.toLowerCase()) ?? "other";
+
+export const CAT_COLOR: Record<Cat, string> = {
+  video: "#e74856",
+  audio: "#8764b8",
+  image: "#00b294",
+  doc: "#0078d4",
+  archive: "#ca5010",
+  code: "#498205",
+  app: "#68768a",
+  data: "#c19c00",
+  other: "#7a7574",
+};
+
+/** Fluent colours used for charts and tiles. */
+export const PALETTE = ["#0078d4", "#00b294", "#ffb900", "#e74856", "#8764b8", "#0099bc", "#ca5010", "#498205", "#e3008c", "#68768a"];

@@ -1,16 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Viz } from "../lib/api";
-import { fmtSize, hueOf, pct } from "../lib/format";
+import { fmtSize, PALETTE, pct } from "../lib/format";
+import { useT } from "../lib/settings";
 import { useTip } from "./ui";
 
-function colorFor(hue: number, depth: number, kind: number, dark: boolean): string {
-  if (kind === 1) return dark ? "hsl(210 8% 42%)" : "hsl(210 10% 62%)";
-  if (kind === 2) return dark ? "hsl(210 4% 34%)" : "hsl(210 4% 72%)";
-  const l = dark ? 46 + depth * 5 : 50 + depth * 5;
-  return `hsl(${hue} ${dark ? 48 : 58}% ${Math.min(l, 76)}%)`;
-}
+const GREY = "#7a8594";
+const GREY_LIGHT = "#a9b1bd";
 
-const isDark = () => document.documentElement.dataset.theme === "dark";
+/** Colour of the i-th child of the folder being shown. Shared by chart and legend. */
+export function vizColor(v: Viz, index: number): string {
+  if (v.kind === 1) return GREY;
+  if (v.kind === 2) return GREY_LIGHT;
+  return PALETTE[index % PALETTE.length];
+}
 
 // ---------- sunburst ----------
 
@@ -19,23 +21,23 @@ interface Arc {
   depth: number;
   a0: number;
   a1: number;
-  hue: number;
+  color: string;
 }
 
 function layoutArcs(root: Viz): Arc[] {
   const out: Arc[] = [];
-  const walk = (v: Viz, depth: number, a0: number, a1: number, hue: number) => {
-    if (depth > 0) out.push({ v, depth, a0, a1, hue });
+  const walk = (v: Viz, depth: number, a0: number, a1: number, color: string) => {
+    if (depth > 0) out.push({ v, depth, a0, a1, color });
     if (!v.children.length || v.size <= 0) return;
     let cur = a0;
-    for (const c of v.children) {
+    v.children.forEach((c, i) => {
       const span = ((a1 - a0) * c.size) / v.size;
-      const h = depth === 0 ? hueOf(c.name) : hue;
-      if (span > 0.004) walk(c, depth + 1, cur, cur + span, h);
+      const col = depth === 0 ? vizColor(c, i) : c.kind !== 0 ? vizColor(c, 0) : color;
+      if (span > 0.004) walk(c, depth + 1, cur, cur + span, col);
       cur += span;
-    }
+    });
   };
-  walk(root, 0, 0, Math.PI * 2, 210);
+  walk(root, 0, 0, Math.PI * 2, GREY);
   return out;
 }
 
@@ -51,31 +53,32 @@ function arcPath(cx: number, cy: number, r0: number, r1: number, a0: number, a1:
 }
 
 export function Sunburst({ data, onOpen, onUp, canGoUp }: { data: Viz; onOpen: (id: number) => void; onUp: () => void; canGoUp: boolean }) {
+  const t = useT();
   const arcs = useMemo(() => layoutArcs(data), [data]);
   const tip = useTip();
-  const dark = isDark();
-  const levels = Math.max(1, ...arcs.map((a) => a.depth));
-  const size = 560;
+  const levels = Math.max(4, ...arcs.map((a) => a.depth));
+  const size = 600;
   const c = size / 2;
-  const hole = 62;
-  const ring = (c - 6 - hole) / Math.max(levels, 4);
+  const hole = 74;
+  const ring = (c - 8 - hole) / levels;
 
   return (
     <div className="viz-box">
-      <svg viewBox={`0 0 ${size} ${size}`} width="100%" height="100%" style={{ maxWidth: 640 }}>
+      <svg viewBox={`0 0 ${size} ${size}`} style={{ height: "100%", width: "100%", maxWidth: 680 }}>
         {arcs.map((a, i) => {
           const r0 = hole + (a.depth - 1) * ring;
-          const r1 = r0 + ring - 1;
-          const clickable = a.v.kind === 0 && a.v.id !== data.id;
+          const r1 = r0 + ring - 1.5;
+          const link = a.v.kind === 0 && a.v.id !== data.id;
           return (
             <path
               key={i}
               d={arcPath(c, c, r0, r1, a.a0, a.a1)}
-              fill={colorFor(a.hue, a.depth, a.v.kind, dark)}
-              stroke="var(--layer)"
-              strokeWidth="1"
-              style={{ cursor: clickable ? "pointer" : "default" }}
-              onClick={() => clickable && onOpen(a.v.id)}
+              fill={a.color}
+              fillOpacity={a.v.kind !== 0 ? 0.75 : Math.max(0.42, 1 - (a.depth - 1) * 0.17)}
+              stroke="var(--card-solid)"
+              strokeWidth="1.2"
+              style={{ cursor: link ? "pointer" : "default", transition: "fill-opacity 0.1s" }}
+              onClick={() => link && onOpen(a.v.id)}
               onMouseMove={(e) =>
                 tip.show(
                   e,
@@ -92,12 +95,12 @@ export function Sunburst({ data, onOpen, onUp, canGoUp }: { data: Viz; onOpen: (
           );
         })}
         <g style={{ cursor: canGoUp ? "pointer" : "default" }} onClick={() => canGoUp && onUp()}>
-          <circle cx={c} cy={c} r={hole - 4} fill="var(--card)" stroke="var(--stroke-strong)" />
-          <text x={c} y={c - 4} textAnchor="middle" fill="var(--text)" fontSize="15" fontWeight="600">
+          <circle cx={c} cy={c} r={hole - 6} fill="var(--card-solid)" stroke="var(--stroke-strong)" />
+          <text x={c} y={c - 2} textAnchor="middle" fill="var(--text)" fontSize="22" fontWeight="600">
             {fmtSize(data.size)}
           </text>
-          <text x={c} y={c + 14} textAnchor="middle" fill="var(--text-2)" fontSize="11">
-            {canGoUp ? "Click to go up" : "Total"}
+          <text x={c} y={c + 20} textAnchor="middle" fill="var(--text-2)" fontSize="12">
+            {canGoUp ? t("Back") : t("Total")}
           </text>
         </g>
       </svg>
@@ -114,28 +117,27 @@ interface Rect {
   w: number;
   h: number;
   v: Viz;
-  hue: number;
+  color: string;
 }
 
-function squarify(items: Viz[], x: number, y: number, w: number, h: number): { v: Viz; x: number; y: number; w: number; h: number }[] {
-  const out: { v: Viz; x: number; y: number; w: number; h: number }[] = [];
-  const list = items.filter((i) => i.size > 0).sort((a, b) => b.size - a.size);
-  let total = list.reduce((s, i) => s + i.size, 0);
+function squarify(items: { v: Viz; i: number }[], x: number, y: number, w: number, h: number) {
+  const out: { v: Viz; i: number; x: number; y: number; w: number; h: number }[] = [];
+  let rest = items.filter((it) => it.v.size > 0).sort((a, b) => b.v.size - a.v.size);
+  let total = rest.reduce((s, it) => s + it.v.size, 0);
   if (!total || w <= 0 || h <= 0) return out;
-  let rest = list.slice();
   while (rest.length) {
     const short = Math.min(w, h);
     const scale = (w * h) / total;
-    let row: Viz[] = [];
+    let row: typeof rest = [];
     let rowSum = 0;
     let best = Infinity;
     for (const it of rest) {
       const cand = [...row, it];
-      const sum = rowSum + it.size;
+      const sum = rowSum + it.v.size;
       const side = (sum * scale) / short;
       const worst = Math.max(
         ...cand.map((c) => {
-          const len = (c.size * scale) / side;
+          const len = (c.v.size * scale) / side;
           return Math.max(len / side, side / len);
         }),
       );
@@ -147,9 +149,9 @@ function squarify(items: Viz[], x: number, y: number, w: number, h: number): { v
     const side = (rowSum * scale) / short;
     let off = 0;
     for (const it of row) {
-      const len = (it.size * scale) / side;
-      if (w >= h) out.push({ v: it, x, y: y + off, w: side, h: len });
-      else out.push({ v: it, x: x + off, y, w: len, h: side });
+      const len = (it.v.size * scale) / side;
+      if (w >= h) out.push({ ...it, x, y: y + off, w: side, h: len });
+      else out.push({ ...it, x: x + off, y, w: len, h: side });
       off += len;
     }
     if (w >= h) {
@@ -169,7 +171,6 @@ export function Treemap({ data, onOpen }: { data: Viz; onOpen: (id: number) => v
   const ref = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState({ w: 0, h: 0 });
   const tip = useTip();
-  const dark = isDark();
 
   useEffect(() => {
     const el = ref.current;
@@ -180,34 +181,36 @@ export function Treemap({ data, onOpen }: { data: Viz; onOpen: (id: number) => v
     return () => ro.disconnect();
   }, []);
 
-  const rects = useMemo(() => {
-    const out: Rect[] = [];
-    if (!box.w || !box.h) return out;
-    for (const top of squarify(data.children, 0, 0, box.w, box.h)) {
-      const hue = top.v.kind === 0 ? hueOf(top.v.name) : 210;
-      out.push({ ...top, hue });
-    }
-    return out;
+  const rects = useMemo<Rect[]>(() => {
+    if (!box.w || !box.h) return [];
+    return squarify(
+      data.children.map((v, i) => ({ v, i })),
+      0,
+      0,
+      box.w,
+      box.h,
+    ).map((r) => ({ x: r.x, y: r.y, w: r.w, h: r.h, v: r.v, color: vizColor(r.v, r.i) }));
   }, [data, box]);
 
   return (
     <div className="viz-box" style={{ alignItems: "stretch" }}>
       <div ref={ref} style={{ position: "relative", flex: 1 }}>
         {rects.map((r, i) => {
-          const showLabel = r.w > 62 && r.h > 34;
+          const link = r.v.kind === 0;
           return (
             <div
               key={i}
-              className="tm"
+              className={`tm ${link ? "link" : ""}`}
               style={{
                 left: r.x + 1,
                 top: r.y + 1,
                 width: Math.max(0, r.w - 2),
                 height: Math.max(0, r.h - 2),
-                background: colorFor(r.hue, 1, r.v.kind, dark),
-                cursor: r.v.kind === 0 ? "pointer" : "default",
+                background: r.color,
+                opacity: link ? 1 : 0.8,
+                cursor: link ? "pointer" : "default",
               }}
-              onClick={() => r.v.kind === 0 && onOpen(r.v.id)}
+              onClick={() => link && onOpen(r.v.id)}
               onMouseMove={(e) =>
                 tip.show(
                   e,
@@ -221,7 +224,7 @@ export function Treemap({ data, onOpen }: { data: Viz; onOpen: (id: number) => v
               }
               onMouseLeave={tip.hide}
             >
-              {showLabel && (
+              {r.w > 64 && r.h > 36 && (
                 <>
                   <b>{r.v.name}</b>
                   <span>{fmtSize(r.v.size)}</span>
@@ -240,23 +243,29 @@ export function Treemap({ data, onOpen }: { data: Viz; onOpen: (id: number) => v
 
 export function Sparkline({ points, label }: { points: { x: number; y: number }[]; label?: (p: { x: number; y: number }) => string }) {
   const w = 600;
-  const h = 120;
+  const h = 130;
   if (points.length < 2) return null;
   const xs = points.map((p) => p.x);
   const ys = points.map((p) => p.y);
   const [x0, x1] = [Math.min(...xs), Math.max(...xs)];
   const lo = Math.min(...ys);
   const hi = Math.max(...ys);
-  const pad = (hi - lo || 1) * 0.15;
-  const sx = (x: number) => 8 + ((x - x0) / (x1 - x0 || 1)) * (w - 16);
-  const sy = (y: number) => h - 10 - ((y - (lo - pad)) / (hi - lo + pad * 2 || 1)) * (h - 20);
+  const pad = (hi - lo || 1) * 0.18;
+  const sx = (x: number) => 10 + ((x - x0) / (x1 - x0 || 1)) * (w - 20);
+  const sy = (y: number) => h - 12 - ((y - (lo - pad)) / (hi - lo + pad * 2 || 1)) * (h - 24);
   const d = points.map((p, i) => `${i ? "L" : "M"}${sx(p.x).toFixed(1)},${sy(p.y).toFixed(1)}`).join("");
   return (
-    <svg className="spark" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none">
-      <path d={`${d}L${sx(x1)},${h}L${sx(x0)},${h}Z`} fill="var(--accent)" opacity="0.12" />
-      <path d={d} fill="none" stroke="var(--accent)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+    <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" style={{ width: "100%", height: 130, display: "block" }}>
+      <defs>
+        <linearGradient id="spark" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="var(--accent)" stopOpacity="0.3" />
+          <stop offset="1" stopColor="var(--accent)" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <path d={`${d}L${sx(x1)},${h}L${sx(x0)},${h}Z`} fill="url(#spark)" />
+      <path d={d} fill="none" stroke="var(--accent)" strokeWidth="2.2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
       {points.map((p, i) => (
-        <circle key={i} cx={sx(p.x)} cy={sy(p.y)} r="3" fill="var(--accent)">
+        <circle key={i} cx={sx(p.x)} cy={sy(p.y)} r="3.5" fill="var(--card-solid)" stroke="var(--accent)" strokeWidth="2">
           {label && <title>{label(p)}</title>}
         </circle>
       ))}

@@ -3,6 +3,7 @@
 
 @theme inline {
   --color-bg: var(--bg);
+  --color-layer: var(--layer);
   --color-side: var(--side);
   --color-surface: var(--surface);
   --color-surface2: var(--surface-2);

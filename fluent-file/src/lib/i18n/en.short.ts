@@ -1,5 +1,6 @@
 /* Short, plain wording for Settings and the newer menu entries. Loaded last, so it overrides en.base / en.extra. */
 export const enShort: Record<string, string> = {
+  'cmd.openWithApp': 'Open with {name}',
   'settings.nativeMenu': 'Windows context menu',
   'settings.d.nativeMenu': 'Right-click one file or folder to get the menu of File Explorer',
   'settings.d.nativeMenuOff': 'Experimental: not included in this build',
@@ -16,7 +17,7 @@ export const enShort: Record<string, string> = {
   'settings.winIcons': 'Windows icons for files and folders',
   'settings.d.winIcons': 'Off: Fluent icons',
   'menu.shell': 'Programs\' menu entries',
-  'menu.shell.hint': 'Entries that installed programs add to the Windows right-click menu. Turn one on to show it here too.',
+  'menu.shell.hint': 'All entries that installed programs add to the Windows right-click menu appear under More options. Turn one off to hide it.',
   'menu.shell.none': 'No entries found',
   'menu.addProgram': 'Add a program…',
   'menu.advanced': 'Advanced',
@@ -25,8 +26,6 @@ export const enShort: Record<string, string> = {
   'about.openSource': 'Open source',
   'about.source': 'Source code',
   'about.sourceBtn': 'GitHub profile',
-  'quick.restore': 'Restore Quick access',
-  'quick.restored': 'Quick access restored',
   'settings.dockEnabled': 'Dock',
   'settings.d.dockEnabled': 'A shelf for files you move later',
   'settings.appViewer': 'Use the app viewer for pictures and video',

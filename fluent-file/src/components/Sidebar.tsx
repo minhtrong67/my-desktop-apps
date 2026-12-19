@@ -1,14 +1,15 @@
 import { FileIcon } from './FileIcon';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronRight, HardDrive, Home, Monitor, RotateLeft, Trash2, User } from '../lib/icons';
+import { ChevronRight, HardDrive, Home, Monitor, Trash2, User } from '../lib/icons';
 import { useExplorer, navigate, toggleTree, setActivePane } from '../store/explorer';
 import { useSettings } from '../store/settings';
-import { showMenu, toast } from '../store/ui';
+import { showMenu } from '../store/ui';
 import { useT } from '../lib/i18n';
 import { baseName, HOME, parentOf, pk, RECYCLE, samePath } from '../lib/paths';
 import type { Drive, PaneId } from '../lib/types';
 import { PLACE_ICON, driveLabel } from './Pages';
 import { sidebarMenuItems } from '../lib/menus';
+import { useShellVerbs } from '../store/shellVerbs';
 import { moveQuick, quickItems, useWinQuick } from '../lib/quick';
 import type { IconType } from '../lib/icons';
 
@@ -63,7 +64,7 @@ export function Sidebar() {
   const places = useExplorer((s) => s.places); const drives = useExplorer((s) => s.drives);
   const pinned = useSettings((s) => s.pinned); const unpinned = useSettings((s) => s.unpinned); const colorful = useSettings((s) => s.colorIcons); const order = useSettings((s) => s.quickOrder);
   const winQuick = useWinQuick((s) => s.list);
-  useEffect(() => { void useWinQuick.getState().load(); }, []); // the folders of the user's Quick access in File Explorer
+  useEffect(() => { void useWinQuick.getState().load(); const h = window.setTimeout(() => void useShellVerbs.getState().load(), 1500); return () => window.clearTimeout(h); }, []); // after start-up: Explorer's Quick access, then the Windows menu entries // the folders of the user's Quick access in File Explorer
   // Windows' default folders are pinned in a fixed grid; the list below is the user's own Quick access (Explorer's, plus pins made here)
   const quick = useMemo(() => quickItems(places, pinned, unpinned, order, winQuick).filter((q) => !q.placeId), [places, pinned, unpinned, order, winQuick]);
   const fixed = useMemo(() => ['desktop', 'downloads', 'documents', 'pictures', 'music', 'videos'].map((k) => places.find((p) => p.id === k)).filter((p): p is NonNullable<typeof p> => !!p), [places]);
@@ -107,14 +108,12 @@ export function Sidebar() {
       </div>
       {quick.length > 0 && <Sec>{t('sidebar.quick')}</Sec>}
       {quick.map((q, i) => <NavItem key={q.key} qk={q.key} onQuickDown={onQuickDown(q.key)} dragging={drag?.key === q.key} qline={qline(i)} id={id} folder label={baseName(q.path)} path={q.path} active={!!cur && samePath(cur, q.path)} onClick={() => { if (!suppress.current) go(q.path)(); }} />)}
-      <NavItem id={id} icon={Trash2} tint={tc('recycle')} label={t('place.recycle')} path={RECYCLE} active={cur === RECYCLE} onClick={go(RECYCLE)} />
       <Sec>{t('sidebar.thispc')}</Sec>
       <NavItem id={id} icon={Monitor} tint={tc('thispc')} label={t('place.thispc')} path="" active={cur === ''} onClick={go('')} />
       {home && <NavItem id={id} icon={User} tint="var(--pc-documents)" label={baseName(home.path)} path={home.path} active={!!cur && samePath(cur, home.path)} onClick={go(home.path)} />}
       {drives.map((d) => <TreeRow key={d.path} path={d.path} name={d.name} drive={d} depth={0} cur={cur} id={id} />)}
-      <div className="mt-auto border-t border-outline-variant/50 px-1 pt-2">
-        <button type="button" disabled={!unpinned.length && !order.length} onClick={() => { useSettings.getState().set({ unpinned: [], quickOrder: [] }); void useWinQuick.getState().load(); toast(t('quick.restored'), 'success'); }}
-          className="btn !h-9 w-full !justify-start gap-2 !border-transparent !bg-transparent px-3 text-xs text-on-surface-variant hover:!bg-on-surface/5 disabled:opacity-40"><RotateLeft className="size-4 flex-none" /><span className="truncate">{t('quick.restore')}</span></button>
+      <div className="mt-auto border-t border-outline-variant/50 pt-2">
+        <NavItem id={id} icon={Trash2} tint={tc('recycle')} label={t('place.recycle')} path={RECYCLE} active={cur === RECYCLE} onClick={go(RECYCLE)} />
       </div>
       <span hidden>{parentOf('')}</span>
     </nav>

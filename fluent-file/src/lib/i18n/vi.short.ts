@@ -1,5 +1,6 @@
 /* Chữ ngắn gọn cho Cài đặt và các mục menu mới. Nạp sau cùng nên ghi đè vi.base / vi.extra. */
 export const viShort: Record<string, string> = {
+  'cmd.openWithApp': 'Mở bằng {name}',
   'settings.nativeMenu': 'Menu chuột phải của Windows',
   'settings.d.nativeMenu': 'Bấm chuột phải một tệp hoặc thư mục để hiện menu gốc của Explorer',
   'settings.d.nativeMenuOff': 'Thử nghiệm: bản build này chưa có',
@@ -16,7 +17,7 @@ export const viShort: Record<string, string> = {
   'settings.winIcons': 'Dùng icon Windows cho tệp và thư mục',
   'settings.d.winIcons': 'Tắt: dùng icon Fluent',
   'menu.shell': 'Mục menu của chương trình',
-  'menu.shell.hint': 'Các mục chương trình đã cài thêm vào menu chuột phải của Windows. Bật để hiện ở đây.',
+  'menu.shell.hint': 'Mọi mục chương trình đã cài thêm vào menu chuột phải Windows đều hiện trong Tùy chọn khác. Tắt để ẩn.',
   'menu.shell.none': 'Không tìm thấy mục nào',
   'menu.addProgram': 'Thêm chương trình…',
   'menu.advanced': 'Nâng cao',
@@ -25,8 +26,6 @@ export const viShort: Record<string, string> = {
   'about.openSource': 'Mã nguồn mở',
   'about.source': 'Mã nguồn',
   'about.sourceBtn': 'Hồ sơ GitHub',
-  'quick.restore': 'Khôi phục Truy cập nhanh',
-  'quick.restored': 'Đã khôi phục Truy cập nhanh',
   'settings.dockEnabled': 'Dock',
   'settings.d.dockEnabled': 'Kệ giữ tạm tệp để chuyển sau',
   'settings.appViewer': 'Dùng trình xem của ứng dụng cho ảnh và video',

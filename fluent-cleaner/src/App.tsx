@@ -1,6 +1,8 @@
 import { lazy, Suspense, useEffect, type ReactNode } from "react";
 import { useApp, type Page } from "./lib/app";
-import { Toasts, Spinner } from "./components/ui";
+import { useT } from "./lib/settings";
+import { Spinner, Toasts } from "./components/ui";
+import TitleBar from "./components/TitleBar";
 import { Apps, Bolt, Broom, Clock, Gear, Home, PieIcon, Search } from "./components/icons";
 import Overview from "./pages/Overview";
 
@@ -12,20 +14,28 @@ const AppsPage = lazy(() => import("./pages/AppsPage"));
 const Optimize = lazy(() => import("./pages/Optimize"));
 const SettingsPage = lazy(() => import("./pages/SettingsPage"));
 
-const NAV: { id: Page; label: string; icon: ReactNode; key: string }[] = [
+const NAV: { id: Page; label: string; icon: ReactNode; key: string; sep?: boolean }[] = [
   { id: "overview", label: "Overview", icon: <Home />, key: "1" },
   { id: "analyzer", label: "Disk analyzer", icon: <PieIcon />, key: "2" },
-  { id: "history", label: "Scan history", icon: <Clock />, key: "3" },
+  { id: "history", label: "History", icon: <Clock />, key: "3" },
   { id: "search", label: "File search", icon: <Search />, key: "4" },
-  { id: "cleanup", label: "Cleanup", icon: <Broom />, key: "5" },
+  { id: "cleanup", label: "Cleanup", icon: <Broom />, key: "5", sep: true },
   { id: "apps", label: "Apps", icon: <Apps />, key: "6" },
   { id: "optimize", label: "Optimize", icon: <Bolt />, key: "7" },
 ];
 
-export default function App() {
-  const { page, go } = useApp();
+// Warm the page chunks after first paint so switching pages never shows a spinner.
+const preload = () => [import("./pages/Analyzer"), import("./pages/History"), import("./pages/SearchPage"), import("./pages/Cleanup"), import("./pages/AppsPage"), import("./pages/Optimize"), import("./pages/SettingsPage")];
 
-  // Keyboard shortcuts: Ctrl+1..7 pages, Ctrl+, settings, Ctrl+F search.
+export default function App() {
+  useEffect(() => {
+    const id = window.setTimeout(preload, 600);
+    return () => clearTimeout(id);
+  }, []);
+  const { page, go } = useApp();
+  const t = useT();
+
+  // Ctrl+1..7 pages, Ctrl+F search, Ctrl+, settings.
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
       if (!e.ctrlKey) return;
@@ -67,35 +77,39 @@ export default function App() {
   })();
 
   return (
-    <div className="shell">
-      <nav className="nav">
-        <div className="nav-brand">
-          <img src="/icon.svg" width={24} height={24} alt="" />
-          Fluent Cleaner
-        </div>
-        {NAV.map((n) => (
-          <button key={n.id} className={`nav-item ${page === n.id ? "active" : ""}`} onClick={() => go(n.id)} title={`Ctrl+${n.key}`}>
-            {n.icon}
-            {n.label}
-          </button>
-        ))}
-        <div className="nav-sp" />
-        <button className={`nav-item ${page === "settings" ? "active" : ""}`} onClick={() => go("settings")} title="Ctrl+,">
-          <Gear />
-          Settings
-        </button>
-      </nav>
-      <main className="main">
-        <Suspense
-          fallback={
-            <div className="page">
-              <Spinner />
+    <div className="app">
+      <TitleBar />
+      <div className="body">
+        <nav className="nav">
+          {NAV.map((n) => (
+            <div key={n.id} style={{ display: "contents" }}>
+              {n.sep && <div className="nav-sep" />}
+              <button className={`nav-item ${page === n.id ? "active" : ""}`} onClick={() => go(n.id)} title={`Ctrl+${n.key}`}>
+                {n.icon}
+                {t(n.label)}
+              </button>
             </div>
-          }
-        >
-          {view}
-        </Suspense>
-      </main>
+          ))}
+          <div className="nav-sp" />
+          <button className={`nav-item ${page === "settings" ? "active" : ""}`} onClick={() => go("settings")} title="Ctrl+,">
+            <Gear />
+            {t("Settings")}
+          </button>
+        </nav>
+        <main className="pane">
+          <Suspense
+            fallback={
+              <div style={{ margin: "auto" }}>
+                <Spinner big />
+              </div>
+            }
+          >
+            <div key={page} className="page-host">
+              {view}
+            </div>
+          </Suspense>
+        </main>
+      </div>
       <Toasts />
     </div>
   );

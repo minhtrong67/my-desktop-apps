@@ -183,7 +183,7 @@ fn temp_items(cancel: &Cancel) -> Vec<CleanupItem> {
     if let Some(w) = windir() {
         c.push(("Windows temp folder".into(), w.join("Temp")));
     }
-    dedupe(c).iter().filter_map(|(l, p)| contents_item(l.clone(), p, cancel)).collect()
+    dedupe(c).par_iter().filter_map(|(l, p)| contents_item(l.clone(), p, cancel)).collect()
 }
 
 fn system_items(cancel: &Cancel) -> Vec<CleanupItem> {
@@ -212,7 +212,7 @@ fn system_items(cancel: &Cancel) -> Vec<CleanupItem> {
         c.push(("Error reports (system)".into(), p.join("Microsoft").join("Windows").join("WER")));
     }
     let mut items: Vec<CleanupItem> =
-        dedupe(c).iter().filter_map(|(l, p)| contents_item(l.clone(), p, cancel)).collect();
+        dedupe(c).par_iter().filter_map(|(l, p)| contents_item(l.clone(), p, cancel)).collect();
 
     if let Some(w) = windir() {
         let dmp = w.join("MEMORY.DMP");
@@ -289,7 +289,7 @@ fn appcache_items(cancel: &Cancel) -> Vec<CleanupItem> {
     let fixed = dedupe(c);
     let fixed_keys: HashSet<String> = fixed.iter().map(|(_, p)| norm_key(&p.to_string_lossy())).collect();
     let mut items: Vec<CleanupItem> =
-        fixed.iter().filter_map(|(l, p)| contents_item(l.clone(), p, cancel)).collect();
+        fixed.par_iter().filter_map(|(l, p)| contents_item(l.clone(), p, cancel)).collect();
 
     // Generic discovery: <base>/<App>/<Cache> and <base>/<Vendor>/<App>/<Cache>
     let mut found: Vec<(String, PathBuf)> = Vec::new();
@@ -332,7 +332,7 @@ fn appcache_items(cancel: &Cancel) -> Vec<CleanupItem> {
             }
         }
     }
-    items.extend(dedupe(found).iter().filter_map(|(l, p)| contents_item(l.clone(), p, cancel)));
+    items.extend(dedupe(found).par_iter().filter_map(|(l, p)| contents_item(l.clone(), p, cancel)).collect::<Vec<_>>());
     items
 }
 
@@ -393,7 +393,7 @@ fn browser_items(cancel: &Cancel) -> Vec<CleanupItem> {
             }
         }
     }
-    dedupe(c).iter().filter_map(|(l, p)| contents_item(l.clone(), p, cancel)).collect()
+    dedupe(c).par_iter().filter_map(|(l, p)| contents_item(l.clone(), p, cancel)).collect()
 }
 
 fn download_items(days: u64) -> Vec<CleanupItem> {

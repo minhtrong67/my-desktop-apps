@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { api, errText, pickFolder, type Drive, type ScanSummary } from "../lib/api";
 import { useApp } from "../lib/app";
+import { useT } from "../lib/settings";
 import { fmtDate, fmtSize, pct } from "../lib/format";
-import { Bar, Empty, PageHead } from "../components/ui";
-import { Broom, Disk, FolderOpen, Search, Play, Recycle } from "../components/icons";
+import { Bar, Empty, PageHead, Ring, Section, Tile } from "../components/ui";
+import { Broom, Clock, Disk, FolderOpen, Play, Recycle, Search } from "../components/icons";
 
 export default function Overview() {
+  const t = useT();
   const { startScan, scanning, go, openScan, toast } = useApp();
   const [drives, setDrives] = useState<Drive[] | null>(null);
   const [recent, setRecent] = useState<ScanSummary[]>([]);
@@ -14,15 +16,13 @@ export default function Overview() {
   useEffect(() => {
     api.drives().then(setDrives).catch((e) => toast("error", errText(e)));
     api.historyList().then((l) => setRecent(l.slice(0, 4))).catch(() => {});
-    // The Recycle Bin query can be slow, so it loads after the first paint.
     api.systemInfo().then((s) => setBin({ size: s.recycle_size, items: s.recycle_items })).catch(() => {});
   }, [toast]);
 
   const chooseFolder = async () => {
-    const p = await pickFolder("Choose a folder to scan");
+    const p = await pickFolder(t("Choose a folder to scan"));
     if (p) startScan(p);
   };
-
   const open = async (id: number) => {
     try {
       openScan(await api.historyOpen(id));
@@ -31,112 +31,135 @@ export default function Overview() {
     }
   };
 
-  return (
-    <div className="page">
-      <PageHead title="Overview" sub="See what uses your space, then clean up safely.">
-        <button className="btn" onClick={chooseFolder} disabled={!!scanning}>
-          <FolderOpen /> Scan a folder
-        </button>
-      </PageHead>
+  const main = drives?.find((d) => d.path.toLowerCase().startsWith("c:")) ?? drives?.[0];
+  const mainUsed = main ? main.total - main.free : 0;
+  const mainPct = main ? pct(mainUsed, main.total) : 0;
 
-      <section className="stack">
-        <h2>Drives</h2>
-        {drives === null ? (
-          <div className="muted">Loading drives…</div>
-        ) : drives.length === 0 ? (
-          <Empty icon={<Disk />} title="No drives found" />
-        ) : (
-          <div className="grid-auto">
-            {drives.map((d) => {
-              const used = d.total - d.free;
-              const p = pct(used, d.total);
-              return (
-                <div key={d.path} className="card card-pad stack">
-                  <div className="row">
-                    <Disk className="ico" style={{ width: 28, height: 28 }} />
-                    <div className="grow">
-                      <b>{d.label ? `${d.label} (${d.path.replace(/\\$/, "")})` : d.path}</b>
-                      <div className="faint">
-                        {d.kind} · {d.fs}
+  return (
+    <div className="scroll">
+      <div className="wrap">
+        <PageHead title={t("Overview")} sub={t("See what uses your space.")}>
+          <button className="btn" onClick={chooseFolder} disabled={!!scanning}>
+            <FolderOpen /> {t("Scan a folder")}
+          </button>
+        </PageHead>
+
+        {main && (
+          <div className="hero fade-in">
+            <div className="row" style={{ gap: 22, flexWrap: "wrap" }}>
+              <Ring value={mainPct} size={92} stroke={9} color="currentColor">
+                <b style={{ fontSize: "1.35em" }}>{mainPct.toFixed(0)}%</b>
+              </Ring>
+              <div className="grow" style={{ minWidth: 220 }}>
+                <div className="muted">{t("Main drive")} · {main.path.replace(/\\$/, "")}</div>
+                <div style={{ font: "600 1.9em/1.25 'Segoe UI Variable Display','Segoe UI',sans-serif" }} className="num">
+                  {t("{size} free", { size: fmtSize(main.free) })}
+                </div>
+                <div className="muted num">{t("{used} used of {total}", { used: fmtSize(mainUsed), total: fmtSize(main.total) })}</div>
+              </div>
+              <div className="row-wrap">
+                <button className="btn btn-light" disabled={!!scanning} onClick={() => startScan(main.path)}>
+                  <Play /> {t("Analyze")}
+                </button>
+                <button className="btn btn-light" onClick={() => go("cleanup")}>
+                  <Broom /> {t("Clean up")}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        <Section title={t("Drives")}>
+          {drives === null ? null : drives.length === 0 ? (
+            <Empty icon={<Disk />} title={t("No drives found")} />
+          ) : (
+            <div className="grid grid-3">
+              {drives.map((d) => {
+                const p = pct(d.total - d.free, d.total);
+                const color = p > 90 ? "var(--danger)" : p > 75 ? "#ca5010" : undefined;
+                return (
+                  <div key={d.path} className="card pad stack" style={{ gap: 12 }}>
+                    <div className="row" style={{ gap: 12 }}>
+                      <Tile icon={<Disk />} />
+                      <div className="grow">
+                        <b className="ell" style={{ display: "block" }}>{d.label ? `${d.label} (${d.path.replace(/\\$/, "")})` : d.path}</b>
+                        <div className="faint">{d.kind} · {d.fs}</div>
                       </div>
+                      <button className="btn btn-sm" disabled={!!scanning} onClick={() => startScan(d.path)}>
+                        {t("Analyze")}
+                      </button>
+                    </div>
+                    <Bar value={p} color={color} />
+                    <div className="row muted num">
+                      <span className="grow">{t("{size} free", { size: fmtSize(d.free) })}</span>
+                      <span>{fmtSize(d.total)}</span>
                     </div>
                   </div>
-                  <Bar value={p} color={p > 90 ? "var(--danger)" : undefined} />
-                  <div className="row">
-                    <span className="muted grow num">
-                      {fmtSize(d.free)} free of {fmtSize(d.total)}
-                    </span>
-                    <span className="num">{p.toFixed(0)}%</span>
+                );
+              })}
+            </div>
+          )}
+        </Section>
+
+        <Section title={t("Quick actions")}>
+          <div className="grid grid-3">
+            <button className="action" onClick={() => go("cleanup")}>
+              <Tile icon={<Broom />} color="#10893e" />
+              <div>
+                <b>{t("Clean up")}</b>
+                <div className="muted">{t("Junk, caches, duplicates")}</div>
+              </div>
+            </button>
+            <button className="action" onClick={() => go("search")}>
+              <Tile icon={<Search />} color="#8764b8" />
+              <div>
+                <b>{t("Find files")}</b>
+                <div className="muted">{t("Instant local search")}</div>
+              </div>
+            </button>
+            <button className="action" onClick={() => api.tool("recycle").catch((e) => toast("error", errText(e)))}>
+              <Tile icon={<Recycle />} color="#ca5010" />
+              <div>
+                <b>{t("Recycle Bin")}</b>
+                <div className="muted num">{bin ? t("{n} items · {size}", { n: bin.items, size: fmtSize(bin.size) }) : t("Open")}</div>
+              </div>
+            </button>
+          </div>
+        </Section>
+
+        <Section
+          title={t("Recent scans")}
+          action={
+            recent.length > 0 && (
+              <button className="btn btn-sm btn-ghost" onClick={() => go("history")}>
+                {t("View all")}
+              </button>
+            )
+          }
+        >
+          {recent.length === 0 ? (
+            <div className="card pad row muted">
+              <Clock className="ico" /> {t("No scans yet. Analyze a drive to start.")}
+            </div>
+          ) : (
+            <div className="card">
+              {recent.map((s) => (
+                <div key={s.id} className="set-row" onDoubleClick={() => s.id != null && open(s.id)}>
+                  <Tile icon={<Disk />} size="sm" soft />
+                  <div className="t">
+                    <div className="ell sel">{s.root}</div>
+                    <div className="d">{fmtDate(s.started, true)}</div>
                   </div>
-                  <button className="btn" disabled={!!scanning} onClick={() => startScan(d.path)}>
-                    <Play /> Analyze
+                  <b className="num">{fmtSize(s.total_size)}</b>
+                  <button className="btn btn-sm" onClick={() => s.id != null && open(s.id)}>
+                    {t("Open")}
                   </button>
                 </div>
-              );
-            })}
-          </div>
-        )}
-      </section>
-
-      <section className="stack">
-        <h2>Quick actions</h2>
-        <div className="grid-auto">
-          <button className="card card-pad row" style={{ textAlign: "left", cursor: "default" }} onClick={() => go("cleanup")}>
-            <Broom className="ico" style={{ width: 24, height: 24, color: "var(--accent)" }} />
-            <div>
-              <b>Clean up</b>
-              <div className="muted">Temp files, caches, duplicates</div>
+              ))}
             </div>
-          </button>
-          <button className="card card-pad row" style={{ textAlign: "left", cursor: "default" }} onClick={() => go("search")}>
-            <Search className="ico" style={{ width: 24, height: 24, color: "var(--accent)" }} />
-            <div>
-              <b>Find files</b>
-              <div className="muted">Instant search with Fluent Index</div>
-            </div>
-          </button>
-          <button className="card card-pad row" style={{ textAlign: "left", cursor: "default" }} onClick={() => api.tool("recycle").catch((e) => toast("error", errText(e)))}>
-            <Recycle className="ico" style={{ width: 24, height: 24, color: "var(--accent)" }} />
-            <div>
-              <b>Recycle Bin</b>
-              <div className="muted">{bin ? `${bin.items} items · ${fmtSize(bin.size)}` : "Open"}</div>
-            </div>
-          </button>
-        </div>
-      </section>
-
-      <section className="stack">
-        <div className="row">
-          <h2 className="grow">Recent scans</h2>
-          {recent.length > 0 && (
-            <button className="btn btn-sm" onClick={() => go("history")}>
-              View all
-            </button>
           )}
-        </div>
-        {recent.length === 0 ? (
-          <div className="muted">No scans yet. Analyze a drive to start.</div>
-        ) : (
-          <div className="card">
-            <table className="t">
-              <tbody>
-                {recent.map((s) => (
-                  <tr key={s.id} onDoubleClick={() => s.id != null && open(s.id)}>
-                    <td className="ellipsis sel">{s.root}</td>
-                    <td className="fit num">{fmtSize(s.total_size)}</td>
-                    <td className="fit faint">{fmtDate(s.started, true)}</td>
-                    <td className="fit">
-                      <button className="btn btn-sm" onClick={() => s.id != null && open(s.id)}>
-                        Open
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
+        </Section>
+      </div>
     </div>
   );
 }

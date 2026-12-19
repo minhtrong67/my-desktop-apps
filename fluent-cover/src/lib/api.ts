@@ -21,7 +21,7 @@ export const api = {
   pickWallpaper: () => invoke<string | null>("pick_wallpaper"),
   clearWallpaper: () => invoke<void>("clear_wallpaper"),
   setAutostart: (enabled: boolean) => invoke<boolean>("set_autostart", { enabled }),
-  mainReady: (dark: boolean) => invoke<boolean>("main_ready", { dark }),
-  setBackdrop: (dark: boolean) => invoke<void>("set_backdrop", { dark }),
+  mainReady: (dark: boolean, system: boolean) => invoke<boolean>("main_ready", { dark, system }),
+  setBackdrop: (dark: boolean, system: boolean) => invoke<void>("set_backdrop", { dark, system }),
   quit: () => invoke<void>("quit_app"),
 };

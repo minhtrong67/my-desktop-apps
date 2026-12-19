@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { api, errText, onProgress, type Opened, type Progress, type ScanSummary } from "./api";
+import { useT } from "./settings";
 
 // ---------- toasts ----------
 
@@ -48,6 +49,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [scanning, setScanning] = useState<string | null>(null);
   const [progress, setProgress] = useState<Progress | null>(null);
   const [toasts, setToasts] = useState<Toast[]>([]);
+  const t = useT();
   const nextId = useRef(1);
   const scanRef = useRef<Scan | null>(null);
   scanRef.current = scan;
@@ -81,7 +83,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       try {
         const o = await api.scanStart(root);
         setCurrent(o);
-        if (!o.summary.complete) toast("info", "Scan stopped. Partial results are shown and not saved.");
+        if (!o.summary.complete) toast("info", t("Scan stopped. Results are partial and not saved."));
       } catch (e) {
         toast("error", errText(e));
       } finally {
@@ -89,7 +91,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setProgress(null);
       }
     },
-    [scanning, setCurrent, toast],
+    [scanning, setCurrent, toast, t],
   );
 
   const value = useMemo<AppCtx>(

@@ -17,6 +17,9 @@ pub struct InstalledApp {
     pub install_date: String,
     pub scope: &'static str,
     pub can_uninstall: bool,
+    pub icon: Option<String>,
+    #[serde(skip)]
+    pub icon_src: Option<(String, i32)>,
     #[serde(skip)]
     pub uninstall: String,
 }
@@ -29,6 +32,7 @@ pub struct StartupEntry {
     pub location: String,
     pub scope: &'static str,
     pub enabled: bool,
+    pub icon: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -129,6 +133,8 @@ pub fn installed_apps() -> Vec<InstalledApp> {
                 .get_value("QuietUninstallString")
                 .or_else(|_| k.get_value("UninstallString"))
                 .unwrap_or_default();
+            let display_icon: String = k.get_value("DisplayIcon").unwrap_or_default();
+            let icon_src = crate::icons::resolve_source(&display_icon, &location, &uninstall);
             let size_kb: u32 = k.get_value("EstimatedSize").unwrap_or(0);
             let date: String = k.get_value("InstallDate").unwrap_or_default();
             out.push(InstalledApp {
@@ -141,6 +147,8 @@ pub fn installed_apps() -> Vec<InstalledApp> {
                 install_date: date,
                 scope,
                 can_uninstall: !uninstall.is_empty(),
+                icon: None,
+                icon_src,
                 uninstall,
             });
         }
@@ -152,6 +160,18 @@ pub fn installed_apps() -> Vec<InstalledApp> {
 #[cfg(not(windows))]
 pub fn installed_apps() -> Vec<InstalledApp> {
     Vec::new()
+}
+
+/// Installed apps with their icons. Icons are read in parallel.
+pub fn installed_apps_with_icons() -> Vec<InstalledApp> {
+    use rayon::prelude::*;
+    let mut apps = installed_apps();
+    apps.par_iter_mut().for_each(|a| {
+        if let Some((p, i)) = &a.icon_src {
+            a.icon = crate::icons::data_url(p, *i);
+        }
+    });
+    apps
 }
 
 pub fn uninstall(id: &str) -> Res<()> {
@@ -276,14 +296,13 @@ pub fn leftovers(apps: &[InstalledApp], cancel: &Cancel) -> Vec<Leftover> {
         }
     }
 
+    use rayon::prelude::*;
     let cutoff = now() - 60 * 86_400;
-    let mut out = Vec::new();
+    // Cheap pass first (names, dates), then measure the survivors in parallel.
+    let mut cands: Vec<(String, PathBuf, &'static str, i64)> = Vec::new();
     for (label, base, confidence) in roots {
         let Ok(rd) = fs::read_dir(&base) else { continue };
         for e in rd.flatten() {
-            if cancelled(cancel) {
-                return out;
-            }
             let Ok(ft) = e.file_type() else { continue };
             if !ft.is_dir() || ft.is_symlink() {
                 continue;
@@ -298,14 +317,25 @@ pub fn leftovers(apps: &[InstalledApp], cancel: &Cancel) -> Vec<Leftover> {
             if m > cutoff {
                 continue; // recently touched: probably still in use
             }
-            let p = e.path();
-            let size = dir_size(&p, cancel).0;
-            if size < 512 * 1024 {
-                continue;
-            }
-            out.push(Leftover { path: p.to_string_lossy().into_owned(), size, location: label.clone(), confidence, modified: m });
+            cands.push((label.clone(), e.path(), confidence, m));
         }
     }
+    let mut out: Vec<Leftover> = cands
+        .par_iter()
+        .filter_map(|(label, p, confidence, m)| {
+            if cancelled(cancel) {
+                return None;
+            }
+            let size = dir_size(p, cancel).0;
+            (size >= 512 * 1024).then(|| Leftover {
+                path: p.to_string_lossy().into_owned(),
+                size,
+                location: label.clone(),
+                confidence,
+                modified: *m,
+            })
+        })
+        .collect();
     out.sort_by(|a, b| b.size.cmp(&a.size));
     out.truncate(300);
     out
@@ -346,6 +376,7 @@ mod startup_imp {
                     id: format!("reg|{}|{}|{}", tag, approved, name),
                     enabled: is_enabled(tag, approved, &name),
                     name,
+                    icon: None,
                     command,
                     location: format!("Registry · {}", loc),
                     scope,
@@ -369,6 +400,7 @@ mod startup_imp {
                     enabled: is_enabled(tag, "StartupFolder", &name),
                     command: e.path().to_string_lossy().into_owned(),
                     name,
+                    icon: None,
                     location: "Startup folder".into(),
                     scope,
                 });
@@ -420,7 +452,20 @@ mod startup_imp {
 }
 
 pub fn startup_list() -> Vec<StartupEntry> {
-    startup_imp::list()
+    use rayon::prelude::*;
+    let mut list = startup_imp::list();
+    list.par_iter_mut().for_each(|e| {
+        let src = if e.command.to_lowercase().ends_with(".lnk") {
+            None
+        } else {
+            crate::icons::exe_from_command(&e.command)
+        };
+        let path = src.unwrap_or_else(|| e.command.clone());
+        if std::path::Path::new(&path).is_file() {
+            e.icon = crate::icons::data_url(&path, 0);
+        }
+    });
+    list
 }
 
 pub fn set_startup_enabled(id: &str, enabled: bool) -> Res<()> {

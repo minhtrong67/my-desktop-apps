@@ -1,23 +1,26 @@
 import { useEffect, useMemo, useState } from "react";
 import { api, errText, type FootItem, type InstalledApp, type Leftover } from "../lib/api";
 import { useApp } from "../lib/app";
+import { useT } from "../lib/settings";
 import { fmtDate, fmtNum, fmtSize } from "../lib/format";
-import { Empty, PageHead, Seg, Spinner, StatusBadge, useConfirm } from "../components/ui";
-import { Apps, Trash } from "../components/icons";
+import { Badge, Checkbox, DataList, Empty, PageHead, SearchBox, Seg, Spinner, Tabs, useConfirm, type Col } from "../components/ui";
+import { AppIcon, FileTile } from "../components/visual";
+import { Apps, Broom, Search, Trash } from "../components/icons";
 import { RowActions, useDeleter } from "../components/file-actions";
 
 type Tab = "installed" | "leftovers";
 
 export default function AppsPage() {
+  const t = useT();
   const [tab, setTab] = useState<Tab>("installed");
   return (
-    <div className="page">
-      <PageHead title="Apps" sub="Installed apps, their data and what they leave behind.">
-        <Seg
+    <div className="wrap-fill">
+      <PageHead title={t("Apps")} sub={t("Installed apps and what they leave behind.")}>
+        <Tabs
           value={tab}
           options={[
-            { value: "installed", label: "Installed" },
-            { value: "leftovers", label: "Leftovers" },
+            { value: "installed", label: t("Installed") },
+            { value: "leftovers", label: t("Leftovers") },
           ]}
           onChange={setTab}
         />
@@ -28,6 +31,7 @@ export default function AppsPage() {
 }
 
 function Installed() {
+  const t = useT();
   const { toast } = useApp();
   const [apps, setApps] = useState<InstalledApp[] | null>(null);
   const [q, setQ] = useState("");
@@ -38,19 +42,20 @@ function Installed() {
   const del = useDeleter();
 
   useEffect(() => {
-    api.apps().then(setApps).catch((e) => toast("error", errText(e)));
+    api.apps().then(setApps).catch((e) => {
+      setApps([]);
+      toast("error", errText(e));
+    });
   }, [toast]);
 
   const list = useMemo(() => {
-    const f = (apps ?? []).filter((a) => !q || `${a.name} ${a.publisher}`.toLowerCase().includes(q.toLowerCase()));
+    const k = q.trim().toLowerCase();
+    const f = (apps ?? []).filter((a) => !k || `${a.name} ${a.publisher}`.toLowerCase().includes(k));
     return sort === "size" ? [...f].sort((a, b) => b.size - a.size) : f;
   }, [apps, q, sort]);
 
   const toggle = async (a: InstalledApp) => {
-    if (open === a.id) {
-      setOpen(null);
-      return;
-    }
+    if (open === a.id) return setOpen(null);
     setOpen(a.id);
     setFoot(null);
     try {
@@ -63,109 +68,102 @@ function Installed() {
 
   const uninstall = async (a: InstalledApp) => {
     const ok = await ask({
-      title: `Uninstall ${a.name}?`,
-      confirm: "Uninstall",
+      title: t("Uninstall {name}?", { name: a.name }),
+      confirm: t("Uninstall"),
       danger: true,
-      body: <p className="muted">Windows will start the app's own uninstaller. Follow its steps to finish.</p>,
+      body: <p className="muted">{t("Windows will start the app's own uninstaller.")}</p>,
     });
     if (!ok) return;
     try {
       await api.uninstall(a.id);
-      toast("info", "Uninstaller started");
+      toast("info", t("Uninstaller started"));
     } catch (e) {
       toast("error", errText(e));
     }
   };
 
-  if (!apps) return <Spinner />;
-  if (apps.length === 0) return <Empty icon={<Apps />} title="No apps found" />;
+  const cols: Col<InstalledApp>[] = [
+    {
+      key: "name",
+      label: t("Name"),
+      width: "minmax(220px,1fr)",
+      render: (a) => (
+        <>
+          <AppIcon name={a.name} src={a.icon} />
+          <div style={{ minWidth: 0 }} title={a.install_location}>
+            <div className="ell">{a.name}</div>
+            <div className="ell faint">{a.publisher || "—"}</div>
+          </div>
+        </>
+      ),
+    },
+    { key: "ver", label: t("Version"), width: "110px", render: (a) => <span className="muted ell">{a.version || "—"}</span> },
+    { key: "size", label: t("Size"), width: "90px", right: true, render: (a) => <span className="num">{a.size ? fmtSize(a.size) : "—"}</span> },
+    {
+      key: "act",
+      width: "170px",
+      right: true,
+      render: (a) => (
+        <div className="row" style={{ gap: 6 }}>
+          <button className="btn btn-sm" onClick={() => toggle(a)}>
+            {open === a.id ? t("Hide") : t("Data")}
+          </button>
+          <button className="btn btn-sm" disabled={!a.can_uninstall} onClick={() => uninstall(a)}>
+            {t("Uninstall")}
+          </button>
+        </div>
+      ),
+    },
+  ];
+
+  if (!apps) return <Empty icon={<Spinner big />} title={t("Loading apps…")} />;
 
   return (
     <>
-      <div className="row">
-        <input className="input" style={{ width: 280 }} placeholder="Search apps" value={q} onChange={(e) => setQ(e.target.value)} />
+      <div className="row-wrap">
+        <SearchBox value={q} onChange={setQ} placeholder={t("Search apps")} width={280} icon={<Search />} />
         <Seg
           value={sort}
           options={[
-            { value: "name", label: "Name" },
-            { value: "size", label: "Size" },
+            { value: "name", label: t("Name") },
+            { value: "size", label: t("Size") },
           ]}
           onChange={setSort}
         />
-        <span className="faint">{fmtNum(list.length)} apps</span>
+        <span className="faint">{t("{n} apps", { n: fmtNum(list.length) })}</span>
       </div>
-      <div className="card">
-        <table className="t">
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th>Publisher</th>
-              <th className="fit">Version</th>
-              <th className="fit r">Size</th>
-              <th className="fit" />
-            </tr>
-          </thead>
-          <tbody>
-            {list.flatMap((a) => {
-              const rows = [
-                <tr key={a.id} className={open === a.id ? "sel-row" : ""}>
-                  <td>
-                    <div className="cell" title={a.install_location}>
-                      <span>{a.name}</span>
-                    </div>
-                  </td>
-                  <td>
-                    <div className="cell muted">
-                      <span>{a.publisher}</span>
-                    </div>
-                  </td>
-                  <td className="fit muted">{a.version}</td>
-                  <td className="fit r num">{a.size ? fmtSize(a.size) : "—"}</td>
-                  <td className="fit">
-                    <div className="row" style={{ justifyContent: "flex-end" }}>
-                      <button className="btn btn-sm" onClick={() => toggle(a)}>
-                        {open === a.id ? "Hide data" : "Data"}
-                      </button>
-                      <button className="btn btn-sm" disabled={!a.can_uninstall} onClick={() => uninstall(a)}>
-                        Uninstall
-                      </button>
-                    </div>
-                  </td>
-                </tr>,
-              ];
-              if (open === a.id) {
-                rows.push(
-                  <tr key={`${a.id}-f`}>
-                    <td colSpan={5} style={{ maxWidth: "none", background: "var(--layer-2)" }}>
-                      {foot === null ? (
-                        <Spinner />
-                      ) : foot.length === 0 ? (
-                        <span className="muted">No related folders found.</span>
-                      ) : (
-                        <div className="stack" style={{ gap: 2 }}>
-                          <div className="faint">Install date: {a.install_date || "unknown"} · {a.scope === "user" ? "Current user" : "All users"}</div>
-                          {foot.map((f) => (
-                            <div key={f.path} className="row" style={{ height: 30 }}>
-                              <StatusBadge>{f.kind}</StatusBadge>
-                              <span className="grow ellipsis sel" title={f.path}>
-                                {f.path}
-                              </span>
-                              <span className="num">{fmtSize(f.size)}</span>
-                              <RowActions path={f.path} canOpen={false} />
-                            </div>
-                          ))}
-                          <div className="faint">Only app data and caches should be deleted by hand. Use Uninstall for the app itself.</div>
-                        </div>
-                      )}
-                    </td>
-                  </tr>,
-                );
-              }
-              return rows;
-            })}
-          </tbody>
-        </table>
-      </div>
+      <DataList
+        cols={cols}
+        rows={list}
+        rowKey={(a) => a.id}
+        rowHeight={52}
+        selected={(a) => open === a.id}
+        empty={<Empty icon={<Apps />} title={t("No apps found")} />}
+        expanded={(a) =>
+          open === a.id ? (
+            foot === null ? (
+              <Spinner />
+            ) : foot.length === 0 ? (
+              <span className="muted">{t("No related folders found.")}</span>
+            ) : (
+              <div className="stack" style={{ gap: 2 }}>
+                {foot.map((f) => (
+                  <div key={f.path} className="row" style={{ height: 32 }}>
+                    <Badge>{f.kind}</Badge>
+                    <span className="grow ell sel" title={f.path}>
+                      {f.path}
+                    </span>
+                    <span className="num">{fmtSize(f.size)}</span>
+                    <RowActions path={f.path} canOpen={false} onDelete={async () => {
+                      if (await del.remove([{ path: f.path, size: f.size, kind: "path" }])) setFoot(foot.filter((x) => x.path !== f.path));
+                    }} />
+                  </div>
+                ))}
+              </div>
+            )
+          ) : null
+        }
+      />
       {dialog}
       {del.dialog}
     </>
@@ -173,6 +171,7 @@ function Installed() {
 }
 
 function Leftovers() {
+  const t = useT();
   const { toast } = useApp();
   const [items, setItems] = useState<Leftover[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -190,91 +189,78 @@ function Leftovers() {
       setBusy(false);
     }
   };
+  useEffect(() => {
+    find();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const chosen = (items ?? []).filter((i) => sel.has(i.path));
+  const all = !!items?.length && sel.size === items.length;
+  const flip = (p: string) => {
+    const n = new Set(sel);
+    n.has(p) ? n.delete(p) : n.add(p);
+    setSel(n);
+  };
+
+  const cols: Col<Leftover>[] = [
+    {
+      key: "cb",
+      width: "28px",
+      label: <Checkbox checked={all} mixed={sel.size > 0 && !all} onChange={(v) => setSel(v ? new Set(items!.map((i) => i.path)) : new Set())} />,
+      render: (i) => <Checkbox checked={sel.has(i.path)} onChange={() => flip(i.path)} />,
+    },
+    {
+      key: "p",
+      label: t("Folder"),
+      width: "minmax(200px,1fr)",
+      render: (i) => (
+        <>
+          <FileTile dir />
+          <span className="ell sel" title={i.path}>{i.path}</span>
+        </>
+      ),
+    },
+    { key: "w", label: t("Where"), width: "120px", render: (i) => <Badge kind={i.confidence === "high" ? "warn" : undefined}>{i.location}</Badge> },
+    { key: "d", label: t("Last used"), width: "110px", render: (i) => <span className="muted">{fmtDate(i.modified)}</span> },
+    { key: "s", label: t("Size"), width: "90px", right: true, render: (i) => <span className="num">{fmtSize(i.size)}</span> },
+    { key: "a", width: "70px", right: true, render: (i) => <RowActions path={i.path} canOpen={false} /> },
+  ];
+
+  if (busy || !items) return <Empty icon={<Spinner big />} title={t("Looking for leftovers…")} text={t("This can take a moment.")} />;
 
   return (
     <>
-      <div className="card card-pad stack" style={{ maxWidth: 640 }}>
-        <div className="muted">
-          Looks for folders in AppData, ProgramData and Program Files that do not match any installed app and were not used for 60 days. These are guesses: check each one before you remove it.
-        </div>
-        <div>
-          <button className="btn btn-accent" onClick={find} disabled={busy}>
-            {busy ? "Looking…" : items ? "Look again" : "Find leftovers"}
+      <div className="row-wrap">
+        <span className="muted grow">{t("Folders no installed app owns. Check each one first.")}</span>
+        <button className="btn" onClick={find}>
+          {t("Scan again")}
+        </button>
+      </div>
+      <DataList
+        cols={cols}
+        rows={items}
+        rowKey={(i) => i.path}
+        selected={(i) => sel.has(i.path)}
+        empty={<Empty icon={<Broom />} title={t("No leftovers found")} />}
+      />
+      {chosen.length > 0 && (
+        <div className="actionbar fade-in">
+          <span className="grow">
+            <b className="num">{fmtSize(chosen.reduce((s, i) => s + i.size, 0))}</b> <span className="muted">· {t("{n} selected", { n: chosen.length })}</span>
+          </span>
+          <button
+            className="btn btn-primary"
+            onClick={async () => {
+              if (await del.remove(chosen.map((i) => ({ path: i.path, size: i.size, kind: "path" as const })))) {
+                setItems(items.filter((i) => !sel.has(i.path)));
+                setSel(new Set());
+              }
+            }}
+          >
+            <Trash /> {t("Remove")}
           </button>
         </div>
-      </div>
-      {busy && <Spinner />}
-      {items && !busy &&
-        (items.length === 0 ? (
-          <Empty title="No leftovers found" />
-        ) : (
-          <>
-            <div className="card">
-              <table className="t">
-                <thead>
-                  <tr>
-                    <th className="fit" />
-                    <th>Folder</th>
-                    <th className="fit">Where</th>
-                    <th className="fit">Last used</th>
-                    <th className="fit r">Size</th>
-                    <th className="fit" />
-                  </tr>
-                </thead>
-                <tbody>
-                  {items.map((i) => (
-                    <tr key={i.path}>
-                      <td className="fit">
-                        <input
-                          type="checkbox"
-                          className="check"
-                          checked={sel.has(i.path)}
-                          onChange={(e) => {
-                            const n = new Set(sel);
-                            e.target.checked ? n.add(i.path) : n.delete(i.path);
-                            setSel(n);
-                          }}
-                        />
-                      </td>
-                      <td>
-                        <div className="cell" title={i.path}>
-                          <span>{i.path}</span>
-                        </div>
-                      </td>
-                      <td className="fit">
-                        <StatusBadge kind={i.confidence === "high" ? "warn" : undefined}>{i.location}</StatusBadge>
-                      </td>
-                      <td className="fit muted">{fmtDate(i.modified)}</td>
-                      <td className="fit r num">{fmtSize(i.size)}</td>
-                      <td className="fit">
-                        <RowActions path={i.path} canOpen={false} />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <div className="sticky-bar">
-              <span className="grow">
-                <b className="num">{fmtSize(chosen.reduce((s, i) => s + i.size, 0))}</b> <span className="muted">selected</span>
-              </span>
-              <button
-                className="btn btn-accent"
-                disabled={chosen.length === 0}
-                onClick={async () => {
-                  if (await del.remove(chosen.map((i) => ({ path: i.path, size: i.size, kind: "path" as const })))) {
-                    setItems(items.filter((i) => !sel.has(i.path)));
-                    setSel(new Set());
-                  }
-                }}
-              >
-                <Trash /> Remove selected
-              </button>
-            </div>
-          </>
-        ))}
+      )}
       {del.dialog}
     </>
   );

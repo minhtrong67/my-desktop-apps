@@ -36,7 +36,7 @@ export async function refreshApps() {
   try {
     const S = getSettings();
     // the user's programs, plus absolute program paths used by custom menu entries
-    const custom = [...new Set([...S.openApps.map((a) => a.exe), ...S.customMenu.map((c) => c.program).filter((p) => /^[A-Za-z]:[\\/]/.test(p)), ...S.shellEntries.map((e) => e.exe)])];
+    const custom = [...new Set([...S.openApps.map((a) => a.exe), ...S.customMenu.map((c) => c.program).filter((p) => /^[A-Za-z]:[\\/]/.test(p))])];
     const out = await api.detectApps(custom);
     const exists: Record<string, boolean> = {}; custom.forEach((p, i) => { exists[key(p)] = !!out.exists[i]; });
     // handlers that were looked up earlier may have been uninstalled since: forget the ones whose program is gone (looked up again on demand)

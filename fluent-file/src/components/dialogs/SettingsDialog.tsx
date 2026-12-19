@@ -18,8 +18,9 @@ import { Segmented, SectionCard, SettingRow, Switch } from '../ui/Controls';
 import { Button } from '../ui/Buttons';
 import { closeModal } from '../../store/ui';
 import { api } from '../../lib/api';
+import { useShellVerbs } from '../../store/shellVerbs';
 import { ShortcutsList } from './ShortcutsDialog';
-import { appExists, appIcon, ensureIcons, refreshApps, useApps } from '../../lib/apps';
+import { appExists, appIcon, refreshApps, useApps } from '../../lib/apps';
 import { confirmDialog, errText } from '../../store/explorer';
 import { fmtSize } from '../../lib/format';
 import logo from '../../assets/logo.svg';
@@ -320,29 +321,24 @@ function OpenWithApps() {
   );
 }
 
-/** Entries that installed programs added to the Windows right-click menu. Turning one on shows it in this app's menu too. */
+/** Entries that installed programs added to the Windows right-click menu. All are listed under More options; turn one off to hide it. */
 function ShellEntries() {
   const t = useT(); const S = useSettings(); useApps((a) => a.icons);
-  const [list, setList] = useState<Awaited<ReturnType<typeof api.shellVerbs>> | null>(null);
-  useEffect(() => {
-    let off = false;
-    void cached('verbs', api.shellVerbs).then(async (l) => { await ensureIcons(l.map((v) => v.exe)); if (!off) setList(l); }).catch(() => { if (!off) setList([]); });
-    return () => { off = true; };
-  }, []);
-  const toggle = (v: NonNullable<typeof list>[number], on: boolean) => { S.set({ shellEntries: on ? [...S.shellEntries, v] : S.shellEntries.filter((e) => e.id !== v.id) }); void refreshApps(); };
+  const list = useShellVerbs((s) => s.list); const [ready, setReady] = useState(list.length > 0);
+  useEffect(() => { let off = false; void useShellVerbs.getState().load().then(() => { if (!off) setReady(true); }); return () => { off = true; }; }, []);
   const groups = [['file', t('menu.file')], ['folder', t('menu.folder')], ['bg', t('menu.bg')]] as const;
   return (
-    <SectionCard title={t('menu.shell')} reset={['shellEntries']}>
+    <SectionCard title={t('menu.shell')} reset={['shellHidden']}>
       <p className="text-xs text-on-surface-variant">{t('menu.shell.hint')}</p>
-      {list === null && <div className="skeleton h-12 rounded-md" />}
-      {list && list.length === 0 && <div className="rounded-md border border-outline-variant bg-surface px-4 py-3 text-on-surface-variant">{t('menu.shell.none')}</div>}
-      {list && groups.map(([g, title]) => { const items = list.filter((v) => v.scope === g); return items.length === 0 ? null : (
+      {!ready && <div className="skeleton h-12 rounded-md" />}
+      {ready && list.length === 0 && <div className="rounded-md border border-outline-variant bg-surface px-4 py-3 text-on-surface-variant">{t('menu.shell.none')}</div>}
+      {ready && groups.map(([g, title]) => { const items = list.filter((v) => v.scope === g); return items.length === 0 ? null : (
         <div key={g} className="space-y-1.5"><div className="px-1 pt-1 text-xs font-semibold text-on-surface-variant">{title}</div>
           {items.map((v) => { const u = appIcon(v.exe); return (
             <label key={v.id} className="flex items-center gap-3 rounded-md border border-outline-variant bg-surface px-4 py-2.5">
               {u ? <img src={u} alt="" draggable={false} className="size-5 flex-none object-contain" /> : <AppWindow className="size-5 flex-none" strokeWidth={1.6} />}
               <span className="min-w-0 flex-1 truncate">{v.label}</span>
-              <Switch label={v.label} checked={S.shellEntries.some((e) => e.id === v.id)} onChange={(on) => toggle(v, on)} />
+              <Switch label={v.label} checked={!S.shellHidden.includes(v.id)} onChange={(on) => S.set({ shellHidden: on ? S.shellHidden.filter((x) => x !== v.id) : [...S.shellHidden, v.id] })} />
             </label>); })}
         </div>); })}
     </SectionCard>
@@ -410,7 +406,7 @@ function MenuPrefs() {
             </details>
           </div>); })}
         <div className="flex justify-end gap-2">
-          <Button tone="tonal" small icon={RotateCcw} label={t('menu.reset')} onClick={() => S.set({ menu: {}, customMenu: [], shellEntries: [] })} />
+          <Button tone="tonal" small icon={RotateCcw} label={t('menu.reset')} onClick={() => S.set({ menu: {}, customMenu: [], shellHidden: [] })} />
           <Button tone="tonal" small icon={Plus} label={t('menu.addProgram')} onClick={() => void addCmd()} />
         </div>
       </SectionCard>

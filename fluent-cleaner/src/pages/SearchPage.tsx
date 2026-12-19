@@ -1,67 +1,81 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, errText, pickFolder, type Hit, type IndexRoot, type SearchQuery } from "../lib/api";
 import { useApp, useTaskProgress } from "../lib/app";
+import { useT } from "../lib/settings";
 import { baseName, fmtDate, fmtNum, fmtSize, parentDir } from "../lib/format";
-import { Empty, PageHead, Progress, Spinner, StatusBadge, Switch, useConfirm } from "../components/ui";
-import { File, Folder, FolderOpen, Plus, Refresh, Search, Stop, Trash } from "../components/icons";
+import { DataList, Empty, PageHead, Progress, SearchBox, Select, Seg, Spinner, Switch, Tabs, Tile, useConfirm, type Col } from "../components/ui";
+import { FileTile } from "../components/visual";
+import { Disk, Plus, Refresh, Search, Stop, Trash } from "../components/icons";
 import { RowActions, useDeleter } from "../components/file-actions";
 
-const UNITS: Record<string, number> = { B: 1, KB: 1024, MB: 1024 ** 2, GB: 1024 ** 3 };
-const toBytes = (v: string, u: string) => (v.trim() === "" || isNaN(+v) ? null : Math.round(+v * UNITS[u]));
-const toTs = (d: string, end = false) => (d ? Math.floor(new Date(d + (end ? "T23:59:59" : "T00:00:00")).getTime() / 1000) : null);
+const KINDS: Record<string, string[]> = {
+  images: ["jpg", "jpeg", "png", "gif", "bmp", "webp", "heic", "tiff", "svg", "psd", "raw"],
+  video: ["mp4", "mkv", "avi", "mov", "wmv", "webm", "flv"],
+  audio: ["mp3", "flac", "wav", "aac", "ogg", "m4a", "wma"],
+  docs: ["pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "md", "csv", "rtf"],
+  archives: ["zip", "rar", "7z", "tar", "gz", "iso"],
+  code: ["js", "ts", "tsx", "jsx", "rs", "py", "java", "cs", "cpp", "c", "h", "go", "json", "html", "css"],
+  apps: ["exe", "msi", "dll", "msix"],
+};
+const MB = 1024 ** 2;
+const DAY = 86400;
 
 export default function SearchPage() {
+  const t = useT();
   const { toast } = useApp();
   const [roots, setRoots] = useState<IndexRoot[] | null>(null);
   const [building, setBuilding] = useState<number | null>(null);
   const prog = useTaskProgress("index", building !== null);
   const [ask, dialog] = useConfirm();
+  const [tab, setTab] = useState<"search" | "places">("search");
 
   const [text, setText] = useState("");
-  const [ext, setExt] = useState("");
+  const [type, setType] = useState("all");
   const [kind, setKind] = useState<SearchQuery["kind"]>("");
-  const [minV, setMinV] = useState("");
-  const [minU, setMinU] = useState("MB");
-  const [maxV, setMaxV] = useState("");
-  const [maxU, setMaxU] = useState("MB");
-  const [after, setAfter] = useState("");
-  const [before, setBefore] = useState("");
+  const [size, setSize] = useState("0");
+  const [age, setAge] = useState("0");
   const [location, setLocation] = useState("");
-  const [sort, setSort] = useState<SearchQuery["sort"]>("name");
-  const [desc, setDesc] = useState(false);
-  const [showFilters, setShowFilters] = useState(false);
+  const [sort, setSort] = useState({ key: "name", desc: false });
 
   const [hits, setHits] = useState<Hit[]>([]);
   const [total, setTotal] = useState(0);
   const [capped, setCapped] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [limit, setLimit] = useState(200);
+  const [limit, setLimit] = useState(300);
   const inputRef = useRef<HTMLInputElement>(null);
   const del = useDeleter();
   const seq = useRef(0);
 
-  const loadRoots = useCallback(() => api.indexRoots().then(setRoots).catch((e) => toast("error", errText(e))), [toast]);
+  const loadRoots = useCallback(() => api.indexRoots().then(setRoots).catch((e) => {
+    setRoots([]);
+    toast("error", errText(e));
+  }), [toast]);
   useEffect(() => {
     loadRoots();
-    inputRef.current?.focus();
   }, [loadRoots]);
 
   const hasIndex = !!roots?.some((r) => r.entries > 0);
+  useEffect(() => {
+    if (roots && !hasIndex) setTab("places");
+  }, [roots, hasIndex]);
+  useEffect(() => {
+    if (tab === "search") inputRef.current?.focus();
+  }, [tab]);
 
   const run = useCallback(() => {
     const id = ++seq.current;
     setBusy(true);
     const q: SearchQuery = {
       text,
-      ext: ext.split(/[,\s]+/).filter(Boolean),
+      ext: KINDS[type] ?? [],
       kind,
-      min_size: toBytes(minV, minU),
-      max_size: toBytes(maxV, maxU),
-      after: toTs(after),
-      before: toTs(before, true),
+      min_size: +size ? +size * MB : null,
+      max_size: null,
+      after: +age ? Math.floor(Date.now() / 1000) - +age * DAY : null,
+      before: null,
       location: location || null,
-      sort,
-      desc,
+      sort: sort.key as SearchQuery["sort"],
+      desc: sort.desc,
       limit,
       offset: 0,
     };
@@ -75,17 +89,31 @@ export default function SearchPage() {
       })
       .catch((e) => toast("error", errText(e)))
       .finally(() => id === seq.current && setBusy(false));
-  }, [text, ext, kind, minV, minU, maxV, maxU, after, before, location, sort, desc, limit, toast]);
+  }, [text, type, kind, size, age, location, sort, limit, toast]);
 
-  // Debounced live search while typing.
   useEffect(() => {
-    if (!hasIndex) return;
-    const t = setTimeout(run, 160);
-    return () => clearTimeout(t);
-  }, [run, hasIndex, roots]);
+    if (!hasIndex || tab !== "search") return;
+    const h = setTimeout(run, 160);
+    return () => clearTimeout(h);
+  }, [run, hasIndex, roots, tab]);
+
+  const build = async (id: number) => {
+    setBuilding(id);
+    try {
+      const n = await api.indexBuild(id);
+      toast("ok", t("Indexed {n} items", { n: fmtNum(n) }));
+      setTab("search");
+    } catch (e) {
+      const m = errText(e);
+      if (m !== "Cancelled") toast("error", m);
+    } finally {
+      setBuilding(null);
+      loadRoots();
+    }
+  };
 
   const add = async () => {
-    const p = await pickFolder("Choose a folder or drive to index");
+    const p = await pickFolder(t("Choose a folder or drive"));
     if (!p) return;
     try {
       const id = await api.indexAdd(p, false);
@@ -96,26 +124,12 @@ export default function SearchPage() {
     }
   };
 
-  const build = async (id: number) => {
-    setBuilding(id);
-    try {
-      const n = await api.indexBuild(id);
-      toast("ok", `Indexed ${fmtNum(n)} items`);
-    } catch (e) {
-      const m = errText(e);
-      if (m !== "Cancelled") toast("error", m);
-    } finally {
-      setBuilding(null);
-      loadRoots();
-    }
-  };
-
   const remove = async (r: IndexRoot) => {
     const ok = await ask({
-      title: "Remove this index?",
-      confirm: "Remove",
+      title: t("Remove this index?"),
+      confirm: t("Remove"),
       danger: true,
-      body: <p>{r.path} will no longer be searchable. Your files are not touched.</p>,
+      body: <p className="muted ell" style={{ maxWidth: 380 }}>{r.path}</p>,
     });
     if (!ok) return;
     try {
@@ -135,199 +149,183 @@ export default function SearchPage() {
     }
   };
 
-  const th = (key: SearchQuery["sort"], label: string, cls = "") => (
-    <th
-      className={`sortable ${cls}`}
-      onClick={() => {
-        if (sort === key) setDesc(!desc);
-        else {
-          setSort(key);
-          setDesc(key === "size" || key === "mtime");
-        }
-      }}
-    >
-      {label} {sort === key ? (desc ? "↓" : "↑") : ""}
-    </th>
-  );
+  const onSort = (key: string) => setSort((s) => (s.key === key ? { key, desc: !s.desc } : { key, desc: key === "size" || key === "mtime" }));
+
+  const cols: Col<Hit>[] = [
+    {
+      key: "n",
+      label: t("Name"),
+      width: "minmax(180px,1fr)",
+      sort: "name",
+      render: (h) => (
+        <>
+          <FileTile dir={h.is_dir} ext={h.ext} />
+          <div style={{ minWidth: 0 }}>
+            <div className="ell">{h.name || baseName(h.path)}</div>
+            <div className="ell faint" title={h.path}>{parentDir(h.path)}</div>
+          </div>
+        </>
+      ),
+    },
+    { key: "s", label: t("Size"), width: "90px", right: true, sort: "size", render: (h) => <span className="num">{h.is_dir ? "" : fmtSize(h.size)}</span> },
+    { key: "m", label: t("Modified"), width: "110px", sort: "mtime", render: (h) => <span className="muted">{fmtDate(h.mtime)}</span> },
+    {
+      key: "a",
+      width: "100px",
+      right: true,
+      render: (h) => (
+        <RowActions
+          path={h.path}
+          onDelete={async () => {
+            if (await del.remove([{ path: h.path, size: h.size }])) run();
+          }}
+        />
+      ),
+    },
+  ];
+
+  const placeCols = roots ?? [];
 
   return (
-    <div className="page page-fill">
-      <PageHead title="File search" sub="Search names across your indexed folders. No scanning needed." />
+    <div className="wrap-fill">
+      <PageHead title={t("File search")} sub={t("Instant search in your indexed places.")}>
+        {hasIndex && (
+          <Tabs
+            value={tab}
+            options={[
+              { value: "search", label: t("Search") },
+              { value: "places", label: t("Places") },
+            ]}
+            onChange={setTab}
+          />
+        )}
+      </PageHead>
 
       {roots === null ? (
-        <Spinner />
-      ) : roots.length === 0 ? (
-        <Empty icon={<Search />} title="Build your first index" text="Fluent Index stores file names and details on this PC, so search is instant.">
-          <button className="btn btn-accent" onClick={add}>
-            <Plus /> Add a drive or folder
-          </button>
-        </Empty>
-      ) : (
+        <Empty icon={<Spinner big />} title={t("Loading…")} />
+      ) : tab === "places" ? (
         <>
-          <div className="card card-pad stack">
-            <div className="row-wrap">
-              <b className="grow">Indexed locations</b>
-              <button className="btn btn-sm" onClick={add} disabled={building !== null}>
-                <Plus /> Add
+          {roots.length === 0 ? (
+            <Empty icon={<Search />} title={t("Build your first index")} text={t("File names are saved on this PC, so search is instant.")}>
+              <button className="btn btn-primary" onClick={add}>
+                <Plus /> {t("Add a drive or folder")}
               </button>
-            </div>
-            {roots.map((r) => (
-              <div key={r.id} className="row-wrap" style={{ gap: 12 }}>
-                <FolderOpen className="ico" />
-                <span className="grow ellipsis sel" title={r.path}>
-                  {r.path}
-                </span>
-                {building === r.id ? (
-                  <>
-                    <span className="muted num">{fmtNum(prog?.count ?? 0)} items…</span>
-                    <button className="btn btn-sm" onClick={() => api.cancel(`index-${r.id}`)}>
-                      <Stop /> Stop
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <StatusBadge kind={r.state === "ready" ? "ok" : undefined}>
-                      {r.state === "ready" ? `${fmtNum(r.entries)} items · ${fmtDate(r.updated)}` : "Not built"}
-                    </StatusBadge>
-                    <label className="row" style={{ gap: 6 }} title="Keep this index up to date using Windows file notifications">
-                      <span className="muted">Live</span>
-                      <Switch on={r.live} onChange={(v) => setLive(r, v)} label="Live updates" />
-                    </label>
-                    <button className="btn btn-sm" disabled={building !== null} onClick={() => build(r.id)}>
-                      <Refresh /> {r.state === "ready" ? "Rebuild" : "Build"}
-                    </button>
-                    <button className="btn btn-ghost btn-icon" title="Remove" disabled={building !== null} onClick={() => remove(r)}>
-                      <Trash />
-                    </button>
-                  </>
-                )}
-              </div>
-            ))}
-            {building !== null && <Progress />}
-          </div>
-
-          {hasIndex && (
+            </Empty>
+          ) : (
             <>
               <div className="row">
-                <input ref={inputRef} className="input grow" placeholder="Search file and folder names" value={text} onChange={(e) => setText(e.target.value)} />
-                <button className="btn" onClick={() => setShowFilters(!showFilters)}>
-                  Filters
+                <span className="muted grow">{t("Live keeps an index up to date by itself.")}</span>
+                <button className="btn" onClick={add} disabled={building !== null}>
+                  <Plus /> {t("Add")}
                 </button>
               </div>
-              {showFilters && (
-                <div className="card card-pad row-wrap" style={{ gap: 14, alignItems: "flex-end" }}>
-                  <label className="stack" style={{ gap: 4 }}>
-                    <span className="muted">Extensions</span>
-                    <input className="input" style={{ width: 150 }} placeholder="pdf, docx" value={ext} onChange={(e) => setExt(e.target.value)} />
-                  </label>
-                  <label className="stack" style={{ gap: 4 }}>
-                    <span className="muted">Type</span>
-                    <select className="input" value={kind} onChange={(e) => setKind(e.target.value as SearchQuery["kind"])}>
-                      <option value="">All</option>
-                      <option value="file">Files</option>
-                      <option value="dir">Folders</option>
-                    </select>
-                  </label>
-                  <div className="stack" style={{ gap: 4 }}>
-                    <span className="muted">Min size</span>
-                    <div className="row" style={{ gap: 4 }}>
-                      <input className="input" style={{ width: 70 }} value={minV} onChange={(e) => setMinV(e.target.value)} />
-                      <select className="input" value={minU} onChange={(e) => setMinU(e.target.value)}>
-                        {Object.keys(UNITS).map((u) => (
-                          <option key={u}>{u}</option>
-                        ))}
-                      </select>
+              <div className="card">
+                {placeCols.map((r) => (
+                  <div key={r.id} className="set-row">
+                    <Tile icon={<Disk />} size="sm" soft />
+                    <div className="t">
+                      <div className="ell sel" title={r.path}>{r.path}</div>
+                      <div className="d num">{building === r.id ? t("{n} items…", { n: fmtNum(prog?.count ?? 0) }) : r.state === "ready" ? t("{n} items · {date}", { n: fmtNum(r.entries), date: fmtDate(r.updated) }) : t("Not built")}</div>
                     </div>
-                  </div>
-                  <div className="stack" style={{ gap: 4 }}>
-                    <span className="muted">Max size</span>
-                    <div className="row" style={{ gap: 4 }}>
-                      <input className="input" style={{ width: 70 }} value={maxV} onChange={(e) => setMaxV(e.target.value)} />
-                      <select className="input" value={maxU} onChange={(e) => setMaxU(e.target.value)}>
-                        {Object.keys(UNITS).map((u) => (
-                          <option key={u}>{u}</option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-                  <label className="stack" style={{ gap: 4 }}>
-                    <span className="muted">Modified after</span>
-                    <input className="input" type="date" value={after} onChange={(e) => setAfter(e.target.value)} />
-                  </label>
-                  <label className="stack" style={{ gap: 4 }}>
-                    <span className="muted">Modified before</span>
-                    <input className="input" type="date" value={before} onChange={(e) => setBefore(e.target.value)} />
-                  </label>
-                  <label className="stack grow" style={{ gap: 4, minWidth: 200 }}>
-                    <span className="muted">Location</span>
-                    <select className="input" value={location} onChange={(e) => setLocation(e.target.value)}>
-                      <option value="">Everywhere</option>
-                      {roots.map((r) => (
-                        <option key={r.id} value={r.path}>
-                          {r.path}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                </div>
-              )}
-
-              <div className="card" style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
-                <div className="row" style={{ padding: "8px 12px", borderBottom: "1px solid var(--stroke)" }}>
-                  <span className="muted">
-                    {busy ? "Searching…" : `${fmtNum(total)}${capped ? "+" : ""} results`}
-                  </span>
-                </div>
-                <div className="table-wrap">
-                  <table className="t">
-                    <thead>
-                      <tr>
-                        {th("name", "Name")}
-                        {th("path", "Folder")}
-                        {th("size", "Size", "fit r")}
-                        {th("mtime", "Modified", "fit")}
-                        <th className="fit" />
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {hits.map((h) => (
-                        <tr key={h.path} onDoubleClick={() => api.openPath(h.path).catch((e) => toast("error", errText(e)))}>
-                          <td>
-                            <div className="cell">
-                              {h.is_dir ? <Folder className="ico folder" /> : <File className="ico" />}
-                              <span title={h.path}>{h.name || baseName(h.path)}</span>
-                            </div>
-                          </td>
-                          <td>
-                            <div className="cell muted" title={parentDir(h.path)}>
-                              <span>{parentDir(h.path)}</span>
-                            </div>
-                          </td>
-                          <td className="fit r num">{h.is_dir ? "" : fmtSize(h.size)}</td>
-                          <td className="fit muted">{fmtDate(h.mtime)}</td>
-                          <td className="fit">
-                            <RowActions
-                              path={h.path}
-                              onDelete={async () => {
-                                if (await del.remove([{ path: h.path, size: h.size }])) run();
-                              }}
-                            />
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                  {!busy && hits.length === 0 && <Empty title="No matches" text="Try fewer words or clear the filters." />}
-                  {hits.length >= limit && total > hits.length && (
-                    <div style={{ padding: 12, textAlign: "center" }}>
-                      <button className="btn" onClick={() => setLimit(limit + 300)}>
-                        Show more
+                    {building === r.id ? (
+                      <button className="btn btn-sm" onClick={() => api.cancel(`index-${r.id}`)}>
+                        <Stop /> {t("Stop")}
                       </button>
-                    </div>
-                  )}
-                </div>
+                    ) : (
+                      <>
+                        <span className="muted">{t("Live")}</span>
+                        <Switch on={r.live} onChange={(v) => setLive(r, v)} label={t("Live")} />
+                        <button className="btn btn-sm" disabled={building !== null} onClick={() => build(r.id)}>
+                          <Refresh /> {r.state === "ready" ? t("Rebuild") : t("Build")}
+                        </button>
+                        <button className="btn btn-ghost btn-icon btn-sm" title={t("Remove")} disabled={building !== null} onClick={() => remove(r)}>
+                          <Trash />
+                        </button>
+                      </>
+                    )}
+                  </div>
+                ))}
               </div>
+              {building !== null && <Progress />}
             </>
+          )}
+        </>
+      ) : (
+        <>
+          <div className="row-wrap">
+            <SearchBox inputRef={inputRef} value={text} onChange={setText} placeholder={t("Search file and folder names")} width={320} icon={<Search />} />
+            <Select
+              width={130}
+              value={type}
+              onChange={setType}
+              options={[
+                { value: "all", label: t("Any type") },
+                { value: "images", label: t("Images") },
+                { value: "video", label: t("Video") },
+                { value: "audio", label: t("Audio") },
+                { value: "docs", label: t("Documents") },
+                { value: "archives", label: t("Archives") },
+                { value: "code", label: t("Code") },
+                { value: "apps", label: t("Apps") },
+              ]}
+            />
+            <Select
+              width={130}
+              value={size}
+              onChange={setSize}
+              options={[
+                { value: "0", label: t("Any size") },
+                { value: "1", label: "> 1 MB" },
+                { value: "10", label: "> 10 MB" },
+                { value: "100", label: "> 100 MB" },
+                { value: "1024", label: "> 1 GB" },
+              ]}
+            />
+            <Select
+              width={140}
+              value={age}
+              onChange={setAge}
+              options={[
+                { value: "0", label: t("Any date") },
+                { value: "1", label: t("Today") },
+                { value: "7", label: t("Last 7 days") },
+                { value: "30", label: t("Last 30 days") },
+                { value: "365", label: t("Last year") },
+              ]}
+            />
+            <Seg
+              value={kind || "all"}
+              options={[
+                { value: "all", label: t("All") },
+                { value: "file", label: t("Files") },
+                { value: "dir", label: t("Folders") },
+              ]}
+              onChange={(v) => setKind(v === "all" ? "" : (v as SearchQuery["kind"]))}
+            />
+            {roots.length > 1 && (
+              <Select width={180} value={location} onChange={setLocation} options={[{ value: "", label: t("Everywhere") }, ...roots.map((r) => ({ value: r.path, label: r.path }))]} />
+            )}
+          </div>
+          <div className="row faint">
+            {busy ? t("Searching…") : t("{n} results", { n: `${fmtNum(total)}${capped ? "+" : ""}` })}
+          </div>
+          <DataList
+            cols={cols}
+            rows={hits}
+            rowKey={(h) => h.path}
+            rowHeight={52}
+            virtual
+            sort={sort}
+            onSort={onSort}
+            onRowDoubleClick={(h) => api.openPath(h.path).catch((e) => toast("error", errText(e)))}
+            empty={busy ? null : <Empty icon={<Search />} title={t("No matches")} text={t("Try fewer words or clear the filters.")} />}
+          />
+          {hits.length >= limit && total > hits.length && (
+            <div className="row" style={{ justifyContent: "center" }}>
+              <button className="btn" onClick={() => setLimit(limit + 300)}>
+                {t("Show more")}
+              </button>
+            </div>
           )}
         </>
       )}
