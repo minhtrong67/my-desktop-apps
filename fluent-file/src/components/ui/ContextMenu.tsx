@@ -11,7 +11,7 @@ function MenuList({ items, onClose, depth = 0 }: { items: MenuItem[]; onClose: (
         if (it.sep) return <div key={i} className="mx-1 my-1 h-px bg-outline-variant" />;
         if (it.row) return (
           <div key={i} className="flex items-center justify-around gap-1 px-1 py-0.5">
-            {it.row.map((r, j) => { const RI = r.icon; return <button key={j} type="button" title={r.label} aria-label={r.label} disabled={r.disabled} onClick={() => { onClose(); r.run?.(); }} className={`ripple grid h-9 flex-1 place-items-center rounded-md disabled:opacity-40 ${r.danger ? 'text-error' : ''}`}>{RI && <RI className="size-[1.125rem]" strokeWidth={1.75} />}</button>; })}
+            {it.row.map((r, j) => { const RI = r.icon; const [name, hint] = (r.label ?? '').split(' | '); return <button key={j} type="button" title={r.label?.replace(' | ', '  ')} aria-label={name} disabled={r.disabled} onClick={() => { onClose(); r.run?.(); }} className={`ripple flex h-[3.25rem] min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-md text-xs transition-colors duration-100 hover:bg-on-surface/8 disabled:opacity-40 ${r.danger ? 'text-error' : ''}`}>{RI && <RI className="size-5" strokeWidth={1.75} />}<span className="max-w-full truncate px-0.5 leading-none">{name}</span>{hint && null}</button>; })}
           </div>
         );
         const Icon = it.icon;

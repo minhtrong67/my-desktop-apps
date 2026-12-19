@@ -43,7 +43,7 @@ Fluent File is a **free and fully open source** (MIT) file manager for Windows. 
 | | | |
 | :---: | :---: | :---: |
 | 🗂️<br>**Tabs and dual pane**<br>Several folders at once | ⚡<br>**Fast**<br>100,000 files stay smooth | ⌘<br>**Command palette**<br>`Ctrl+K` finds anything |
-| 🪟<br>**Mica, Mica Alt, Acrylic, Smoke**<br>Light, dark, system accent | 🗑️<br>**Own Recycle Bin**<br>Restore, delete, empty | 📦<br>**Archives**<br>ZIP / RAR, extract many |
+| 🪟<br>**Mica, Acrylic, Acrylic Alt, Solid**<br>Light, dark, system accent | 🗑️<br>**Own Recycle Bin**<br>Restore, delete, empty | 📦<br>**Archives**<br>ZIP / RAR, extract many |
 | 📥<br>**Dock**<br>A temporary shelf: drop files, drag them into any folder | 🏷️<br>**Tags and folder icons**<br>Colour tags, custom looks | 🖼️<br>**Built-in viewer**<br>Photos with basic editing, video player |
 
 ## Screenshots
@@ -95,7 +95,7 @@ Fluent File is a **free and fully open source** (MIT) file manager for Windows. 
 <summary><b>Make it yours</b></summary>
 
 - Light, dark or system theme, Windows accent colour that follows the system (or your own)
-- Background effect: **Mica** (default), **Mica Alt**, **Acrylic** or **Smoke**
+- Background effect: **Mica** (default), **Acrylic**, **Acrylic Alt** or **Solid**
 - Ten readable fonts including bundled Inter and Roboto; solid, outline or thin icons
 - English and Tiếng Việt, or follow Windows
 - Editable context menu with your own commands; keyboard shortcut list in Settings

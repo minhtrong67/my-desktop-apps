@@ -11,7 +11,7 @@ function shellIcon(path:string){
 function glyph(i:Item){
  if(i.kind==="query")return i.sub==="Đã tìm gần đây"?History:i.target==="folder:"?Folder:File;
  if(i.kind==="bm")return Star;
- if(i.kind==="copy")return i.sub.includes("kết quả")?Calculator:Copy;
+ if(i.kind==="copy")return i.sub.includes("Kết quả")?Calculator:Copy;
  if(i.kind==="cmd"||i.kind==="ps")return SquareTerminal;
  if(i.kind==="sys")return Power;
  if(i.target.startsWith("http"))return Globe;
@@ -25,7 +25,7 @@ export default function Icon({item}:{item:Item}){
  useEffect(()=>{if(!sp)return;let live=true;
   const go=(n:number)=>shellIcon(sp).then(src=>{if(!live)return;if(src)setImg({path:sp,src});else if(n<2)setTimeout(()=>go(n+1),400)});go(0);
   return()=>{live=false}},[sp]);
- if(sp&&img?.path===sp)return <img src={img.src} alt="" className="size-8 shrink-0"/>;
+ if(sp&&img?.path===sp)return <img src={img.src} alt="" className="icon-in size-8 shrink-0"/>;
  const G=glyph(item);
  const col:Record<string,object>={"file:":{fill:"#8ec5ff",stroke:"#2b6fd4"},"folder:":{fill:"#ffd666",stroke:"#c98a12"}};
  return <G aria-hidden className="size-8 shrink-0 p-1" strokeWidth={1.6} {...(item.kind==="query"?col[item.target]:{})}/>;

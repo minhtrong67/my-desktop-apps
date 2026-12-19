@@ -118,7 +118,13 @@ function addRecent(path: string) {
 export const isPinned = (p: string) => getSettings().pinned.some((x) => samePath(x, p));
 export function togglePin(p: string) {
   const s = getSettings();
-  s.set({ pinned: isPinned(p) ? s.pinned.filter((x) => !samePath(x, p)) : [...s.pinned, p] });
+  const key = 'd:' + pk(p);
+  s.set({ pinned: isPinned(p) ? s.pinned.filter((x) => !samePath(x, p)) : [...s.pinned, p], unpinned: s.unpinned.filter((x) => x !== key) }); // pinning again also brings back a folder hidden from Explorer's list
+}
+/** Takes a folder out of the sidebar's Quick access: an app pin is removed, a folder that comes from Explorer is hidden (Explorer itself is not changed). */
+export function unpinQuick(p: string) {
+  const s = getSettings();
+  if (isPinned(p)) togglePin(p); else s.set({ unpinned: [...s.unpinned, 'd:' + pk(p)] });
 }
 export function toggleTag(paths: string[], tag: TagId) {
   const s = getSettings();

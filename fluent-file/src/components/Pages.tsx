@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ScrollArea } from './ui/ScrollTop';
-import { quickItems } from '../lib/quick';
+import { quickItems, useWinQuick } from '../lib/quick';
 import { Clock, Command, FolderOpen, HardDrive, History, Home, Star, Tag, Trash2, Download, FileText, Image as ImageIcon, Music, Video, Monitor, X } from '../lib/icons';
 import { useExplorer, navigate, openRecent, setActivePane, pruneMissing } from '../store/explorer';
 import { useSettings } from '../store/settings';
@@ -118,7 +118,8 @@ export function HomePage({ id }: { id: PaneId }) {
   const t = useT(); const places = useExplorer((s) => s.places); const drives = useExplorer((s) => s.drives);
   const S = useSettings();
   const parentLabel = (p: string) => parentOf(p) || t('place.thispc');
-  const quick = quickItems(places, S.pinned, S.unpinned, S.quickOrder);
+  const winQuick = useWinQuick((q) => q.list); // re-render when Explorer's Quick access arrives
+  const quick = quickItems(places, S.pinned, S.unpinned, S.quickOrder, winQuick);
   const homePlace = places.find((p) => p.id === 'home');
   const shown = new Set([...(homePlace ? [pk(homePlace.path)] : []), ...quick.map((p) => pk(p.path))]);
   const frequent = Object.keys(S.frequent).filter((p) => !shown.has(pk(p))).sort((a, b) => S.frequent[b] - S.frequent[a]).slice(0, 8);

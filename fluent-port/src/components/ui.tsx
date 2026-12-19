@@ -130,10 +130,12 @@ export function Select<T extends string | number>({
     const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
     document.addEventListener("pointerdown", close);
     window.addEventListener("keydown", esc);
-    window.addEventListener("resize", () => setOpen(false));
+    const onResize = () => setOpen(false);
+    window.addEventListener("resize", onResize);
     return () => {
       document.removeEventListener("pointerdown", close);
       window.removeEventListener("keydown", esc);
+      window.removeEventListener("resize", onResize);
     };
   }, [open]);
 

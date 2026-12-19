@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { AdminBanner, Sidebar, StatusBar, Toaster } from "./components/Chrome";
 import { KillDialog, RowDetails } from "./components/Details";
+import { resolveLang } from "./lib/i18n";
 import { navStore, useAppearance, useWatchNotifier } from "./lib/app";
 import { configureScanner, loadEnv } from "./lib/scanner";
 import { settingsStore } from "./lib/settings";
@@ -14,6 +15,7 @@ import { SettingsPage } from "./pages/Settings";
 export default function App() {
   const { page } = useStore(navStore);
   const s = useStore(settingsStore);
+  const lang = resolveLang(s.language);
 
   useAppearance();
   useShortcuts();
@@ -26,7 +28,7 @@ export default function App() {
   useEffect(() => void loadEnv(), []);
 
   return (
-    <div className="flex h-full">
+    <div key={lang} className="flex h-full">
       <Sidebar />
       <main className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-tl-lg border-l border-t border-stroke bg-content">
         <AdminBanner />

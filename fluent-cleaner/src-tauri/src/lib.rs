@@ -451,7 +451,7 @@ pub fn run() {
             let dir = app.path().app_local_data_dir()?;
             std::fs::create_dir_all(&dir)?;
             let db_path = dir.join("fluent-cleaner.db");
-            db::init(&db_path)?;
+            db::init(&db_path).map_err(|e| e.0)?;
             let state = AppState {
                 db: db_path.clone(),
                 scans: Mutex::new(Vec::new()),

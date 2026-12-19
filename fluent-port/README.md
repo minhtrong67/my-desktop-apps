@@ -1,77 +1,122 @@
+<div align="center">
+
+<img src="screenshots/app-icon.png" width="112" alt="Fluent Port logo" />
+
 # Fluent Port
 
-A fast, lightweight **Windows** port monitor built with **Tauri 2 (Rust)**, **React**, **TypeScript**, **Vite**, **Tailwind CSS** and **Lucide Icons**, styled after Microsoft Fluent Design (Windows 11).
+**See what is listening on your PC, and free any port in one click.**
 
-See which ports are listening, which process owns them, whether they are reachable from the network, and free a port with one click. Everything runs locally: no telemetry, no network calls.
+A fast, lightweight Windows port monitor with a Microsoft Fluent Design interface.
 
-## Features
+<img src="https://skillicons.dev/icons?i=tauri,rust,react,ts,vite,tailwind,pnpm&theme=light" alt="Tauri, Rust, React, TypeScript, Vite, Tailwind CSS, pnpm" />
 
-- **Overview** – live counters, watched ports, items that need attention, busiest processes, and a "Check a port" box.
-- **All ports** – every listening TCP/UDP endpoint with process name, PID, path, scope and insight. Search, filter by protocol / status / category, sort by any column.
-- **Developer ports** – ~40 common dev ports (Vite, Next.js, Django, Postgres, Redis…) shown as occupied or available.
-- **Exposed** – listeners reachable beyond localhost, with risk indicators and recommendations (can be turned off in Settings).
-- **Connections** – optional inspection of established TCP connections (local/remote address, state, owning process). Only polled while the page is open.
-- **Watchlist** – your own ports, saved locally and checked at every start; get notified when one becomes occupied or free.
-- **Process management** – terminate a process (with confirmation), reveal its file in Explorer, copy port/PID. Detects administrator rights and offers *Restart as administrator*.
-- **Fluent UI** – Light / Dark / System theme, **Mica / Mica Alt / Acrylic** window material, native title bar, custom dropdowns and switches, keyboard shortcuts.
+![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?logo=windows11&logoColor=white)
+![Tauri](https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white)
+![Rust](https://img.shields.io/badge/Rust-stable-000000?logo=rust&logoColor=white)
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![Privacy](https://img.shields.io/badge/privacy-100%25%20local-2EA043)
 
-## Keyboard shortcuts
+</div>
 
-| Keys | Action |
-| --- | --- |
-| `Ctrl + 1 – 6` | Switch page |
-| `Ctrl + ,` | Settings |
-| `Ctrl + F` or `/` | Focus search |
-| `F5` / `Ctrl + R` | Refresh |
-| `↑` `↓` | Move through the table |
-| `Delete` | Terminate selected process |
-| `Esc` | Close details |
+<br />
 
-## Requirements
+<table>
+  <tr>
+    <td><img src="screenshots/01-overview.png" alt="Overview" /></td>
+    <td><img src="screenshots/02-ports.png" alt="All ports with details panel (dark)" /></td>
+  </tr>
+  <tr>
+    <td><img src="screenshots/03-developer.png" alt="Developer ports (Vietnamese UI)" /></td>
+    <td><img src="screenshots/04-exposed.png" alt="Exposed ports (dark)" /></td>
+  </tr>
+</table>
 
-- Windows 10 / 11 (Mica and Mica Alt need Windows 11; Windows 10 falls back to a solid background)
-- [Node.js](https://nodejs.org) 20+ and [pnpm](https://pnpm.io)
-- [Rust](https://rustup.rs) (stable, MSVC toolchain) and the Tauri prerequisites (WebView2 + Visual Studio Build Tools)
+<sub>Screenshots are rendered from the UI with sample data.</sub>
 
-## Getting started
+## ✨ Highlights
 
-This project is one member of the shared Cargo workspace (`members = ["*/src-tauri"]`). Keep the folder next to your other Tauri projects so they share the single `./target` cache.
+| | |
+| :-- | :-- |
+| 📡 **Live port monitor** | Every listening TCP/UDP endpoint, auto-refreshed, with process, PID and path |
+| 🧑‍💻 **Developer ports** | ~40 common dev ports (Vite, Next.js, Django, Postgres, Redis…) marked free or occupied |
+| 🛡️ **Exposure insights** | Spot ports reachable beyond localhost, with plain-language advice |
+| 🔌 **Free a port** | Terminate the owning process with confirmation, or reveal its file in Explorer |
+| 👀 **Watchlist** | Track your own ports and get notified when they become occupied or free |
+| 🌐 **Connections** | Optional view of established TCP connections |
+| 🎨 **Fluent UI** | Mica backdrop, Light / Dark / System theme, English and Tiếng Việt |
+| 🔒 **Private** | No telemetry, no network calls, settings stay on your PC |
+
+## 🧰 Tech stack
+
+<table>
+  <tr>
+    <td align="center"><img src="https://skillicons.dev/icons?i=tauri" width="48" /><br /><sub>Tauri 2</sub></td>
+    <td align="center"><img src="https://skillicons.dev/icons?i=rust" width="48" /><br /><sub>Rust</sub></td>
+    <td align="center"><img src="https://skillicons.dev/icons?i=react" width="48" /><br /><sub>React</sub></td>
+    <td align="center"><img src="https://skillicons.dev/icons?i=ts" width="48" /><br /><sub>TypeScript</sub></td>
+    <td align="center"><img src="https://skillicons.dev/icons?i=vite" width="48" /><br /><sub>Vite</sub></td>
+    <td align="center"><img src="https://skillicons.dev/icons?i=tailwind" width="48" /><br /><sub>Tailwind CSS</sub></td>
+    <td align="center"><img src="https://skillicons.dev/icons?i=pnpm" width="48" /><br /><sub>pnpm</sub></td>
+  </tr>
+</table>
+
+Icons by [Lucide](https://lucide.dev).
+
+## 🚀 Getting started
+
+**Requirements:** Windows 10/11 · [Node.js](https://nodejs.org) 20+ · [pnpm](https://pnpm.io) · [Rust](https://rustup.rs) (MSVC toolchain) · WebView2 and Visual Studio Build Tools
+
+This project is a member of the shared Cargo workspace (`members = ["*/src-tauri"]`), so keep the folder next to your other Tauri apps to share one `./target` cache.
 
 ```bash
 pnpm install
-pnpm tauri dev        # run in development
-pnpm tauri build      # NSIS installer, output in ../target/release/bundle
-pnpm dev              # UI only in a browser, with mock data
+pnpm tauri dev      # develop
+pnpm tauri build    # NSIS installer -> ../target/release/bundle/nsis
+pnpm dev            # UI only in a browser, with sample data
 ```
 
-> Tip: to see every process path and terminate elevated processes, run the app as administrator (the app can restart itself elevated from the banner or Settings).
+> Run the app as administrator to see every process path and to end elevated processes. It can restart itself elevated from the banner or Settings.
 
-## Performance notes
+## ⌨️ Shortcuts
 
-- Native Rust scanner on the Windows IP Helper API. A scan takes a few milliseconds, with no background threads.
-- The backend returns a hash of the result; when nothing changed, the UI receives no list at all, so idle polling does no rendering.
-- Polling is paused while the window is hidden or minimized. Interval is configurable (1–30 s) or can be switched off.
-- Tables are virtualized, so thousands of connections only render the visible rows.
-- Mica/Acrylic come from the OS (no CSS blur), the UI uses the system font (no web fonts), and the window is shown only after the first paint (no white flash).
-- Release profile (workspace root): `opt-level = "s"`, LTO, `codegen-units = 1`, `strip`, `panic = "abort"`.
+| Keys | Action | Keys | Action |
+| :-- | :-- | :-- | :-- |
+| `Ctrl` `1`–`6` | Switch page | `F5` / `Ctrl` `R` | Refresh |
+| `Ctrl` `,` | Settings | `↑` `↓` | Move in table |
+| `Ctrl` `F` / `/` | Search | `Delete` | Terminate selected |
+| `Esc` | Close details | | |
 
-## Project layout
+## ⚡ Performance
+
+- **Native scanner**: Rust on the Windows IP Helper API, a few milliseconds per scan, no background threads.
+- **Zero-cost idle**: the backend returns a hash; when nothing changed the UI receives and renders nothing.
+- **Pauses when hidden**: polling stops while the window is minimized. Interval is 1–30 s or off.
+- **Virtualized tables**: only visible rows exist in the DOM, so thousands of connections stay smooth.
+- **Light by design**: Mica from the OS (no CSS blur), system font, transform/opacity-only animations, window shown after first paint (no flash).
+- **Small binary**: `opt-level = "s"`, LTO, `strip`, `panic = "abort"` from the workspace profile. No `@tauri-apps/api` package, so npm and crate versions can never drift apart.
+
+## 🗂️ Project layout
 
 ```
 fluent-port/
-├─ src/                 React UI (pages, components, lib)
-│  ├─ lib/scanner.ts    polling controller (hash-based, visibility-aware)
-│  ├─ lib/rows.ts       groups raw endpoints into port rows
-│  └─ lib/insights.ts   exposure / risk explanations
-└─ src-tauri/
-   ├─ src/scan.rs       IP Helper tables, process snapshot, terminate, elevation
-   └─ src/main.rs       Tauri commands, Mica/Acrylic via window-vibrancy
+├─ src/                    React UI
+│  ├─ lib/scanner.ts       polling controller (hash-based, visibility-aware)
+│  ├─ lib/rows.ts          groups raw endpoints into port rows
+│  ├─ lib/insights.ts      exposure explanations
+│  └─ lib/locales/vi.ts    Vietnamese dictionary
+├─ src-tauri/
+│  ├─ src/scan.rs          IP Helper tables, process snapshot, terminate, elevation
+│  ├─ src/main.rs          Tauri commands, Mica via window-vibrancy
+│  └─ icons/               .ico (16–256 px), PNG and Store logos
+└─ screenshots/
 ```
 
-## Privacy
+## 🔐 Privacy
 
-All data stays on your PC. Settings and your watchlist are stored in the WebView's local storage. Exposure hints describe how a port is bound; actual reachability also depends on Windows Firewall and your network.
+Everything stays on your PC. Exposure hints describe how a port is bound; actual reachability also depends on Windows Firewall and your network.
 
----
+<div align="center">
 
 Made by **minhtrong67** with AI support from Claude.
+
+</div>

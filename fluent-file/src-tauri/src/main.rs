@@ -21,6 +21,8 @@ use std::{
     time::{Duration, Instant},
 };
 mod extras;
+#[cfg(all(windows, feature = "native-menu"))]
+mod native_menu;
 
 use tauri::{AppHandle, Emitter, Manager, State};
 
@@ -1021,6 +1023,38 @@ async fn read_text(path: String, limit: usize) -> Result<String, String> {
     .map_err(|e| e.to_string())?
 }
 
+#[derive(serde::Serialize)]
+struct QuickEntry {
+    path: String,
+    pinned: bool,
+}
+
+/// The folders of the user's Quick access in File Explorer (pinned ones, plus frequent ones where Windows lists them), read from the
+/// shell namespace. `pinned` is true when the entry offers "Unpin" (recognised in English; other languages report false for all).
+#[tauri::command]
+async fn explorer_quick_access() -> Result<Vec<QuickEntry>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let script = r#"[Console]::OutputEncoding=[System.Text.Encoding]::UTF8; $sh = New-Object -ComObject Shell.Application; $ns = $sh.Namespace('shell:::{679f85cb-0220-4080-b29b-5540cc05aab6}'); if ($ns) { foreach ($i in $ns.Items()) { if ($i.IsFolder -and $i.Path -and ($i.Path -notlike '::*')) { $p = 0; foreach ($v in $i.Verbs()) { if ($v.Name -match 'npin') { $p = 1 } }; "$p|$($i.Path)" } } }"#;
+        let out = quiet(Command::new("powershell.exe"))
+            .args(["-NoProfile", "-NonInteractive", "-Command", script])
+            .output()
+            .map_err(|e| e.to_string())?;
+        let text = String::from_utf8_lossy(&out.stdout).to_string();
+        let mut v: Vec<QuickEntry> = Vec::new();
+        for line in text.lines() {
+            let l = line.trim().trim_start_matches('\u{feff}');
+            if let Some((flag, path)) = l.split_once('|') {
+                if std::path::Path::new(path).is_dir() && !v.iter().any(|e| e.path.eq_ignore_ascii_case(path)) {
+                    v.push(QuickEntry { path: path.to_string(), pinned: flag == "1" });
+                }
+            }
+        }
+        Ok(v)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 /// One entry that an installed program added to the Windows right-click menu (a static shell verb in the registry).
 #[derive(serde::Serialize)]
 struct ShellVerb {
@@ -1192,6 +1226,36 @@ fn run_shell_verb(command: String, path: String) -> Result<(), String> {
         .spawn()
         .map(|_| ())
         .map_err(|e| e.to_string())
+}
+
+/// True when this build includes the experimental Windows (File Explorer) context menu.
+#[tauri::command]
+fn native_menu_available() -> bool {
+    cfg!(feature = "native-menu")
+}
+
+/// Shows File Explorer's own context menu for one file or folder (experimental, needs the `native-menu` feature).
+#[tauri::command]
+async fn native_context_menu(window: tauri::WebviewWindow, path: String) -> Result<(), String> {
+    #[cfg(all(windows, feature = "native-menu"))]
+    {
+        let raw = window.hwnd().map_err(|e| e.to_string())?.0 as isize;
+        let (tx, rx) = std::sync::mpsc::channel::<Result<(), String>>();
+        window
+            .run_on_main_thread(move || {
+                let hwnd = windows::Win32::Foundation::HWND(raw as *mut std::ffi::c_void);
+                let _ = tx.send(native_menu::show(hwnd, &path));
+            })
+            .map_err(|e| e.to_string())?;
+        tauri::async_runtime::spawn_blocking(move || rx.recv().unwrap_or_else(|_| Err("closed".to_string())))
+            .await
+            .map_err(|e| e.to_string())?
+    }
+    #[cfg(not(all(windows, feature = "native-menu")))]
+    {
+        let _ = (window, path);
+        Err("native-menu-off".to_string())
+    }
 }
 
 /// Font families installed on this PC (Settings > Font), sorted. Asked from Windows itself, so per-user fonts are included.
@@ -1528,6 +1592,9 @@ fn main() {
             preview_text,
             read_text,
             list_fonts,
+            native_menu_available,
+            native_context_menu,
+            explorer_quick_access,
             detect_shells,
             shell_verbs,
             run_shell_verb,

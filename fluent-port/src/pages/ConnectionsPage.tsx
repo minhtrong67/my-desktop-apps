@@ -1,3 +1,4 @@
+import { tr } from "../lib/i18n";
 import { Network, Power, SearchX } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
 import { DataTable, type Column, type SortState } from "../components/DataTable";
@@ -52,11 +53,11 @@ export function ConnectionsPage() {
   }, [endpoints, dq, state, sort]);
 
   const columns: Column<Endpoint>[] = [
-    { id: "local", label: "Local address", width: "minmax(150px,1.3fr)", sortable: true, cell: (e) => <span className="truncate text-[13px] tabular-nums">{addr(e.localAddr, e.localPort)}</span> },
-    { id: "remote", label: "Remote address", width: "minmax(150px,1.3fr)", sortable: true, cell: (e) => <span className="truncate text-[13px] tabular-nums text-fg2">{addr(e.remoteAddr, e.remotePort)}</span> },
-    { id: "state", label: "State", width: "120px", sortable: true, cell: (e) => <Badge tone={tone(e.state)}>{e.state.replace("_", " ").toLowerCase()}</Badge> },
+    { id: "local", label: tr("Local address"), width: "minmax(150px,1.3fr)", sortable: true, cell: (e) => <span className="truncate text-[13px] tabular-nums">{addr(e.localAddr, e.localPort)}</span> },
+    { id: "remote", label: tr("Remote address"), width: "minmax(150px,1.3fr)", sortable: true, cell: (e) => <span className="truncate text-[13px] tabular-nums text-fg2">{addr(e.remoteAddr, e.remotePort)}</span> },
+    { id: "state", label: tr("State"), width: "120px", sortable: true, cell: (e) => <Badge tone={tone(e.state)}>{e.state.replace("_", " ").toLowerCase()}</Badge> },
     {
-      id: "process", label: "Process", width: "minmax(130px,1.4fr)", sortable: true,
+      id: "process", label: tr("Process"), width: "minmax(130px,1.4fr)", sortable: true,
       cell: (e) => (
         <div className="min-w-0">
           <div className="truncate text-[13px]">{displayName(e.process, e.pid)}</div>
@@ -68,7 +69,7 @@ export function ConnectionsPage() {
       id: "actions", label: "", width: "40px",
       cell: (e) => (
         <div className="flex justify-end" onClick={(ev) => ev.stopPropagation()}>
-          <IconButton tip="Terminate process" tipPos="left" danger disabled={e.pid <= 4} onClick={() => askKill({ ...availableRow(e.localPort, new Map()), pid: e.pid, process: e.process, status: "occupied" })}>
+          <IconButton tip={tr("Terminate process")} tipPos="left" danger disabled={e.pid <= 4} onClick={() => askKill({ ...availableRow(e.localPort, new Map()), pid: e.pid, process: e.process, status: "occupied" })}>
             <Power size={15} />
           </IconButton>
         </div>
@@ -79,27 +80,27 @@ export function ConnectionsPage() {
   const body = !inspectConnections ? (
     <EmptyState
       icon={<Network size={22} />}
-      title="Connection inspection is off"
-      text="Turn it on to list active TCP connections with their remote addresses and states. Fluent Port only reads them while this page is open."
-      action={<Button variant="accent" onClick={() => updateSettings({ inspectConnections: true })}>Turn on</Button>}
+      title={tr("Connection inspection is off")}
+      text={tr("Turn it on to list active TCP connections with their remote addresses and states. Fluent Port only reads them while this page is open.")}
+      action={<Button variant="accent" onClick={() => updateSettings({ inspectConnections: true })}>{tr("Turn on")}</Button>}
     />
   ) : (
     <>
       <div className="flex flex-wrap items-center gap-2 px-6 pb-3 lg:px-8">
-        <SearchBox value={q} onChange={setQ} placeholder="Search address, state, process or PID" />
-        <Select value={state} onChange={setState} width={170} label="State filter" options={[
-          { id: "all", label: "Any state" }, { id: "established", label: "Established" }, { id: "time_wait", label: "Time wait" },
-          { id: "close_wait", label: "Closing" }, { id: "syn", label: "Connecting" }, { id: "other", label: "Other" },
+        <SearchBox value={q} onChange={setQ} placeholder={tr("Search address, state, process or PID")} />
+        <Select value={state} onChange={setState} width={170} label={tr("State filter")} options={[
+          { id: "all", label: tr("Any state") }, { id: "established", label: tr("Established") }, { id: "time_wait", label: tr("Time wait") },
+          { id: "close_wait", label: tr("Closing") }, { id: "syn", label: tr("Connecting") }, { id: "other", label: tr("Other") },
         ]} />
-        <span className="ml-auto text-[12px] text-fg3">{rows.length} connections</span>
+        <span className="ml-auto text-[12px] text-fg3">{tr("{n} connections", { n: rows.length })}</span>
       </div>
       <div className="flex min-h-0 flex-1 flex-col border-t border-stroke">
         <DataTable
           rows={rows} columns={columns} getKey={key} rowHeight={48} sort={sort}
           onSort={(id) => setSort((s) => (s.id === id ? { id, dir: s.dir === "asc" ? "desc" : "asc" } : { id, dir: "asc" }))}
           selectedKey={selKey} onSelect={(e) => setSelKey(key(e))}
-          empty={!loaded ? <EmptyState icon={<Network size={22} />} title="Reading connections…" /> : (
-            <EmptyState icon={<SearchX size={22} />} title="No connections to show" text="Try another state filter or clear the search." />
+          empty={!loaded ? <EmptyState icon={<Network size={22} />} title={tr("Reading connections…")} /> : (
+            <EmptyState icon={<SearchX size={22} />} title={tr("No connections to show")} text={tr("Try another state filter or clear the search.")} />
           )}
         />
       </div>
@@ -107,7 +108,7 @@ export function ConnectionsPage() {
   );
 
   return (
-    <Page title="Connections" subtitle="Active TCP connections and the local ports they use.">
+    <Page title={tr("Connections")} subtitle={tr("Active TCP connections and the local ports they use.")}>
       {body}
     </Page>
   );

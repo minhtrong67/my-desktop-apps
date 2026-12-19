@@ -18,9 +18,9 @@ let fxSeq = 0; let fxChain: Promise<void> = Promise.resolve();
 /** how each window effect is asked from Windows 11 (system backdrop) and, when that is not available, the older Tauri effect */
 const BACKDROP: Record<WindowEffect, { kind: string; legacy: Effect | null }> = {
   mica: { kind: 'mica', legacy: Effect.Mica },
-  micaAlt: { kind: 'tabbed', legacy: Effect.Tabbed },
   acrylic: { kind: 'acrylic', legacy: Effect.Acrylic },
-  smoke: { kind: 'none', legacy: null }
+  acrylicAlt: { kind: 'acrylic', legacy: Effect.Acrylic },
+  solid: { kind: 'none', legacy: null }
 };
 let legacyOn = false;
 
@@ -41,7 +41,7 @@ export function useAppEffects() {
   }, [seed]);
 
   useEffect(() => {
-    const apply = () => { const dark = applyTheme({ theme, seed, font, effect, uiFont, density }); if (appWindow) void appWindow.setTheme(effect === 'smoke' ? 'dark' : theme === 'system' ? null : dark ? 'dark' : 'light').catch(() => {}); };
+    const apply = () => { const dark = applyTheme({ theme, seed, font, effect, uiFont, density }); if (appWindow) void appWindow.setTheme(theme === 'system' ? null : dark ? 'dark' : 'light').catch(() => {}); };
     apply(); return onSystemSchemeChange(() => { if (theme === 'system') apply(); });
   }, [theme, seed, font, effect, uiFont, density, accentTick]);
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
@@ -64,12 +64,12 @@ export function useAppEffects() {
 
   // Material behind the window (Mica by default; Mica Alt, Acrylic and Smoke are options). Windows 11 draws Mica / Mica Alt / Acrylic itself
   // (system backdrop); older builds get the legacy Tauri effect, and without any support the window stays solid (data-fx = none).
-  // Smoke needs no backdrop: the window is see-through and the page paints a dark translucent layer.
+  // Solid needs no backdrop: the page paints opaque colours.
   useEffect(() => {
     const root = document.documentElement; const win = appWindow;
     if (!win) { root.dataset.fx = 'none'; return; }
     const run = () => {
-      const dark = effect === 'smoke' || theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      const dark = theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
       const seq = ++fxSeq; const def = BACKDROP[effect];
       fxChain = fxChain.then(async () => {
         if (seq !== fxSeq) return;
@@ -78,7 +78,7 @@ export function useAppEffects() {
           try { if (legacyOn) { await win.clearEffects(); legacyOn = false; } await api.setBackdrop(def.kind, dark); ok = true; }
           catch { await win.clearEffects(); legacyOn = false; if (def.legacy) { await win.setEffects({ effects: [def.legacy], state: EffectState.Active }); legacyOn = true; ok = true; } }
         } catch { /* no support */ }
-        if (seq === fxSeq) root.dataset.fx = ok || effect === 'smoke' ? effect : 'none';
+        if (seq === fxSeq) root.dataset.fx = ok && effect !== 'solid' ? effect : 'none'; // Solid (and a PC without the material) = plain opaque colours
       });
     };
     run(); // the system backdrop follows light / dark, so look again when Windows switches

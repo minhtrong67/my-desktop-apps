@@ -1,0 +1,38 @@
+[package]
+name = "fluent-cover"
+version = "1.0.0"
+description = "Instant screen privacy for Windows"
+authors = ["minhtrong67"]
+license = "MIT"
+edition = "2021"
+
+# NOTE: [profile.*] lives in the workspace root Cargo.toml (shared by all projects).
+
+[lib]
+name = "fluent_cover_lib"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon", "protocol-asset"] }
+tauri-plugin-global-shortcut = "2"
+tauri-plugin-dialog = "2"
+tauri-plugin-autostart = "2"
+tauri-plugin-single-instance = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+window-vibrancy = "0.6"
+
+[target.'cfg(windows)'.dependencies.windows-sys]
+version = "0.59"
+features = [
+  "Win32_Foundation",
+  "Win32_Graphics_Dwm",
+  "Win32_System_LibraryLoader",
+  "Win32_System_SystemInformation",
+  "Win32_System_Threading",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_UI_WindowsAndMessaging",
+]

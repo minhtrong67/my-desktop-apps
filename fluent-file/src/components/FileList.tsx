@@ -13,7 +13,7 @@ import { useT } from '../lib/i18n';
 import type { Entry, PaneId, TagId } from '../lib/types';
 import { FileIcon, Thumb } from './FileIcon';
 import { beginDrag, isDragging } from '../lib/dnd';
-import { backgroundMenuItems, columnMenuItems, itemMenuItems, TAGS } from '../lib/menus';
+import { backgroundMenuItems, columnMenuItems, showItemMenu, TAGS } from '../lib/menus';
 import { parentOf, pk, isVirtual, RECYCLE } from '../lib/paths';
 import { cellText, ensureDims, useDims } from '../lib/columns';
 import { EmptyState } from './EmptyState';
@@ -325,7 +325,7 @@ export function FileList({ id }: { id: PaneId }) {
       ], ev.clientX, ev.clientY); return;
     }
     const i = indexOf(ev.target);
-    if (i >= 0) { if (!selected.has(view.list[i].path)) selectIndex(id, i); showMenu(itemMenuItems(id), ev.clientX, ev.clientY); }
+    if (i >= 0) { if (!selected.has(view.list[i].path)) selectIndex(id, i); showItemMenu(id, ev.clientX, ev.clientY); }
     else if (path !== null) showMenu(backgroundMenuItems(id), ev.clientX, ev.clientY);
   };
 

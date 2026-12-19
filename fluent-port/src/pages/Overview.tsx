@@ -1,3 +1,4 @@
+import { tr } from "../lib/i18n";
 import { Activity, Cpu, Eye, Power, Search, ShieldAlert, ShieldCheck, TriangleAlert } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { statusBadge } from "../components/Details";
@@ -38,8 +39,8 @@ function RowItem({ r, right }: { r: PortRow; right?: ReactNode }) {
     <button onClick={() => select(r)} className="flex h-12 w-full items-center gap-3 rounded-[4px] px-2 text-left hover:bg-subtle">
       <span className="w-14 shrink-0 text-[14px] font-semibold tabular-nums">{r.port}</span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[13px]">{r.status === "available" ? "Available" : displayName(r.process, r.pid)}</span>
-        <span className="block truncate text-[12px] text-fg3">{r.label || (r.status === "available" ? "Nothing listening" : r.path || "—")}</span>
+        <span className="block truncate text-[13px]">{r.status === "available" ? tr("Available") : displayName(r.process, r.pid)}</span>
+        <span className="block truncate text-[12px] text-fg3">{r.label || (r.status === "available" ? tr("Nothing listening") : r.path || "—")}</span>
       </span>
       {right}
     </button>
@@ -57,27 +58,27 @@ function PortCheck({ rows }: { rows: PortRow[] }) {
     if (Number.isInteger(n) && n >= 1 && n <= 65535) setAsked(n);
   };
   return (
-    <Section title="Check a port">
+    <Section title={tr("Check a port")}>
       <div className="flex gap-2 px-2 pb-2">
         <input
           value={v}
           onChange={(e) => setV(e.target.value.replace(/\D/g, "").slice(0, 5))}
           onKeyDown={(e) => e.key === "Enter" && go()}
-          placeholder="e.g. 3000"
+          placeholder={tr("e.g. 3000")}
           inputMode="numeric"
-          aria-label="Port to check"
+          aria-label={tr("Port to check")}
           className="h-8 min-w-0 flex-1 rounded-[4px] border border-stroke-strong/70 bg-card px-2.5 text-[13px] outline-none placeholder:text-fg3 hover:bg-card-hover focus:border-accent"
         />
-        <Button variant="accent" icon={<Search size={15} />} onClick={go} disabled={!v}>Check</Button>
+        <Button variant="accent" icon={<Search size={15} />} onClick={go} disabled={!v}>{tr("Check")}</Button>
       </div>
       {asked === null ? (
-        <Empty text="Find out who is using a port before you start your dev server." />
+        <Empty text={tr("Find out who is using a port before you start your dev server.")} />
       ) : (
         result.map((r) => (
           <RowItem key={r.key} r={r} right={
-            r.status === "available" ? <Badge tone="ok">Available</Badge> : (
+            r.status === "available" ? <Badge tone="ok">{tr("Available")}</Badge> : (
               <span onClick={(e) => e.stopPropagation()}>
-                <Button variant="danger" className="h-7" icon={<Power size={14} />} disabled={r.pid !== null && r.pid <= 4} onClick={() => askKill(r)}>Free port</Button>
+                <Button variant="danger" className="h-7" icon={<Power size={14} />} disabled={r.pid !== null && r.pid <= 4} onClick={() => askKill(r)}>{tr("Free port")}</Button>
               </span>
             )
           } />
@@ -112,20 +113,20 @@ export function Overview() {
   const high = d.attention.filter((x) => x.i.risk === "high").length;
 
   return (
-    <Page title="Overview" subtitle="A live summary of what is listening on this PC.">
+    <Page title={tr("Overview")} subtitle={tr("A live summary of what is listening on this PC.")}>
       <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6 lg:px-8">
         <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-          <Stat icon={<Activity size={16} />} label="Listening ports" value={loaded ? rows.length : "—"} hint="TCP and UDP endpoints" to="ports" />
-          <Stat icon={<Cpu size={16} />} label="Processes" value={loaded ? d.procs : "—"} hint="Owning at least one port" to="ports" />
-          <Stat icon={d.exposed.length ? <ShieldAlert size={16} /> : <ShieldCheck size={16} />} label="Beyond localhost" value={loaded ? d.exposed.length : "—"} hint={advice && high ? `${high} sensitive` : "Reachable from the network"} to="exposed" tone={high ? "warn" : undefined} />
-          <Stat icon={<Eye size={16} />} label="Dev ports in use" value={loaded ? d.devInUse : "—"} hint={`of ${DEV_PORTS.length} common ports`} to="developer" />
+          <Stat icon={<Activity size={16} />} label={tr("Listening ports")} value={loaded ? rows.length : "—"} hint={tr("TCP and UDP endpoints")} to="ports" />
+          <Stat icon={<Cpu size={16} />} label={tr("Processes")} value={loaded ? d.procs : "—"} hint={tr("Owning at least one port")} to="ports" />
+          <Stat icon={d.exposed.length ? <ShieldAlert size={16} /> : <ShieldCheck size={16} />} label={tr("Beyond localhost")} value={loaded ? d.exposed.length : "—"} hint={advice && high ? tr("{n} sensitive", { n: high }) : tr("Reachable from the network")} to="exposed" tone={high ? "warn" : undefined} />
+          <Stat icon={<Eye size={16} />} label={tr("Dev ports in use")} value={loaded ? d.devInUse : "—"} hint={tr("of {n} common ports", { n: DEV_PORTS.length })} to="developer" />
         </div>
 
         <div className="mt-3 grid gap-3 lg:grid-cols-2">
           {advice && (
-            <Section title="Needs attention" action={<Button variant="subtle" className="h-7" onClick={() => navigate("exposed")}>View exposed</Button>}>
+            <Section title={tr("Needs attention")} action={<Button variant="subtle" className="h-7" onClick={() => navigate("exposed")}>{tr("View exposed")}</Button>}>
               {d.attention.length === 0 ? (
-                <Empty text={loaded ? "No sensitive or wide-open listeners found." : "Scanning…"} />
+                <Empty text={loaded ? tr("No sensitive or wide-open listeners found.") : tr("Scanning…")} />
               ) : (
                 d.attention.slice(0, 5).map(({ r, i }) => (
                   <RowItem key={r.key} r={r} right={<Badge tone={i.risk === "high" ? "bad" : "warn"} className="shrink-0"><TriangleAlert size={11} className="mr-1" />{i.badge}</Badge>} />
@@ -134,15 +135,15 @@ export function Overview() {
             </Section>
           )}
 
-          <Section title="Watchlist" action={<Button variant="subtle" className="h-7" onClick={() => navigate("watchlist")}>Manage</Button>}>
-            {d.watch.length === 0 ? <Empty text="Add ports to your watchlist to track them here." /> : d.watch.slice(0, 5).map((r) => <RowItem key={r.key} r={r} right={statusBadge(r)} />)}
+          <Section title={tr("Watchlist")} action={<Button variant="subtle" className="h-7" onClick={() => navigate("watchlist")}>{tr("Manage")}</Button>}>
+            {d.watch.length === 0 ? <Empty text={tr("Add ports to your watchlist to track them here.")} /> : d.watch.slice(0, 5).map((r) => <RowItem key={r.key} r={r} right={statusBadge(r)} />)}
           </Section>
 
           <PortCheck rows={rows} />
 
-          <Section title="Busiest processes">
+          <Section title={tr("Busiest processes")}>
             {d.top.length === 0 ? (
-              <Empty text={loaded ? "No processes are listening." : "Scanning…"} />
+              <Empty text={loaded ? tr("No processes are listening.") : tr("Scanning…")} />
             ) : (
               d.top.map((p) => (
                 <button key={p.rows[0].pid} onClick={() => select(p.rows[0])} className="flex h-12 w-full items-center gap-3 rounded-[4px] px-2 text-left hover:bg-subtle">
@@ -150,7 +151,7 @@ export function Overview() {
                     <span className="block truncate text-[13px]">{p.name}</span>
                     <span className="block truncate text-[12px] text-fg3">{[...new Set(p.rows.map((r) => r.port))].slice(0, 6).join(", ")}</span>
                   </span>
-                  <Badge>{p.rows.length} {p.rows.length === 1 ? "port" : "ports"}</Badge>
+                  <Badge>{tr(p.rows.length === 1 ? "{n} port" : "{n} ports", { n: p.rows.length })}</Badge>
                 </button>
               ))
             )}

@@ -47,37 +47,26 @@ fn show_window(window: WebviewWindow) {
     }
 }
 
-/// Applies the native window theme and the Mica / Acrylic / Mica Alt backdrop.
+/// Applies the native window theme and the Mica backdrop.
 /// Returns `true` when the backdrop was applied (false on unsupported Windows versions).
 #[tauri::command]
-fn apply_appearance(window: WebviewWindow, theme: String, effect: String, dark: bool) -> bool {
+fn apply_appearance(window: WebviewWindow, theme: String, dark: bool) -> bool {
     let _ = window.set_theme(match theme.as_str() {
         "light" => Some(Theme::Light),
         "dark" => Some(Theme::Dark),
         _ => None,
     });
-    set_effect(&window, &effect, dark)
+    set_mica(&window, dark)
 }
 
 #[cfg(windows)]
-fn set_effect(window: &WebviewWindow, effect: &str, dark: bool) -> bool {
-    use window_vibrancy::{apply_acrylic, apply_mica, apply_tabbed, clear_acrylic, clear_mica, clear_tabbed};
-    let _ = clear_mica(window);
-    let _ = clear_acrylic(window);
-    let _ = clear_tabbed(window);
-    match effect {
-        "mica" => apply_mica(window, Some(dark)).is_ok(),
-        "mica-alt" => apply_tabbed(window, Some(dark)).is_ok(),
-        "acrylic" => {
-            let tint = if dark { (32, 32, 32, 150) } else { (243, 243, 243, 150) };
-            apply_acrylic(window, Some(tint)).is_ok()
-        }
-        _ => false,
-    }
+fn set_mica(window: &WebviewWindow, dark: bool) -> bool {
+    // Mica needs Windows 11; on Windows 10 this returns false and the UI uses a solid background.
+    window_vibrancy::apply_mica(window, Some(dark)).is_ok()
 }
 
 #[cfg(not(windows))]
-fn set_effect(_window: &WebviewWindow, _effect: &str, _dark: bool) -> bool {
+fn set_mica(_window: &WebviewWindow, _dark: bool) -> bool {
     false
 }
 

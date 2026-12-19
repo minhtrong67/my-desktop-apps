@@ -1,4 +1,3 @@
-import { invoke } from "@tauri-apps/api/core";
 
 export type Scope = "localhost" | "all" | "interface";
 
@@ -22,6 +21,13 @@ export interface ScanResult {
 }
 
 const inTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+
+/** Calls a Rust command through Tauri's injected bridge. No @tauri-apps/api package needed,
+ *  so the npm package can never drift out of sync with the `tauri` crate version. */
+function invoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
+  const bridge = (window as unknown as { __TAURI_INTERNALS__: { invoke: (c: string, a?: unknown) => Promise<T> } }).__TAURI_INTERNALS__;
+  return bridge.invoke(cmd, args);
+}
 
 // ---- Browser preview mock (only used when running `pnpm dev` in a normal browser) ----
 const mk = (
@@ -72,8 +78,8 @@ export const api = {
   async reveal(path: string): Promise<void> {
     if (inTauri) return invoke<void>("reveal_in_explorer", { path });
   },
-  async applyAppearance(theme: string, effect: string, dark: boolean): Promise<boolean> {
-    return inTauri ? invoke<boolean>("apply_appearance", { theme, effect, dark }) : false;
+  async applyAppearance(theme: string, dark: boolean): Promise<boolean> {
+    return inTauri ? invoke<boolean>("apply_appearance", { theme, dark }) : false;
   },
   async showWindow(): Promise<void> {
     if (inTauri) await invoke<void>("show_window");

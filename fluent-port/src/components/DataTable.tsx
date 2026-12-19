@@ -74,7 +74,7 @@ export function DataTable<T>({ rows, columns, getKey, rowHeight = 52, sort, onSo
   };
 
   return (
-    <div ref={wrap} tabIndex={0} onKeyDown={onKeyDown} className="flex min-h-0 flex-1 flex-col outline-none" role="table">
+    <div ref={wrap} tabIndex={0} onKeyDown={onKeyDown} className="flex min-h-0 flex-1 flex-col outline-none focus-visible:outline-none" role="table">
       <div
         role="row"
         className="grid h-9 shrink-0 items-center gap-3 border-b border-stroke px-4 text-[12px] text-fg2"
@@ -91,7 +91,7 @@ export function DataTable<T>({ rows, columns, getKey, rowHeight = 52, sort, onSo
           ),
         )}
       </div>
-      <div ref={sc} className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden" onScroll={(e) => {
+      <div ref={sc} style={{ contain: "layout paint" }} className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden" onScroll={(e) => {
         const f = Math.floor(e.currentTarget.scrollTop / rowHeight);
         setFirst((p) => (p === f ? p : f));
       }}>

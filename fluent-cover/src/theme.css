@@ -1,0 +1,54 @@
+/* Fluent-style design tokens. Scoped by attribute so previews can reuse them. */
+[data-theme] {
+  --h: 295; --c: 0.035;
+  color-scheme: light;
+}
+[data-theme="blush"]    { --h: 8;   --c: 0.04; }
+[data-theme="lavender"] { --h: 295; --c: 0.04; }
+[data-theme="cream"]    { --h: 85;  --c: 0.035; }
+[data-theme="midnight"] { --h: 262; --c: 0.05; }
+[data-theme="black"]    { --h: 280; --c: 0; }
+[data-theme="white"]    { --h: 250; --c: 0; }
+
+[data-mode="light"] {
+  color-scheme: light;
+  --bg: oklch(0.965 calc(var(--c) * 0.9) var(--h));
+  --side: oklch(0.945 calc(var(--c) * 1.1) var(--h));
+  --surface: oklch(1 0 0 / 0.72);
+  --surface-2: oklch(1 0 0 / 0.95);
+  --stroke: oklch(0.3 0.02 var(--h) / 0.13);
+  --fg: oklch(0.24 0.02 var(--h));
+  --muted: oklch(0.5 0.02 var(--h));
+  --hover: oklch(0.3 0.02 var(--h) / 0.07);
+  --shadow: 0 1px 2px oklch(0.2 0.02 var(--h) / 0.08), 0 8px 24px oklch(0.2 0.02 var(--h) / 0.08);
+}
+[data-mode="dark"] {
+  color-scheme: dark;
+  --bg: oklch(0.21 calc(var(--c) * 1.1) var(--h));
+  --side: oklch(0.18 calc(var(--c) * 1.1) var(--h));
+  --surface: oklch(1 0 0 / 0.05);
+  --surface-2: oklch(0.27 calc(var(--c) * 0.9) var(--h));
+  --stroke: oklch(1 0 0 / 0.1);
+  --fg: oklch(0.96 0.005 var(--h));
+  --muted: oklch(0.74 0.015 var(--h));
+  --hover: oklch(1 0 0 / 0.07);
+  --shadow: 0 1px 2px oklch(0 0 0 / 0.3), 0 12px 32px oklch(0 0 0 / 0.35);
+}
+[data-theme="black"][data-mode="dark"] { --bg: oklch(0.12 0 0); --side: oklch(0.09 0 0); --surface-2: oklch(0.2 0 0); }
+[data-theme="white"][data-mode="light"] { --bg: oklch(0.995 0 0); --side: oklch(0.97 0 0); }
+
+html.mica { --bg: transparent; --side: transparent; }
+
+html, body, #root { height: 100%; margin: 0; }
+body {
+  font-family: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  font-size: 14px;
+  color: var(--fg);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+  user-select: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+}

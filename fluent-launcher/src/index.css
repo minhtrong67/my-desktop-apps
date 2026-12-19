@@ -62,3 +62,5 @@ button,.pill{cursor:pointer}
 [data-effect=frosted] .shell{background:linear-gradient(#ffffff26,#ffffff0f),rgb(var(--bg)/var(--alpha))}
 [data-effect=liquid] .shell{background:radial-gradient(120% 80% at 0 0,#ffffff3d,transparent 55%),radial-gradient(100% 90% at 100% 100%,color-mix(in srgb,var(--accent) 35%,transparent),transparent 60%),rgb(var(--bg)/var(--alpha));box-shadow:inset 0 1px 0 #ffffff80,inset 0 0 0 1px #ffffff2e,inset 0 -12px 24px -12px #ffffff22}
 .shell,.card,.btn,kbd,input,textarea{transition:background-color .25s ease,border-color .25s ease,color .25s ease}
+.shell{overflow:hidden}
+.icon-in{animation:fade .15s ease}

@@ -5,5 +5,5 @@
     "resolveJsonModule": true, "isolatedModules": true, "noEmit": true, "jsx": "react-jsx",
     "strict": true, "noUnusedLocals": true, "noUnusedParameters": true, "noFallthroughCasesInSwitch": true
   },
-  "include": ["app/src", "vite.config.ts"]
+  "include": ["app/src/main.tsx", "vite.config.ts"]
 }

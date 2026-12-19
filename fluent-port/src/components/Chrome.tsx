@@ -1,3 +1,4 @@
+import { tr } from "../lib/i18n";
 import { CircleCheck, CircleX, Eye, Info, LayoutDashboard, ListTree, Lock, Network, PanelLeft, Settings, ShieldAlert, ShieldCheck, TriangleAlert, X, CodeXml, type LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { dismissToast, navStore, navigate, relaunchAsAdmin, toastStore, useListening, type Page } from "../lib/app";
@@ -34,15 +35,17 @@ export function Logo({ size = 24 }: { size?: number }) {
     <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden>
       <defs>
         <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#3a96ff" />
-          <stop offset="1" stopColor="#0057d1" />
+          <stop offset="0" stopColor="#4da8ff" />
+          <stop offset="1" stopColor="#0a58d6" />
         </linearGradient>
       </defs>
-      <rect width="64" height="64" rx="15" fill="url(#lg)" />
-      <path d="M17 20h30a3 3 0 0 1 3 3v18a3 3 0 0 1-3 3h-7v4h-16v-4h-7a3 3 0 0 1-3-3V23a3 3 0 0 1 3-3z" fill="#fff" />
-      <path d="M22 26h20v12H22z" fill="#0b57c9" opacity=".9" />
-      <g fill="#fff"><rect x="25" y="29" width="2.6" height="6" rx="1" /><rect x="30.7" y="29" width="2.6" height="6" rx="1" /><rect x="36.4" y="29" width="2.6" height="6" rx="1" /></g>
-      <circle cx="49" cy="17" r="6" fill="#3ddc84" stroke="#fff" strokeWidth="2.5" />
+      <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="13.2" fill="url(#lg)" />
+      <rect x="13" y="21" width="38" height="24" rx="4.5" fill="#fff" />
+      <rect x="24" y="44" width="16" height="7" fill="#fff" />
+      <rect x="19.5" y="26" width="25" height="14" rx="2.2" fill="#0a58d6" />
+      <g fill="#fff"><rect x="25.2" y="29.5" width="2.8" height="8" rx="1.3" /><rect x="31.3" y="29.5" width="2.8" height="8" rx="1.3" /><rect x="37.4" y="29.5" width="2.8" height="8" rx="1.3" /></g>
+      <circle cx="47.5" cy="16.5" r="7.6" fill="#fff" />
+      <circle cx="47.5" cy="16.5" r="5.3" fill="#34d37d" />
     </svg>
   );
 }
@@ -78,13 +81,13 @@ export function Sidebar() {
   };
 
   return (
-    <nav className={cn("flex shrink-0 flex-col gap-0.5 p-1.5 transition-[width] duration-200", collapsed ? "w-[52px]" : "w-[236px]")}>
+    <nav className={cn("flex shrink-0 flex-col gap-0.5 p-1.5", collapsed ? "w-[52px]" : "w-[236px]")}>
       <div className="mb-1 flex h-10 items-center gap-1">
         <button
           onClick={() => updateSettings({ navCollapsed: !navCollapsed })}
           disabled={narrow}
-          aria-label="Toggle navigation"
-          data-tip="Toggle navigation"
+          aria-label={tr("Toggle navigation")}
+          data-tip={tr("Toggle navigation")}
           data-tip-pos="right"
           className="grid size-9 shrink-0 place-items-center rounded-[4px] hover:bg-subtle disabled:pointer-events-none"
         >
@@ -93,20 +96,20 @@ export function Sidebar() {
         {!collapsed && (
           <div className="flex min-w-0 items-center gap-2 pl-1">
             <Logo size={20} />
-            <span className="truncate text-[14px] font-semibold">Fluent Port</span>
+            <span className="truncate text-[14px] font-semibold">{tr("Fluent Port")}</span>
           </div>
         )}
       </div>
-      {NAV.map((n) => item(n.id, n.label, n.icon, n.id === "exposed" && exposed > 0 ? exposed : undefined))}
+      {NAV.map((n) => item(n.id, tr(n.label), n.icon, n.id === "exposed" && exposed > 0 ? exposed : undefined))}
       <div className="mt-auto" />
-      {item("settings", "Settings", Settings)}
+      {item("settings", tr("Settings"), Settings)}
     </nav>
   );
 }
 
 function UpdatedAt() {
   const { updatedAt } = useStore(tickStore);
-  return <span>Updated {fmtTime(updatedAt)}</span>;
+  return <span>{tr("Updated {time}", { time: fmtTime(updatedAt) })}</span>;
 }
 
 export function StatusBar() {
@@ -117,17 +120,17 @@ export function StatusBar() {
   return (
     <footer className="flex h-7 shrink-0 items-center justify-between gap-4 border-t border-stroke px-4 text-[12px] text-fg2">
       <div className="flex min-w-0 items-center gap-3 truncate">
-        <span>{rows.length} listening</span>
-        <span>{exposed} beyond localhost</span>
+        <span>{tr("{n} listening", { n: rows.length })}</span>
+        <span>{tr("{n} beyond localhost", { n: exposed })}</span>
         {env.loaded && (
           <span className={cn("inline-flex items-center gap-1", env.elevated ? "text-ok" : "")}>
             {env.elevated ? <ShieldCheck size={13} /> : <Lock size={13} />}
-            {env.elevated ? "Administrator" : "Standard user"}
+            {env.elevated ? tr("Administrator") : tr("Standard user")}
           </span>
         )}
       </div>
       <div className="flex shrink-0 items-center gap-3">
-        <span>{s.autoRefresh && s.refreshMs > 0 ? `Auto-refresh ${fmtInterval(s.refreshMs)}` : "Auto-refresh off"}</span>
+        <span>{s.autoRefresh && s.refreshMs > 0 ? tr("Auto-refresh {n}", { n: fmtInterval(s.refreshMs) }) : tr("Auto-refresh off")}</span>
         <UpdatedAt />
       </div>
     </footer>
@@ -141,9 +144,9 @@ export function AdminBanner() {
   return (
     <div className="anim-fade mx-6 mt-3 flex items-center gap-3 rounded-lg border border-stroke bg-info-bg px-3 py-2 text-[13px] lg:mx-8">
       <Info size={16} className="shrink-0 text-accent" />
-      <span className="min-w-0 flex-1">Running without administrator rights. Some process details may be hidden and system processes cannot be terminated.</span>
-      <Button variant="standard" className="h-7 shrink-0" onClick={() => void relaunchAsAdmin()}>Restart as administrator</Button>
-      <button onClick={() => setHidden(true)} aria-label="Dismiss" className="grid size-7 place-items-center rounded-[4px] hover:bg-subtle-hover"><X size={14} /></button>
+      <span className="min-w-0 flex-1">{tr("Running without administrator rights. Some process details may be hidden and system processes cannot be terminated.")}</span>
+      <Button variant="standard" className="h-7 shrink-0" onClick={() => void relaunchAsAdmin()}>{tr("Restart as administrator")}</Button>
+      <button onClick={() => setHidden(true)} aria-label={tr("Dismiss")} className="grid size-7 place-items-center rounded-[4px] hover:bg-subtle-hover"><X size={14} /></button>
     </div>
   );
 }
@@ -152,19 +155,19 @@ export function Toaster() {
   const { items } = useStore(toastStore);
   return (
     <div className="pointer-events-none fixed bottom-10 right-4 z-[70] flex w-[340px] flex-col gap-2">
-      {items.map((t) => {
-        const Icon = t.kind === "success" ? CircleCheck : t.kind === "error" ? CircleX : t.kind === "info" ? Info : TriangleAlert;
+      {items.map((ti) => {
+        const Icon = ti.kind === "success" ? CircleCheck : ti.kind === "error" ? CircleX : ti.kind === "info" ? Info : TriangleAlert;
         return (
-          <div key={t.id} className="anim-toast pointer-events-auto flex gap-3 rounded-lg border border-stroke-strong bg-flyout p-3 shadow-flyout">
-            <Icon size={18} className={cn("mt-0.5 shrink-0", t.kind === "success" ? "text-ok" : t.kind === "error" ? "text-bad" : "text-accent")} />
+          <div key={ti.id} className="anim-toast pointer-events-auto flex gap-3 rounded-lg border border-stroke-strong bg-flyout p-3 shadow-flyout">
+            <Icon size={18} className={cn("mt-0.5 shrink-0", ti.kind === "success" ? "text-ok" : ti.kind === "error" ? "text-bad" : "text-accent")} />
             <div className="min-w-0 flex-1">
-              <div className="text-[13px] font-semibold">{t.title}</div>
-              {t.text && <div className="mt-0.5 text-[12px] text-fg2">{t.text}</div>}
-              {t.action && (
-                <Button className="mt-2 h-7" onClick={() => { t.action!.run(); dismissToast(t.id); }}>{t.action.label}</Button>
+              <div className="text-[13px] font-semibold">{ti.title}</div>
+              {ti.text && <div className="mt-0.5 text-[12px] text-fg2">{ti.text}</div>}
+              {ti.action && (
+                <Button className="mt-2 h-7" onClick={() => { ti.action!.run(); dismissToast(ti.id); }}>{ti.action.label}</Button>
               )}
             </div>
-            <button onClick={() => dismissToast(t.id)} aria-label="Dismiss" className="grid size-6 shrink-0 place-items-center rounded-[4px] text-fg2 hover:bg-subtle-hover"><X size={13} /></button>
+            <button onClick={() => dismissToast(ti.id)} aria-label={tr("Dismiss")} className="grid size-6 shrink-0 place-items-center rounded-[4px] text-fg2 hover:bg-subtle-hover"><X size={13} /></button>
           </div>
         );
       })}

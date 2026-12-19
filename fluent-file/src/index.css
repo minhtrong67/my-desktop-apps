@@ -295,21 +295,15 @@ kbd { font: inherit; font-size: .75rem; color: var(--on-surface-variant); }
 :root { --flyout: #F9F9F9; --dialog: #F3F3F3; }
 :root[data-scheme="dark"] { --flyout: #2C2C2C; --dialog: #202020; }
 :root[data-fx]:not([data-fx="none"]), :root[data-fx]:not([data-fx="none"]) body { background: transparent; }
-/* Mica and Mica Alt share the layers; Windows makes Mica Alt's backdrop deeper */
-:root:is([data-fx="mica"], [data-fx="micaAlt"]) { --surface: rgb(255 255 255 / .5); --surface-container-low: rgb(255 255 255 / .7); --surface-container: transparent; --surface-container-high: var(--flyout); --surface-container-highest: rgb(128 128 128 / .22); --outline-variant: rgb(0 0 0 / .08); --control-hover: rgb(255 255 255 / .8); }
-:root:is([data-fx="mica"], [data-fx="micaAlt"])[data-scheme="dark"] { --surface: rgb(58 58 58 / .3); --surface-container-low: rgb(255 255 255 / .051); --outline-variant: rgb(255 255 255 / .084); --control-hover: rgb(255 255 255 / .084); }
+/* Mica: the wallpaper tints the window softly */
+:root[data-fx="mica"] { --surface: rgb(255 255 255 / .5); --surface-container-low: rgb(255 255 255 / .7); --surface-container: transparent; --surface-container-high: var(--flyout); --surface-container-highest: rgb(128 128 128 / .22); --outline-variant: rgb(0 0 0 / .08); --control-hover: rgb(255 255 255 / .8); }
+:root[data-fx="mica"][data-scheme="dark"] { --surface: rgb(58 58 58 / .3); --surface-container-low: rgb(255 255 255 / .051); --outline-variant: rgb(255 255 255 / .084); --control-hover: rgb(255 255 255 / .084); }
 /* Acrylic: the system blurs the wallpaper, the page adds only a light layer on top */
 :root[data-fx="acrylic"] { --surface: rgb(255 255 255 / .34); --surface-container-low: rgb(255 255 255 / .55); --surface-container: transparent; --surface-container-high: var(--flyout); --surface-container-highest: rgb(128 128 128 / .22); --outline-variant: rgb(0 0 0 / .08); --control-hover: rgb(255 255 255 / .6); }
 :root[data-fx="acrylic"][data-scheme="dark"] { --surface: rgb(30 30 30 / .34); --surface-container-low: rgb(255 255 255 / .06); --outline-variant: rgb(255 255 255 / .09); --control-hover: rgb(255 255 255 / .09); }
-/* Smoke: dark and translucent, always (the page switches to the dark colours by itself) */
-:root[data-fx="smoke"] { --surface: rgb(255 255 255 / .05); --surface-container-low: rgb(255 255 255 / .07); --surface-container: rgb(22 22 22 / .76); --surface-container-high: var(--flyout); --surface-container-highest: rgb(255 255 255 / .12); --outline-variant: rgb(255 255 255 / .09); --control-hover: rgb(255 255 255 / .09); }
-/* Under a window material, flyouts (menus, dropdowns, tooltips, floating bars) are acrylic-like: mostly opaque, softly blurred. Dialogs are 95% opaque
-   without blur. Text is always easy to read and the material still shows through a little. */
-:root[data-fx]:not([data-fx="none"]) { --flyout: rgb(249 249 249 / .96); }
-:root[data-fx]:not([data-fx="none"])[data-scheme="dark"] { --flyout: rgb(44 44 44 / .96); }
-:root[data-fx]:not([data-fx="none"]) .flyout { backdrop-filter: blur(28px) saturate(1.25); } /* small flyouts only: a blur behind a big, animated dialog costs GPU time and can flicker */
-:root[data-fx]:not([data-fx="none"]) .solid { --surface-container: rgb(243 243 243 / .95); }
-:root[data-fx]:not([data-fx="none"])[data-scheme="dark"] .solid { --surface-container: rgb(32 32 32 / .95); }
+/* Acrylic Alt: the same frosted glass with a deeper tint over the whole window */
+:root[data-fx="acrylicAlt"] { --surface: rgb(255 255 255 / .34); --surface-container-low: rgb(255 255 255 / .55); --surface-container: rgb(250 250 252 / .46); --surface-container-high: var(--flyout); --surface-container-highest: rgb(128 128 128 / .22); --outline-variant: rgb(0 0 0 / .08); --control-hover: rgb(255 255 255 / .6); }
+:root[data-fx="acrylicAlt"][data-scheme="dark"] { --surface: rgb(30 30 30 / .30); --surface-container-low: rgb(255 255 255 / .06); --surface-container: rgb(8 10 16 / .42); --outline-variant: rgb(255 255 255 / .09); --control-hover: rgb(255 255 255 / .09); }
 /* menus, dropdowns, tooltips: flyout layer with a hairline edge and the Fluent flyout shadow */
 :root[data-fx]:not([data-fx="none"]) :is([role="menu"], [data-select-pop]) { border: 1px solid rgb(0 0 0 / .1); box-shadow: 0 8px 16px rgb(0 0 0 / .14), 0 0 2px rgb(0 0 0 / .12); }
 :root[data-fx]:not([data-fx="none"])[data-scheme="dark"] :is([role="menu"], [data-select-pop]) { border-color: rgb(255 255 255 / .08); box-shadow: 0 8px 16px rgb(0 0 0 / .26), 0 0 2px rgb(0 0 0 / .24); }
@@ -358,13 +352,6 @@ kbd { font: inherit; font-size: .75rem; color: var(--on-surface-variant); }
 .fxp[data-e="mica"] .fxp-body s { background: rgb(0 0 0 / .14); }
 :root[data-scheme="dark"] .fxp[data-e="mica"] .fxp-win { background: rgb(36 40 48 / .84); }
 :root[data-scheme="dark"] .fxp[data-e="mica"] .fxp-body s { background: var(--fx-line); }
-/* Mica Alt: deeper tint, the title bar is set apart */
-.fxp[data-e="micaAlt"] .fxp-win { background: rgb(230 233 240 / .92); }
-.fxp[data-e="micaAlt"] .fxp-bar { background: rgb(0 0 0 / .09); }
-.fxp[data-e="micaAlt"] .fxp-body s { background: rgb(0 0 0 / .14); }
-:root[data-scheme="dark"] .fxp[data-e="micaAlt"] .fxp-win { background: rgb(24 27 34 / .92); }
-:root[data-scheme="dark"] .fxp[data-e="micaAlt"] .fxp-bar { background: rgb(0 0 0 / .32); }
-:root[data-scheme="dark"] .fxp[data-e="micaAlt"] .fxp-body s { background: var(--fx-line); }
 /* Acrylic: frosted glass; two soft light shapes of the wallpaper show through it, blurred */
 .fxp[data-e="acrylic"] .fxp-blob { opacity: .85; }
 .fxp[data-e="acrylic"] .fxp-win { background: rgb(255 255 255 / .3); backdrop-filter: blur(9px); border: 1px solid rgb(255 255 255 / .3); border-bottom: 0; }
@@ -372,16 +359,27 @@ kbd { font: inherit; font-size: .75rem; color: var(--on-surface-variant); }
 .fxp[data-e="acrylic"] .fxp-body s { background: rgb(255 255 255 / .5); }
 :root[data-scheme="dark"] .fxp[data-e="acrylic"] .fxp-win { background: rgb(255 255 255 / .09); }
 :root[data-scheme="dark"] .fxp[data-e="acrylic"] .fxp-body s { background: rgb(255 255 255 / .3); }
-/* Smoke: the wallpaper, dimmed, with a dark translucent window on it */
-.fxp[data-e="smoke"] { background: linear-gradient(160deg, #0a1424, #16263d); }
-.fxp[data-e="smoke"] .fxp-win { left: 14%; right: 14%; top: 18%; bottom: 14%; border-radius: 6px; background: rgb(40 42 46 / .94); box-shadow: 0 8px 22px rgb(0 0 0 / .5); }
-.fxp[data-e="smoke"] .fxp-bar { background: rgb(255 255 255 / .05); }
-.fxp[data-e="smoke"] .fxp-body s { background: rgb(255 255 255 / .2); }
+/* Acrylic Alt: frosted glass, deeper tint */
+.fxp[data-e="acrylicAlt"] .fxp-blob { opacity: .85; }
+.fxp[data-e="acrylicAlt"] .fxp-win { background: rgb(246 247 250 / .5); backdrop-filter: blur(9px); border: 1px solid rgb(255 255 255 / .3); border-bottom: 0; }
+.fxp[data-e="acrylicAlt"] .fxp-bar { background: rgb(0 0 0 / .08); }
+.fxp[data-e="acrylicAlt"] .fxp-body s { background: rgb(0 0 0 / .16); }
+:root[data-scheme="dark"] .fxp[data-e="acrylicAlt"] .fxp-win { background: rgb(10 12 18 / .5); }
+:root[data-scheme="dark"] .fxp[data-e="acrylicAlt"] .fxp-bar { background: rgb(0 0 0 / .25); }
+:root[data-scheme="dark"] .fxp[data-e="acrylicAlt"] .fxp-body s { background: rgb(255 255 255 / .24); }
+/* Solid: a plain opaque window, nothing behind it */
+.fxp[data-e="solid"] { background: #d9dde3; }
+.fxp[data-e="solid"] .fxp-win { left: 7%; right: 7%; background: #f3f3f3; }
+.fxp[data-e="solid"] .fxp-body s { background: rgb(0 0 0 / .14); }
+:root[data-scheme="dark"] .fxp[data-e="solid"] { background: #121316; }
+:root[data-scheme="dark"] .fxp[data-e="solid"] .fxp-win { background: #202020; }
+:root[data-scheme="dark"] .fxp[data-e="solid"] .fxp-body s { background: var(--fx-line); }
+
 
 /* Dock: the strip lights up while something is dragged over it */
 .dock-zone { transition: background-color var(--dur-fast) linear, border-color var(--dur-fast) linear; }
 .dock-zone.drop-target { border-style: solid; border-color: var(--primary); background-image: linear-gradient(color-mix(in oklab, var(--primary) 12%, transparent), color-mix(in oklab, var(--primary) 12%, transparent)); } /* tint on top: the background colour (opaque while floating) stays */
-.dock-float { background-color: var(--flyout); } 
+.dock-float { background-color: var(--flyout); }
 :root[data-fx]:not([data-fx="none"]) .dock-float { background-color: var(--dialog); }
 
 /* a setting found through search flashes once */

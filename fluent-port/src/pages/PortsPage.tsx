@@ -1,3 +1,4 @@
+import { tr } from "../lib/i18n";
 import { CircleCheck, Eye, Info, Plus, Power, SearchX, X } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
 import { DataTable, type Column, type SortState } from "../components/DataTable";
@@ -55,9 +56,9 @@ function AddPortBar() {
   const input = "h-8 rounded-[4px] border border-stroke-strong/70 bg-card px-2.5 text-[13px] outline-none placeholder:text-fg3 hover:bg-card-hover focus:border-accent";
   return (
     <div className="flex flex-wrap items-center gap-2 px-6 pb-3 lg:px-8">
-      <input value={port} onChange={(e) => setPort(e.target.value.replace(/\D/g, "").slice(0, 5))} onKeyDown={(e) => e.key === "Enter" && submit()} placeholder="Port number" inputMode="numeric" className={cn(input, "w-32")} aria-label="Port number" />
-      <input value={label} onChange={(e) => setLabel(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit()} placeholder="Label (optional)" className={cn(input, "w-52")} aria-label="Label" />
-      <Button variant="accent" icon={<Plus size={15} />} onClick={submit} disabled={!port}>Add port</Button>
+      <input value={port} onChange={(e) => setPort(e.target.value.replace(/\D/g, "").slice(0, 5))} onKeyDown={(e) => e.key === "Enter" && submit()} placeholder={tr("Port number")} inputMode="numeric" className={cn(input, "w-32")} aria-label={tr("Port number")} />
+      <input value={label} onChange={(e) => setLabel(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit()} placeholder={tr("Label (optional)")} className={cn(input, "w-52")} aria-label={tr("Label")} />
+      <Button variant="accent" icon={<Plus size={15} />} onClick={submit} disabled={!port}>{tr("Add port")}</Button>
       {err && <span className="text-[12px] text-bad">{err}</span>}
     </div>
   );
@@ -99,7 +100,7 @@ export function PortsPage({ kind }: { kind: PortsKind }) {
 
   const columns: Column<PortRow>[] = [
     {
-      id: "port", label: "Port", width: "minmax(110px,1.1fr)", sortable: true,
+      id: "port", label: tr("Port"), width: "minmax(110px,1.1fr)", sortable: true,
       cell: (r) => (
         <div className="min-w-0">
           <div className="truncate text-[14px] font-semibold tabular-nums">{r.port}</div>
@@ -107,26 +108,26 @@ export function PortsPage({ kind }: { kind: PortsKind }) {
         </div>
       ),
     },
-    { id: "protocol", label: "Proto", width: "56px", sortable: true, hideBelow: 520, cell: (r) => <span className="text-[13px] text-fg2">{r.status === "available" ? "—" : r.protocol}</span> },
-    { id: "status", label: "Status", width: "100px", sortable: true, cell: statusBadge },
+    { id: "protocol", label: tr("Proto"), width: "56px", sortable: true, hideBelow: 520, cell: (r) => <span className="text-[13px] text-fg2">{r.status === "available" ? "—" : r.protocol}</span> },
+    { id: "status", label: tr("Status"), width: "100px", sortable: true, cell: statusBadge },
     {
-      id: "process", label: "Process", width: "minmax(150px,2fr)", sortable: true,
+      id: "process", label: tr("Process"), width: "minmax(150px,2fr)", sortable: true,
       cell: (r) =>
         r.status === "available" ? (
-          <span className="text-[13px] text-fg3">Nothing listening</span>
+          <span className="text-[13px] text-fg3">{tr("Nothing listening")}</span>
         ) : (
           <div className="min-w-0">
             <div className="truncate text-[13px]">{displayName(r.process, r.pid)}</div>
-            <div className="truncate text-[12px] text-fg3">{r.path || "Path unavailable"}</div>
+            <div className="truncate text-[12px] text-fg3">{r.path || tr("Path unavailable")}</div>
           </div>
         ),
     },
-    { id: "pid", label: "PID", width: "64px", sortable: true, hideBelow: 760, cell: (r) => <span className="text-[13px] tabular-nums text-fg2">{r.pid ?? "—"}</span> },
-    { id: "scope", label: "Scope", width: "minmax(110px,1fr)", sortable: true, hideBelow: 880, cell: (r) => <span className="truncate text-[13px] text-fg2">{scopeLabel(r.scope)}</span> },
+    { id: "pid", label: tr("PID"), width: "64px", sortable: true, hideBelow: 760, cell: (r) => <span className="text-[13px] tabular-nums text-fg2">{r.pid ?? "—"}</span> },
+    { id: "scope", label: tr("Scope"), width: "minmax(110px,1fr)", sortable: true, hideBelow: 880, cell: (r) => <span className="truncate text-[13px] text-fg2">{scopeLabel(r.scope)}</span> },
   ];
   if (advice) {
     columns.push({
-      id: "insight", label: "Insight", width: "96px", sortable: true, hideBelow: 980,
+      id: "insight", label: tr("Insight"), width: "96px", sortable: true, hideBelow: 980,
       cell: (r) => {
         const i = assess(r);
         if (r.status === "available") return <span className="text-fg3">—</span>;
@@ -138,39 +139,39 @@ export function PortsPage({ kind }: { kind: PortsKind }) {
     id: "actions", label: "", width: kind === "watch" ? "72px" : "40px",
     cell: (r) => (
       <div className="flex justify-end" onClick={(e) => e.stopPropagation()}>
-        {kind === "watch" && <IconButton tip="Remove" tipPos="left" onClick={() => removeCustomPort(r.port)}><X size={15} /></IconButton>}
-        {r.status !== "available" && <IconButton tip="Terminate process" tipPos="left" danger disabled={r.pid !== null && r.pid <= 4} onClick={() => askKill(r)}><Power size={15} /></IconButton>}
+        {kind === "watch" && <IconButton tip={tr("Remove")} tipPos="left" onClick={() => removeCustomPort(r.port)}><X size={15} /></IconButton>}
+        {r.status !== "available" && <IconButton tip={tr("Terminate process")} tipPos="left" danger disabled={r.pid !== null && r.pid <= 4} onClick={() => askKill(r)}><Power size={15} /></IconButton>}
       </div>
     ),
   });
 
   const empty = !loaded ? (
-    <EmptyState icon={<Info size={22} />} title="Scanning ports…" />
+    <EmptyState icon={<Info size={22} />} title={tr("Scanning ports…")} />
   ) : error ? (
-    <EmptyState icon={<Info size={22} />} title="Could not read ports" text={error} />
+    <EmptyState icon={<Info size={22} />} title={tr("Could not read ports")} text={error} />
   ) : filtersActive ? (
-    <EmptyState icon={<SearchX size={22} />} title="No ports match your filters" action={<Button onClick={clearFilters}>Clear filters</Button>} />
+    <EmptyState icon={<SearchX size={22} />} title={tr("No ports match your filters")} action={<Button onClick={clearFilters}>{tr("Clear filters")}</Button>} />
   ) : kind === "exposed" ? (
-    <EmptyState icon={<CircleCheck size={22} className="text-ok" />} title="Nothing is listening beyond localhost" text="Every listening port on this PC is bound to the loopback address." />
+    <EmptyState icon={<CircleCheck size={22} className="text-ok" />} title={tr("Nothing is listening beyond localhost")} text={tr("Every listening port on this PC is bound to the loopback address.")} />
   ) : kind === "watch" ? (
-    <EmptyState icon={<Eye size={22} />} title="Your watchlist is empty" text="Add a port above to see whether it is free or which process holds it." />
+    <EmptyState icon={<Eye size={22} />} title={tr("Your watchlist is empty")} text={tr("Add a port above to see whether it is free or which process holds it.")} />
   ) : (
-    <EmptyState icon={<Info size={22} />} title="No listening ports found" />
+    <EmptyState icon={<Info size={22} />} title={tr("No listening ports found")} />
   );
 
   const tagOptions: { id: "all" | Tag; label: string }[] = [
-    { id: "all", label: "All" }, { id: "developer", label: "Developer" }, { id: "common", label: "Common" }, { id: "system", label: "System" }, { id: "custom", label: "Custom" },
+    { id: "all", label: tr("All") }, { id: "developer", label: tr("Developer") }, { id: "common", label: tr("Common") }, { id: "system", label: tr("System") }, { id: "custom", label: tr("Custom") },
   ];
 
   return (
-    <Page title={META[kind].title} subtitle={META[kind].subtitle}>
+    <Page title={tr(META[kind].title)} subtitle={tr(META[kind].subtitle)}>
       {kind === "watch" && <AddPortBar />}
       <div className="flex flex-wrap items-center gap-2 px-6 pb-3 lg:px-8">
-        <SearchBox value={q} onChange={setQ} placeholder="Search port, process, PID or path" />
-        {kind !== "exposed" && <Segmented value={proto} onChange={setProto} options={[{ id: "all", label: "All" }, { id: "TCP", label: "TCP" }, { id: "UDP", label: "UDP" }]} />}
-        <Select<"all" | Status> value={status} onChange={setStatus} width={140} label="Status filter" options={[{ id: "all", label: "Any status" }, { id: "occupied", label: "Occupied" }, { id: "system", label: "System" }, ...(kind === "developer" || kind === "watch" ? [{ id: "available" as const, label: "Available" }] : [])]} />
-        {kind === "all" && <Select<"all" | Tag> value={tag} onChange={setTag} width={140} label="Category filter" options={tagOptions.map((t) => (t.id === "all" ? { ...t, label: "Any category" } : t))} />}
-        <span className="ml-auto text-[12px] text-fg3">{rows.length} {rows.length === 1 ? "port" : "ports"}</span>
+        <SearchBox value={q} onChange={setQ} placeholder={tr("Search port, process, PID or path")} />
+        {kind !== "exposed" && <Segmented value={proto} onChange={setProto} options={[{ id: "all", label: tr("All") }, { id: "TCP", label: tr("TCP") }, { id: "UDP", label: tr("UDP") }]} />}
+        <Select<"all" | Status> value={status} onChange={setStatus} width={140} label={tr("Status filter")} options={[{ id: "all", label: tr("Any status") }, { id: "occupied", label: tr("Occupied") }, { id: "system", label: tr("System") }, ...(kind === "developer" || kind === "watch" ? [{ id: "available" as const, label: tr("Available") }] : [])]} />
+        {kind === "all" && <Select<"all" | Tag> value={tag} onChange={setTag} width={140} label={tr("Category filter")} options={tagOptions.map((o) => (o.id === "all" ? { ...o, label: tr("Any category") } : o))} />}
+        <span className="ml-auto text-[12px] text-fg3">{tr(rows.length === 1 ? "{n} port" : "{n} ports", { n: rows.length })}</span>
       </div>
       <div className="flex min-h-0 flex-1 flex-col border-t border-stroke">
         <DataTable rows={rows} columns={columns} getKey={(r) => r.key} sort={sort} onSort={onSort} selectedKey={sel.key} onSelect={select} empty={empty} />

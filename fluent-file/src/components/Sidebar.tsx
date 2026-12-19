@@ -1,6 +1,6 @@
 import { FileIcon } from './FileIcon';
-import { memo, useMemo, useRef, useState } from 'react';
-import { ChevronRight, HardDrive, Home, Monitor, RotateLeft, Trash2 } from '../lib/icons';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { ChevronRight, HardDrive, Home, Monitor, RotateLeft, Trash2, User } from '../lib/icons';
 import { useExplorer, navigate, toggleTree, setActivePane } from '../store/explorer';
 import { useSettings } from '../store/settings';
 import { showMenu, toast } from '../store/ui';
@@ -9,7 +9,7 @@ import { baseName, HOME, parentOf, pk, RECYCLE, samePath } from '../lib/paths';
 import type { Drive, PaneId } from '../lib/types';
 import { PLACE_ICON, driveLabel } from './Pages';
 import { sidebarMenuItems } from '../lib/menus';
-import { moveQuick, quickItems } from '../lib/quick';
+import { moveQuick, quickItems, useWinQuick } from '../lib/quick';
 import type { IconType } from '../lib/icons';
 
 function NavItem({ icon: Icon, tint, label, path, active, onClick, drive, id, depth = 0, folder, trailing, qk, onQuickDown, dragging, qline }: { qk?: string; onQuickDown?: (e: React.PointerEvent) => void; dragging?: boolean; qline?: 'before' | 'after'; tint?: string; icon?: IconType; label: string; path: string; active: boolean; onClick: () => void; drive?: Drive; id: PaneId; depth?: number; folder?: boolean; trailing?: React.ReactNode }) {
@@ -62,7 +62,12 @@ export function Sidebar() {
   const id = useExplorer((s) => s.activePane); const cur = useExplorer((s) => s.panes[s.activePane].path);
   const places = useExplorer((s) => s.places); const drives = useExplorer((s) => s.drives);
   const pinned = useSettings((s) => s.pinned); const unpinned = useSettings((s) => s.unpinned); const colorful = useSettings((s) => s.colorIcons); const order = useSettings((s) => s.quickOrder);
-  const quick = useMemo(() => quickItems(places, pinned, unpinned, order), [places, pinned, unpinned, order]);
+  const winQuick = useWinQuick((s) => s.list);
+  useEffect(() => { void useWinQuick.getState().load(); }, []); // the folders of the user's Quick access in File Explorer
+  // Windows' default folders are pinned in a fixed grid; the list below is the user's own Quick access (Explorer's, plus pins made here)
+  const quick = useMemo(() => quickItems(places, pinned, unpinned, order, winQuick).filter((q) => !q.placeId), [places, pinned, unpinned, order, winQuick]);
+  const fixed = useMemo(() => ['desktop', 'downloads', 'documents', 'pictures', 'music', 'videos'].map((k) => places.find((p) => p.id === k)).filter((p): p is NonNullable<typeof p> => !!p), [places]);
+  const home = places.find((p) => p.id === 'home');
   const navRef = useRef<HTMLElement>(null); const suppress = useRef(false);
   const [drag, setDrag] = useState<{ key: string; slot: number } | null>(null);
   /* drag a Quick access item up or down to reorder it; the line shows where it will land (also: right-click > Move up / Move down) */
@@ -93,18 +98,22 @@ export function Sidebar() {
   return (
     <nav ref={navRef} aria-label={t('sidebar.aria')} className="flex h-full w-full flex-none flex-col gap-0.5 overflow-y-auto bg-surface-container px-2 pt-1 pb-3 ">
       <NavItem id={id} icon={Home} tint={tc('home')} label={t('place.home')} path={HOME} active={cur === HOME} onClick={go(HOME)} />
-      <Sec>{t('sidebar.quick')}</Sec>
-      {quick.map((q, i) => q.placeId
-        ? <NavItem key={q.key} qk={q.key} onQuickDown={onQuickDown(q.key)} dragging={drag?.key === q.key} qline={qline(i)} id={id} icon={PLACE_ICON[q.placeId]} tint={tc(q.placeId)} label={t('place.' + q.placeId)} path={q.path} active={!!cur && samePath(cur, q.path)} onClick={() => { if (!suppress.current) go(q.path)(); }} />
-        : <NavItem key={q.key} qk={q.key} onQuickDown={onQuickDown(q.key)} dragging={drag?.key === q.key} qline={qline(i)} id={id} folder label={baseName(q.path)} path={q.path} active={!!cur && samePath(cur, q.path)} onClick={() => { if (!suppress.current) go(q.path)(); }} />)}
+      <div className="grid grid-cols-3 gap-1 px-0.5 pt-1 pb-1">
+        {fixed.map((pl) => { const Ic = PLACE_ICON[pl.id]; const on = !!cur && samePath(cur, pl.path); return (
+          <button key={pl.id} type="button" data-drop-path={pl.path} onClick={go(pl.path)} title={pl.path} aria-current={on ? 'page' : undefined}
+            className={`flex min-w-0 flex-col items-center gap-1 rounded-md px-0.5 pt-2 pb-1.5 text-[0.6875rem] tracking-tight transition-colors duration-100 ${on ? 'bg-primary/14 text-on-surface' : 'text-on-surface hover:bg-on-surface/6'}`}>
+            <Ic className="size-6 flex-none" style={{ color: tc(pl.id) }} /><span className="w-full truncate text-center">{t('place.' + pl.id)}</span>
+          </button>); })}
+      </div>
+      {quick.length > 0 && <Sec>{t('sidebar.quick')}</Sec>}
+      {quick.map((q, i) => <NavItem key={q.key} qk={q.key} onQuickDown={onQuickDown(q.key)} dragging={drag?.key === q.key} qline={qline(i)} id={id} folder label={baseName(q.path)} path={q.path} active={!!cur && samePath(cur, q.path)} onClick={() => { if (!suppress.current) go(q.path)(); }} />)}
+      <NavItem id={id} icon={Trash2} tint={tc('recycle')} label={t('place.recycle')} path={RECYCLE} active={cur === RECYCLE} onClick={go(RECYCLE)} />
       <Sec>{t('sidebar.thispc')}</Sec>
       <NavItem id={id} icon={Monitor} tint={tc('thispc')} label={t('place.thispc')} path="" active={cur === ''} onClick={go('')} />
+      {home && <NavItem id={id} icon={User} tint="var(--pc-documents)" label={baseName(home.path)} path={home.path} active={!!cur && samePath(cur, home.path)} onClick={go(home.path)} />}
       {drives.map((d) => <TreeRow key={d.path} path={d.path} name={d.name} drive={d} depth={0} cur={cur} id={id} />)}
-      <div className="mt-2 border-t border-outline-variant/50 pt-2">
-        <NavItem id={id} icon={Trash2} tint={tc('recycle')} label={t('place.recycle')} path={RECYCLE} active={cur === RECYCLE} onClick={go(RECYCLE)} />
-      </div>
       <div className="mt-auto border-t border-outline-variant/50 px-1 pt-2">
-        <button type="button" disabled={!unpinned.length && !order.length} onClick={() => { useSettings.getState().set({ unpinned: [], quickOrder: [] }); toast(t('quick.restored'), 'success'); }}
+        <button type="button" disabled={!unpinned.length && !order.length} onClick={() => { useSettings.getState().set({ unpinned: [], quickOrder: [] }); void useWinQuick.getState().load(); toast(t('quick.restored'), 'success'); }}
           className="btn !h-9 w-full !justify-start gap-2 !border-transparent !bg-transparent px-3 text-xs text-on-surface-variant hover:!bg-on-surface/5 disabled:opacity-40"><RotateLeft className="size-4 flex-none" /><span className="truncate">{t('quick.restore')}</span></button>
       </div>
       <span hidden>{parentOf('')}</span>

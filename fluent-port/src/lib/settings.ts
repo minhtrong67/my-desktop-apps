@@ -1,7 +1,7 @@
 import { createStore } from "./store";
 
 export type ThemeMode = "system" | "light" | "dark";
-export type Effect = "mica" | "acrylic" | "mica-alt" | "none";
+export type Language = "system" | "en" | "vi";
 
 export interface CustomPort {
   port: number;
@@ -10,7 +10,7 @@ export interface CustomPort {
 
 export interface Settings {
   theme: ThemeMode;
-  effect: Effect;
+  language: Language;
   autoRefresh: boolean;
   refreshMs: number;
   includeUdp: boolean;
@@ -26,7 +26,7 @@ const KEY = "fluent-port:settings:v1";
 
 export const defaultSettings: Settings = {
   theme: "system",
-  effect: "mica",
+  language: "system",
   autoRefresh: true,
   refreshMs: 3000,
   includeUdp: true,

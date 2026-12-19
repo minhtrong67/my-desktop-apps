@@ -23,8 +23,8 @@ export const LIGHT_SWATCH = new Set(['#ffb900', '#ff8c00', '#00b7c3', '#00b294',
 const SYSTEM_STACK = 'system-ui, "Segoe UI Variable Text", "Segoe UI", -apple-system, "Helvetica Neue", Arial, "Noto Sans", sans-serif';
 export const fontStack = (id: string) => (id === 'system' || !id ? SYSTEM_STACK : `"${id.replace(/["\\]/g, '')}", ${SYSTEM_STACK}`);
 
-/** Material behind the window. Mica is the default; Smoke is a dark see-through layer in both light and dark mode. */
-export const EFFECTS = ['mica', 'micaAlt', 'acrylic', 'smoke'] as const;
+/** Material behind the window. Mica is the default; Solid is a plain opaque background without blur. */
+export const EFFECTS = ['mica', 'acrylic', 'acrylicAlt', 'solid'] as const;
 export type WindowEffect = (typeof EFFECTS)[number];
 
 /** the UI font size (body text, px) the layout was designed for; rem-based sizes scale with the chosen value */
@@ -74,7 +74,7 @@ interface ThemeInput { theme: string; seed: string; font: string; effect: Window
 export function applyTheme(s: ThemeInput): boolean {
   const root = document.documentElement;
   const seed = s.seed === AUTO_SEED ? systemAccent || DEFAULT_SEED : validHex(s.seed) ? s.seed : DEFAULT_SEED;
-  const dark = s.effect === 'smoke' || isDark(s.theme);
+  const dark = isDark(s.theme);
   root.dataset.scheme = dark ? 'dark' : 'light';
   root.style.setProperty('--font', fontStack(s.font));
   const a = accentFor(seed, dark);

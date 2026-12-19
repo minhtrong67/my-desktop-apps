@@ -204,15 +204,35 @@ def frame(variant, px):
     return im
 
 
+def dib(im):
+    """32-bit BGRA DIB for an ICO frame (BITMAPINFOHEADER with doubled height, bottom-up pixels, empty AND mask).
+    Classic frames are what NSIS, older tools and Explorer's small-size rendering expect; only the 256 px frame is PNG."""
+    import struct
+    im = im.convert("RGBA")
+    w, h = im.size
+    px = im.load()
+    rows = []
+    for y in range(h - 1, -1, -1):
+        rows.append(b"".join(struct.pack("<BBBB", px[x, y][2], px[x, y][1], px[x, y][0], px[x, y][3]) for x in range(w)))
+    mask = b"\x00" * (((w + 31) // 32) * 4 * h)
+    pixels = b"".join(rows)
+    head = struct.pack("<IiiHHIIiiII", 40, w, h * 2, 1, 32, 0, len(pixels) + len(mask), 0, 0, 0, 0)
+    return head + pixels + mask
+
+
 def save_ico(path, variant="app"):
-    """Writes a multi-size .ico (PNG frames, Windows Vista and later) with the artwork tuned per size."""
+    """Writes a multi-size .ico (16-128 px as classic DIB frames, 256 px as PNG) with the artwork tuned per size."""
     import io
     import struct
     blobs = []
     for px in ICO_SIZES:
-        b = io.BytesIO()
-        frame(variant, px).save(b, format="PNG", optimize=True)
-        blobs.append((px, b.getvalue()))
+        im = frame(variant, px)
+        if px >= 256:
+            b = io.BytesIO()
+            im.save(b, format="PNG", optimize=True)
+            blobs.append((px, b.getvalue()))
+        else:
+            blobs.append((px, dib(im)))
     head = struct.pack("<HHH", 0, 1, len(blobs))
     offset = 6 + 16 * len(blobs)
     entries, data = b"", b""
@@ -221,6 +241,7 @@ def save_ico(path, variant="app"):
         data += blob
         offset += len(blob)
     Path(path).write_bytes(head + entries + data)
+
 
 # --- app icon set -------------------------------------------------------------
 app = master("app", True)

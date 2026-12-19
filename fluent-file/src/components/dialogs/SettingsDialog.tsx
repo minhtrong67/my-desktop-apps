@@ -31,7 +31,7 @@ type PanelId = 'appearance' | 'general' | 'files' | 'menu' | 'shortcuts' | 'abou
 /** One tile of the background-effect picker: a miniature window drawn on a colourful wallpaper, so the difference is visible at a glance. */
 function EffectPicker() {
   const t = useT(); const effect = useSettings((x) => x.effect); const set = useSettings((x) => x.set);
-  const names: Record<WindowEffect, string> = { mica: 'Mica', micaAlt: 'Mica Alt', acrylic: 'Acrylic', smoke: 'Smoke' };
+  const names: Record<WindowEffect, string> = { mica: 'Mica', acrylic: 'Acrylic', acrylicAlt: 'Acrylic Alt', solid: 'Solid' };
   return (
     <div className="rounded-md border border-outline-variant bg-surface p-3">
       <p className="mb-3 px-1 text-xs text-on-surface-variant">{t('settings.d.effect')}</p>
@@ -354,12 +354,17 @@ function ShellChoice() {
   const t = useT(); const S = useSettings();
   const [shells, setShells] = useState<{ id: string; label: string }[]>([]);
   useEffect(() => { let off = false; void cached('shells', api.detectShells).then((l) => { if (!off) setShells(l); }).catch(() => {}); return () => { off = true; }; }, []);
+  const [nativeOk, setNativeOk] = useState<boolean | null>(null);
+  useEffect(() => { void api.nativeMenuAvailable().then(setNativeOk); }, []);
   const cur = S.shellApp === 'auto' || shells.length === 0 || shells.some((x) => x.id === S.shellApp) ? S.shellApp : 'auto'; // a command line that is gone shows as Automatic
   return (
-    <SectionCard title={t('settings.shell')} reset={['shellApp']}>
+    <SectionCard title={t('settings.shell')} reset={['shellApp', 'nativeMenu']}>
       <SettingRow icon={Terminal} title={t('settings.shell')} desc={t('settings.d.shell')}>
         <Select ariaLabel={t('settings.shell')} value={cur} width={260} onChange={(v) => S.set({ shellApp: v as typeof S.shellApp })}
           options={[{ value: 'auto', label: t('shell.auto') }, ...shells.map((x) => ({ value: x.id, label: x.label }))]} />
+      </SettingRow>
+      <SettingRow icon={AppWindow} title={t('settings.nativeMenu')} desc={nativeOk === false ? t('settings.d.nativeMenuOff') : t('settings.d.nativeMenu')}>
+        <Switch label={t('settings.nativeMenu')} checked={S.nativeMenu && nativeOk !== false} onChange={(v) => { if (nativeOk) S.set({ nativeMenu: v }); }} />
       </SettingRow>
     </SectionCard>
   );

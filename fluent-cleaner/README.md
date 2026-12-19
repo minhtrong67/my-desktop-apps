@@ -84,3 +84,7 @@ Put screenshots in the `screenshots/` folder.
 ## License
 
 Open source.
+
+## Version sync
+
+`@tauri-apps/*` npm packages must match the `tauri` crates by major/minor. They are pinned to 2.12 (api, cli) and 2.8 (dialog). After `cargo update`, bump the npm versions to match.

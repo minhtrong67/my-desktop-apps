@@ -1,10 +1,10 @@
 import { shellLabel } from './shell';
+import { addToDock } from '../store/dock';
 import {
   AppWindow, ArrowDownUp, CheckSquare, ClipboardCopy, ClipboardPaste, Columns2, Copy, Eye, FileArchive, FilePlus, Filter, FolderInput, FolderOpen,
   FolderPlus, FolderSearch, Image as ImageIcon, Info, LayoutGrid, List, Pencil, Pin, PinOff, Plus, RefreshCw, Scissors, SquareArrowOutUpRight,
-  Tag, Terminal, Trash2, Undo2, Code2, ListChecks, FolderOutput, Home, Monitor, History, XCircle
-} from './icons';
-import { dialog, toast, type MenuItem } from '../store/ui';
+  Tag, Terminal, Trash2, Undo2, Code2, ListChecks, FolderOutput, Home, Monitor, History, XCircle, Dock as DockIcon, MoreHorizontal } from './icons';
+import { dialog, toast, showMenu, type MenuItem } from '../store/ui';
 import { fmtSize } from './format';
 import { Palette as PaletteIcon, Settings, HardDrive, Wrench, Shuffle, ChevronUp, ChevronDown } from './icons';
 import type { Drive, Entry, Kind, PaneId, TagId } from './types';
@@ -16,7 +16,7 @@ import { layoutOf } from './view';
 import { isArchive, isPreviewable, openKind } from './fileTypes';
 import { openModal } from '../store/ui';
 import { appExists, appIcon, EXPLORER, knownApp, loadHandlers, NOTEPAD, POWERSHELL, useApps } from './apps';
-import { useExplorer, randomRename, activeTab, selectedEntries, selectAll, invertSelection, clearSelection, setLayout, setKind, copyToClipboard, copyPaths, copyText, pasteClipboard, deleteSelection, renameSelection, undoLast, newItem, newTab, navigate, jumpHistory, refresh, openNewWindow, openSelection, openWith, revealItem, showProperties, showDriveProperties, isPinned, togglePin, toggleTag, clearTags, setWallpaper, extractArchive, compressSelection, copyToOtherPane, extractArchives, restoreSelection, purgeSelection, emptyRecycle, previewEntry, ensureSecondPane } from '../store/explorer';
+import { useExplorer, randomRename, activeTab, selectedEntries, selectAll, invertSelection, clearSelection, setLayout, setKind, copyToClipboard, copyPaths, copyText, pasteClipboard, deleteSelection, renameSelection, undoLast, newItem, newTab, navigate, jumpHistory, refresh, openNewWindow, openSelection, openWith, revealItem, showProperties, showDriveProperties, isPinned, unpinQuick, togglePin, toggleTag, clearTags, setWallpaper, extractArchive, compressSelection, copyToOtherPane, extractArchives, restoreSelection, purgeSelection, emptyRecycle, previewEntry, ensureSecondPane } from '../store/explorer';
 import { pk } from './paths';
 import { menuOn, runCustomEntry } from './menuCatalog';
 import { BUILTIN_STYLES } from './randomRename';
@@ -219,19 +219,30 @@ function recycleMenu(id: PaneId, onItems: boolean): MenuItem[] {
 }
 /** Context menu of the selection, grouped by what the user is doing:
     quick actions | open | archives | organise (paste, pin, tag, rename...) | copy path & extras | properties */
-export function itemMenuItems(id: PaneId): MenuItem[] {
+/** Opens the menu of the selection: the app's own, or (when switched on and available) File Explorer's classic menu for a single item. */
+export function showItemMenu(id: PaneId, x: number, y: number) {
+  const sel = selectedEntries(id);
+  if (getSettings().nativeMenu && sel.length === 1 && ex().panes[id].path !== RECYCLE) {
+    void api.nativeContextMenu(sel[0].path).catch(() => showMenu(itemMenuItems(id), x, y)); // not in this build / failed: the app's menu
+    return;
+  }
+  showMenu(itemMenuItems(id), x, y);
+}
+function itemMenuItems(id: PaneId): MenuItem[] {
   if (ex().panes[id].path === RECYCLE) return recycleMenu(id, true);
   const sel = selectedEntries(id); const one: Entry | null = sel.length === 1 ? sel[0] : null; const T = ex().tools; const p = ex().panes[id];
   const dirs = sel.length > 0 && sel.every((e) => e.isDir); const g = dirs ? 'd' : 'f'; const on = (k: string) => menuOn(`${g}.${k}`);
   const paths = sel.map((e) => e.path);
   const archives = sel.filter((e) => isArchive(e));
   const rarImg = appIcon(knownApp('winrar')?.exe); // WinRAR's own icon for everything about archives, when WinRAR is installed
+  // Like Windows 11: quick actions with names on top, a short list of what is used most, and "More options" for the rest
   const items: MenuItem[] = [{ row: [
-    { label: t('cmd.cut') + ' (Ctrl+X)', icon: Scissors, run: () => copyToClipboard(id, true) },
-    { label: t('cmd.copy') + ' (Ctrl+C)', icon: Copy, run: () => copyToClipboard(id, false) },
-    { label: t('cmd.rename') + ' (F2)', icon: Pencil, run: () => renameSelection(id) },
-    { label: t('cmd.delete') + ' (Del)', icon: Trash2, danger: true, run: () => deleteSelection(id, false) }
+    { label: t('cmd.cut') + ' | Ctrl+X', icon: Scissors, run: () => copyToClipboard(id, true) },
+    { label: t('cmd.copy') + ' | Ctrl+C', icon: Copy, run: () => copyToClipboard(id, false) },
+    { label: t('cmd.rename') + ' | F2', icon: Pencil, run: () => renameSelection(id) },
+    { label: t('cmd.delete') + ' | Del', icon: Trash2, danger: true, run: () => deleteSelection(id, false) }
   ] }, { sep: true }];
+  const more: MenuItem[] = [];
 
   // 1. open
   if (on('open')) items.push({ label: t('cmd.open'), icon: FolderOpen, kbd: 'Enter', run: () => openSelection(id) });
@@ -239,17 +250,16 @@ export function itemMenuItems(id: PaneId): MenuItem[] {
     if (on('newTab')) items.push({ label: t('cmd.openNewTab'), icon: Plus, run: () => newTab(id, one.path) });
     if (on('newWindow')) items.push({ label: t('cmd.openNewWindow'), icon: SquareArrowOutUpRight, run: () => openNewWindow(one.path) });
     if (on('powershell')) items.push({ label: shellLabel(), icon: Terminal, img: appIcon(POWERSHELL), kbd: 'Ctrl+Alt+T', run: () => openWith('powershell', one.path) });
-    if (on('code') && T.code) items.push({ label: t('cmd.openCode'), icon: Code2, img: appIcon(knownApp('code')?.exe), run: () => openWith('code', one.path) });
+    if (on('code') && T.code) more.push({ label: t('cmd.openCode'), icon: Code2, img: appIcon(knownApp('code')?.exe), run: () => openWith('code', one.path) });
   }
   if ((dirs || sel.every((e) => !e.isDir)) && on('openWith')) {
     const w = openWithItems(paths, dirs, sel);
-    if (w.length) items.push({ label: t('cmd.openWith'), icon: AppWindow, items: w });
+    if (w.length) more.push({ label: t('cmd.openWith'), icon: AppWindow, items: w });
   }
   if (one && !one.isDir && on('preview') && isPreviewable(one)) items.push({ label: t('cmd.preview'), icon: Eye, kbd: 'Space', run: () => previewEntry(one) });
   if (one && p.search) items.push({ label: t('cmd.openLocation'), icon: FolderOpen, run: () => navigate(id, parentOf(one.path) || '', { select: [one.path] }) });
-  if (one && !one.isDir && on('reveal')) items.push({ label: t('cmd.reveal'), icon: Monitor, img: appIcon(EXPLORER), run: () => revealItem(one.path) });
 
-  // 2. archives: extract (single or many) and compress, all at the top level of the menu
+  // 2. archives: extract (single or many) and compress
   items.push({ sep: true });
   if (archives.length && on('extract')) {
     if (archives.length === 1) items.push(
@@ -261,24 +271,27 @@ export function itemMenuItems(id: PaneId): MenuItem[] {
   }
   if (p.path && !p.search && on('compress')) {
     items.push({ label: t('cmd.zipTo'), icon: FileArchive, img: rarImg, run: () => compressSelection(id, 'zip') });
-    if (T.winrar) items.push({ label: t('cmd.rarTo'), icon: FileArchive, img: rarImg, run: () => compressSelection(id, 'rar') });
+    if (T.winrar) more.push({ label: t('cmd.rarTo'), icon: FileArchive, img: rarImg, run: () => compressSelection(id, 'rar') });
   }
 
   // 3. organise
   items.push({ sep: true });
   if (one?.isDir && ex().clip && p.path && !p.search) items.push({ label: t('cmd.pasteInto'), icon: ClipboardPaste, run: () => pasteClipboard(id, one.path) });
   if (one?.isDir && on('pin')) items.push({ label: isPinned(one.path) ? t('cmd.unpin') : t('cmd.pin'), icon: isPinned(one.path) ? PinOff : Pin, run: () => togglePin(one.path) });
-  if (dirs && on('customize')) items.push({ label: t('cmd.customizeFolder'), icon: PaletteIcon, run: () => openModal('folderStyle', { paths }) });
-  if (on('tag')) items.push({ label: t('tag.title'), icon: Tag, items: tagMenu(paths) });
-  if (on('random')) items.push({ label: t('cmd.randomRename'), icon: Shuffle, items: randomMenu(id) });
-  if (getSettings().dualPane && on('otherPane')) items.push({ label: t('cmd.copyOther'), icon: FolderInput, run: () => copyToOtherPane(id, false) }, { label: t('cmd.moveOther'), icon: FolderOutput, run: () => copyToOtherPane(id, true) });
+  if (getSettings().dockEnabled) items.push({ label: t('cmd.addDock'), icon: DockIcon, run: () => addToDock(paths) });
+  if (dirs && on('customize')) more.push({ label: t('cmd.customizeFolder'), icon: PaletteIcon, run: () => openModal('folderStyle', { paths }) });
+  if (on('tag')) more.push({ label: t('tag.title'), icon: Tag, items: tagMenu(paths) });
+  if (on('random')) more.push({ label: t('cmd.randomRename'), icon: Shuffle, items: randomMenu(id) });
+  if (getSettings().dualPane && on('otherPane')) more.push({ label: t('cmd.copyOther'), icon: FolderInput, run: () => copyToOtherPane(id, false) }, { label: t('cmd.moveOther'), icon: FolderOutput, run: () => copyToOtherPane(id, true) });
 
   // 4. extras
-  items.push({ sep: true });
-  if (one && !one.isDir && on('wallpaper') && ['jpg', 'jpeg', 'png', 'bmp'].includes(extOf(one.name))) items.push({ label: t('cmd.setWallpaper'), icon: ImageIcon, run: () => setWallpaper(one.path) });
+  if (one && !one.isDir && on('wallpaper') && ['jpg', 'jpeg', 'png', 'bmp'].includes(extOf(one.name))) more.push({ label: t('cmd.setWallpaper'), icon: ImageIcon, run: () => setWallpaper(one.path) });
   if (on('copyPath')) items.push({ label: t('cmd.copyPath'), icon: ClipboardCopy, kbd: 'Ctrl+Shift+C', run: () => copyPaths(id) });
-  items.push(...customItems(dirs ? 'folder' : 'file', paths), ...shellItems(dirs ? 'folder' : 'file', paths));
-  if (on('properties')) items.push({ sep: true }, { label: t('cmd.properties'), icon: Info, kbd: 'Alt+Enter', run: () => showProperties(id) });
+  if (one && on('reveal')) items.push({ label: t('cmd.reveal'), icon: Monitor, img: appIcon(EXPLORER), run: () => revealItem(one.path) });
+  more.push(...customItems(dirs ? 'folder' : 'file', paths), ...shellItems(dirs ? 'folder' : 'file', paths));
+  if (on('properties')) items.push({ label: t('cmd.properties'), icon: Info, kbd: 'Alt+Enter', run: () => showProperties(id) });
+  const rest = tidyMenu(more);
+  if (rest.length) items.push({ sep: true }, { label: t('menu.more'), icon: MoreHorizontal, items: rest });
   return tidyMenu(items);
 }
 export function backgroundMenuItems(id: PaneId): MenuItem[] {
@@ -318,7 +331,8 @@ function tidyMenu(items: MenuItem[]): MenuItem[] {
 export function sidebarMenuItems(id: PaneId, path: string, drive?: Drive): MenuItem[] {
   if (!path || path === HOME) return [{ label: t('cmd.open'), icon: path === HOME ? Home : Monitor, run: () => navigate(id, path || '') }];
   const defaultPlace = ex().places.find((p) => p.id !== 'home' && samePath(p.path, path));
-  const quickKey = defaultPlace && !getSettings().unpinned.includes(defaultPlace.id) ? 'p:' + defaultPlace.id : isPinned(path) ? 'd:' + pk(path) : null;
+  const inQuick = !defaultPlace && quickItems(ex().places, getSettings().pinned, getSettings().unpinned, getSettings().quickOrder).some((q) => samePath(q.path, path)); // in the sidebar's Quick access (app pin or Explorer's list)
+  const quickKey = defaultPlace && !getSettings().unpinned.includes(defaultPlace.id) ? 'p:' + defaultPlace.id : inQuick ? 'd:' + pk(path) : null;
   const items: MenuItem[] = [
     { label: t('cmd.open'), icon: FolderOpen, run: () => navigate(id, path) },
     { label: t('cmd.openNewTab'), icon: Plus, run: () => newTab(id, path) },
@@ -326,7 +340,7 @@ export function sidebarMenuItems(id: PaneId, path: string, drive?: Drive): MenuI
     ...toolItems(path), { sep: true },
     defaultPlace
       ? { label: t('cmd.unpin'), icon: PinOff, run: () => getSettings().set({ unpinned: [...getSettings().unpinned, defaultPlace.id] }) }
-      : { label: isPinned(path) ? t('cmd.unpin') : t('cmd.pin'), icon: isPinned(path) ? PinOff : Pin, run: () => togglePin(path) },
+      : { label: inQuick ? t('cmd.unpin') : t('cmd.pin'), icon: inQuick ? PinOff : Pin, run: () => (inQuick ? unpinQuick(path) : togglePin(path)) },
     { label: t('cmd.copyPathBtn'), icon: ClipboardCopy, run: () => copyText(path) }
   ];
   if (quickKey) {

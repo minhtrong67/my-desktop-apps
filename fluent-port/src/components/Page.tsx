@@ -1,3 +1,4 @@
+import { tr } from "../lib/i18n";
 import { RefreshCw, Search, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { useStore } from "../lib/store";
@@ -26,7 +27,7 @@ export function Page({ title, subtitle, actions, children }: { title: string; su
 export function RefreshButton() {
   const { scanning } = useStore(scanStore);
   return (
-    <IconButton tip="Refresh (F5)" tipPos="bottom" onClick={() => void refresh()} className="border border-stroke bg-card">
+    <IconButton tip={tr("Refresh (F5)")} tipPos="bottom" onClick={() => void refresh()} className="border border-stroke bg-card">
       <RefreshCw size={16} className={cn(scanning && "animate-spin")} />
     </IconButton>
   );
@@ -45,7 +46,7 @@ export function SearchBox({ value, onChange, placeholder }: { value: string; onC
         className="h-8 w-full rounded-[4px] border border-stroke-strong/70 bg-card pl-8 pr-8 text-[13px] outline-none transition-colors placeholder:text-fg3 hover:bg-card-hover focus:border-accent focus:bg-card-hover"
       />
       {value && (
-        <button onClick={() => onChange("")} aria-label="Clear search" className="absolute right-1 top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded-[4px] text-fg2 hover:bg-subtle-hover">
+        <button onClick={() => onChange("")} aria-label={tr("Clear search")} className="absolute right-1 top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded-[4px] text-fg2 hover:bg-subtle-hover">
           <X size={14} />
         </button>
       )}

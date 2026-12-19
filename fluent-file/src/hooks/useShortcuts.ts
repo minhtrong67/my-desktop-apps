@@ -20,9 +20,11 @@ export function useShortcuts() {
       if (isModalOpen() && !(ctrl && k.toLowerCase() === 'k')) return;
       const ex = useExplorer.getState(); const id = ex.activePane; const p = ex.panes[id]; const real = p.path !== null && !isVirtual(p.path);
       if (ctrl && e.shiftKey && k.toLowerCase() === 'r') { e.preventDefault(); location.reload(); return; }
-      if (ctrl && e.altKey && k.toLowerCase() === 't') {
-        e.preventDefault();
-        const sel = selectedEntries(id); const target = sel.length === 1 && sel[0].isDir ? sel[0].path : p.path;
+      if (ctrl && e.altKey && (e.code === 'KeyT' || k.toLowerCase() === 't')) { // e.code: Ctrl+Alt is AltGr on some keyboard layouts, which can change e.key
+        e.preventDefault(); if (e.repeat) return;
+        // the selected folder; with nothing selected, the folder under the keyboard cursor; otherwise the folder being viewed
+        const sel = selectedEntries(id); const f = sel.length === 1 ? sel[0] : sel.length === 0 && p.focus ? getView(id).list.find((x) => x.path === p.focus) : undefined;
+        const target = f?.isDir ? f.path : p.path;
         if (target && !isVirtual(target)) void openWith('powershell', target);
         return;
       }

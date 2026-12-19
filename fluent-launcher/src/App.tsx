@@ -6,7 +6,7 @@ import {getCurrentWindow,LogicalSize,Effect} from "@tauri-apps/api/window";
 import {Item,system,settings,tools,engines,calc} from "./data";
 import Settings,{load,Config,loadFonts} from "./Settings";
 import Icon from "./Icon";
-import {t,lang,setLang} from "./i18n";
+import {t,en,lang,setLang} from "./i18n";
 import {GripVertical,Search,Settings as Gear,X} from "lucide-react";
 import "./index.css";
 const win=getCurrentWindow();
@@ -18,7 +18,7 @@ function group(i:Item){
  if(i.kind==="query")return i.sub==="Đã tìm gần đây"?"Gần đây":"Gợi ý";
  if(i.kind==="bm")return "Dấu trang";
  if(i.kind==="sys")return "Hệ thống";
- if(i.kind==="copy")return i.sub.includes("kết quả")?"Máy tính":"Clipboard";
+ if(i.kind==="copy")return i.sub.includes("Kết quả")?"Máy tính":"Bộ nhớ tạm";
  if(i.kind==="cmd"||i.kind==="ps")return "Lệnh";
  if(i.target.startsWith("http"))return "Tìm trên web";
  if(i.sub==="Cài đặt Windows")return "Cài đặt Windows";
@@ -52,7 +52,7 @@ function App(){
  useEffect(()=>{setNow(new Date());const t=setInterval(()=>setNow(new Date()),10000);return()=>clearInterval(t)},[shown]);
  useEffect(()=>{if(!page)setHist(readHist())},[page]);
  useEffect(()=>{const scan=(force=false)=>{invoke<string|null>("accent").then(a=>{if(a)setSys(a)});invoke<string[]>("clips").then(setClips);if(force||Date.now()-lastScan>60000){lastScan=Date.now();invoke<Item[]>("scan").then(setIndex)}};scan(true);
-  const un=listen("shown",()=>{setQ("");setPage(false);setArmed("");setShown(n=>n+1);scan()});
+  const un=listen("shown",()=>{setQ("");setPage(false);setArmed("");setShown(n=>n+1);lastSize.current="";scan();requestAnimationFrame(()=>requestAnimationFrame(()=>{delete document.documentElement.dataset.swap}))});
   return()=>{un.then(f=>f())}},[]);
  useEffect(()=>{localStorage.setItem("cfg",JSON.stringify(cfg));
   const media=matchMedia("(prefers-color-scheme: dark)");
@@ -61,7 +61,8 @@ function App(){
    const hex=dark?cfg.darkBg:cfg.lightBg;r.style.setProperty("--bg",[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)).join(" "))};
   apply();media.addEventListener("change",apply);win.setTheme(cfg.mode==="system"?null:cfg.mode);
   return()=>media.removeEventListener("change",apply)},[cfg,sys]);
- const body=useRef<HTMLDivElement>(null);
+ const body=useRef<HTMLDivElement>(null),lastSize=useRef("");
+ useEffect(()=>{const un=win.onFocusChanged(({payload})=>{if(!payload&&!inSettings)document.documentElement.dataset.swap="1"});return()=>{un.then(f=>f())}},[]);
  const fx=useRef(cfg.effect);fx.current=cfg.effect;
  useEffect(()=>{applyFx(cfg.effect)},[cfg.effect,cfg.mode]);
  useEffect(()=>{const un=win.onMoved(()=>{if(moving)settle(fx.current)});return()=>{un.then(f=>f())}},[]);
@@ -83,14 +84,14 @@ function App(){
   if(s[0]===">")return [item(s.slice(1).trim(),"Chạy bằng CMD","cmd",s.slice(1).trim())];
   if(head==="ps"&&arg)return [item(arg,"Chạy bằng PowerShell","ps",arg)];
   if(cfg.web&&eng[head]&&arg)return [item(arg,"Tìm trên "+eng[head][0],"open",su(eng[head][1],arg))];
-  if(head==="cb")return clips.filter(c=>norm(c).includes(norm(arg))).map(c=>item(c.slice(0,100),"Enter để sao chép lại","copy",c));
+  if(head==="cb")return clips.filter(c=>norm(c).includes(norm(arg))).map(c=>item(c.slice(0,100),"Enter để sao chép","copy",c));
   if(/^(f |in:|file:|folder:)/.test(s))return files;
   const n=calc(s.replace(/^=/,""));
-  if(n!==null&&(s[0]==="="||/\d\s*[-+*/%^]/.test(s))){const v=String(+n.toPrecision(12));return [item(v,"Enter để sao chép kết quả","copy",v)]}
+  if(n!==null&&(s[0]==="="||/\d\s*[-+*/%^]/.test(s))){const v=String(+n.toPrecision(12));return [item(v,"Kết quả · Enter để sao chép","copy",v)]}
   const mode=["bm","app","set","sys"].includes(head)?head:"",bm=!!mode,key=norm(bm?arg:s);
   const folders=cfg.folders.split("\n").filter(Boolean).map(p=>item(p.split(/[\\/]/).filter(Boolean).pop()??p,p,"open",p));
   const pool=bm?[...index,...settings,...system,...custom].filter(mode==="bm"?(i:Item)=>i.kind==="bm":mode==="app"?(i:Item)=>i.sub==="Ứng dụng":mode==="set"?(i:Item)=>i.sub==="Cài đặt Windows":(i:Item)=>i.kind==="sys"):[...index,...folders,...custom,...tools,...settings,...system];
-  const found=pool.map(i=>{const b=score(i.title,key);return [b?b+Math.min(usage.current[i.target]??0,10)*.15:0,i] as const}).filter(x=>x[0]).sort((a,b)=>b[0]-a[0]).slice(0,30).map(x=>x[1]);
+  const found=pool.map(i=>{const b=Math.max(score(i.title,key),score(en(i.title),key));return [b?b+Math.min(usage.current[i.target]??0,10)*.15:0,i] as const}).filter(x=>x[0]).sort((a,b)=>b[0]-a[0]).slice(0,30).map(x=>x[1]);
   const order=[...new Set(found.map(group))];
   found.sort((a,b)=>order.indexOf(group(a))-order.indexOf(group(b)));
   const [name,url]=eng[cfg.engine]??engines.g;
@@ -98,7 +99,7 @@ function App(){
  },[q,index,files,clips,cfg.folders,cfg.engine,cfg.web,cfg.max,cfg.history,hist,eng,custom]);
  const open=!!q||results.length>0;
  useLayoutEffect(()=>{if(page)return;const h=page?560:open?Math.min(cfg.height,cfg.barH+(cfg.footer?36:0)+(body.current?.offsetHeight??0)+2):cfg.barH;
-  win.setSize(new LogicalSize(page?Math.max(cfg.width,880):cfg.width,h))},[page,open,results,cfg,shown]);
+  {const k=cfg.width+"x"+h;if(lastSize.current===k)return;lastSize.current=k;win.setSize(new LogicalSize(cfg.width,h))}},[page,open,results,cfg,shown]);
  useEffect(()=>{inSettings=page;invoke("place_cmd",{w:page?Math.max(cfg.width,880):cfg.width,h:page?560:cfg.barH,settings:page})},[page,shown,cfg.width,cfg.center,cfg.barH,cfg.height]);
  useEffect(()=>setSel(0),[q]);
  useEffect(()=>{document.querySelector("[data-sel=true]")?.scrollIntoView({block:"nearest"})},[sel]);
@@ -132,14 +133,14 @@ function App(){
  const fmtDate=dopt[cfg.dateFmt]?now.toLocaleDateString(loc,dopt[cfg.dateFmt]):"";
  const sleep=(ms:number)=>new Promise(r=>setTimeout(r,ms));
  // Ẩn nội dung trong lúc đổi cỡ cửa sổ để không thấy khung hình dở dang.
- const swap=async(opening:boolean)=>{const r=document.documentElement;r.dataset.swap="1";await sleep(90);
+ const swap=async(opening:boolean)=>{const r=document.documentElement;lastSize.current="";r.dataset.swap="1";await sleep(90);
   if(opening){await invoke("place_cmd",{w:Math.max(cfg.width,880),h:560,settings:true});await sleep(40);setPage(true)}else setPage(false);
   await sleep(opening?30:120);delete r.dataset.swap};
  const openSettings=()=>swap(true),closeSettings=()=>swap(false);
  const rowOf=(r:Item,n:number)=><div key={n} data-sel={n===sel} style={{height:cfg.rowH,animationDelay:Math.min(n,8)*18+"ms"}} onMouseMove={e=>{setSel(n);e.currentTarget.style.setProperty("--x",e.nativeEvent.offsetX+"px")}} onClick={()=>run(r)} className={"pill group row-in flex items-center gap-3 px-3 rounded-(--radius) "+(n===sel?"on":"")}>
   {cfg.icons&&<Icon item={r}/>}
   <div className="min-w-0 flex-1"><div className="truncate"><Mark text={t(r.title)} q={mark}/></div>
-   <div className={"truncate text-xs "+(armed===r.target&&n===sel?"text-red-500":"text-(--mut)")}>{armed===r.target&&n===sel?t("Nhấn Enter lần nữa để xác nhận"):t(r.sub)}</div></div>
+   <div className={"truncate text-xs "+(armed===r.target&&n===sel?"text-red-500":"text-(--mut)")}>{armed===r.target&&n===sel?t("Nhấn Enter để xác nhận"):t(r.sub)}</div></div>
   {r.meta&&<span className="whitespace-nowrap text-xs text-(--mut)">{r.meta}</span>}
   {r.recent&&<button aria-label={t("Xóa khỏi lịch sử")} title={t("Xóa (Delete)")} onClick={e=>{e.stopPropagation();forget(r)}} className="icon-btn !size-7 opacity-0 group-hover:opacity-100"><X className="size-4"/></button>}
   {cfg.hints&&n<9&&<kbd className="text-(--mut)">Alt+{n+1}</kbd>}
@@ -159,10 +160,10 @@ function App(){
      return <div key="recent"><h2 className="flex items-center justify-between px-3 pt-2 pb-1 text-xs font-semibold text-(--mut)">{t("Gần đây")}<button className="rounded px-2 py-0.5 hover:bg-(--hover)" onClick={()=>saveHist([])}>{t("Xóa tất cả")}</button></h2>
       <div className="overflow-auto" style={{maxHeight:cfg.rowH*3}}>{results.map((x,i)=>x.recent?rowOf(x,i):null)}</div></div>}
     return <div key={n}>{cfg.groups&&first&&<h2 className="px-3 pt-2 pb-1 text-xs font-semibold text-(--mut)">{t(group(r))}</h2>}{rowOf(r,n)}</div>})}
-   {q&&!results.length&&<p className="p-6 text-center text-(--mut)">{/^(f |in:)/.test(q)?t("Đang tìm hoặc không có file phù hợp. Gõ ít nhất 2 ký tự."):t("Không có kết quả. Hãy thử từ khóa khác.")}</p>}
+   {q&&!results.length&&<p className="p-6 text-center text-(--mut)">{/^(f |in:)/.test(q)?t("Không tìm thấy. Gõ ít nhất 2 ký tự."):t("Không có kết quả.")}</p>}
   </div></main>}
   {open&&cfg.footer&&<footer className="flex gap-4 px-4 h-9 shrink-0 items-center justify-end text-xs text-(--mut) border-t border-(--line)">
-   <span className="mr-auto">Fluent Launcher</span><span><kbd>↑↓</kbd> {t("Chọn")}</span><span><kbd>Enter</kbd> {t("Mở")}</span><span><kbd>Ctrl Enter</kbd> {t("Mở thư mục chứa")}</span><span><kbd>Esc</kbd> {t("Đóng")}</span>
+   <span className="mr-auto">Fluent Launcher</span><span><kbd>↑↓</kbd> {t("Chọn")}</span><span><kbd>Enter</kbd> {t("Mở")}</span><span><kbd>Ctrl Enter</kbd> {t("Mở thư mục")}</span><span><kbd>Esc</kbd> {t("Đóng")}</span>
   </footer>}</>}
  </div>
 }
