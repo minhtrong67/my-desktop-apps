@@ -3,7 +3,7 @@ import { Icon } from "../lib/icons";
 import { t } from "../lib/i18n";
 import { api, errMsg, type Settings } from "../lib/ipc";
 import { patch, settings, toast } from "../lib/app";
-import { Kbd, Segmented, Select } from "../components/ui";
+import { Kbd, Segmented, Select, Switch } from "../components/ui";
 
 const run = (kind: "screenshot" | "ocr" | "color") => api.trigger(kind).catch((e) => toast(errMsg(e), "error"));
 
@@ -33,7 +33,7 @@ export default function HomePage(props: { go: (p: string) => void }) {
         <Card icon="camera" title="Screenshot" desc="Capture an area, a window or the screen" id="screenshot" onClick={() => void run("screenshot")} />
         <Card icon="scanText" title="Text extractor" desc="Copy text from anywhere on screen" id="ocr" onClick={() => void run("ocr")} />
         <Card icon="pipette" title="Color picker" desc="Pick any pixel as HEX or RGB" id="color" onClick={() => void run("color")} />
-        <Card icon="video" title="Screen recording" desc="Not available in this build yet" id="record" disabled />
+        <Card icon="video" title="Screen recording" desc="Record the screen to MP4" id="record" disabled />
       </div>
 
       <div class="section-title">{t("Screenshot options")}</div>
@@ -48,6 +48,13 @@ export default function HomePage(props: { go: (p: string) => void }) {
               { value: "freeform", label: t("Freeform"), icon: "lasso" },
             ]}
             onChange={(v) => void patch({ defaultMode: v as Settings["defaultMode"] })} />
+        </div>
+        <div class="card-row">
+          <div class="flex-1">
+            <div>{t("Instant capture")}</div>
+            <div class="subtitle mt-0.5">{t("Releasing the mouse copies or saves right away, without the toolbar or markup.")}</div>
+          </div>
+          <Switch checked={!settings().quickMarkup} label={t("Instant capture")} onChange={(v) => void patch({ quickMarkup: !v })} />
         </div>
         <div class="card-row">
           <div class="flex-1">{t("Delay")}</div>

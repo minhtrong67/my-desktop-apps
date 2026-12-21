@@ -16,13 +16,13 @@ import {
 import { useApp } from "../lib/app";
 import { useT } from "../lib/settings";
 import { baseName, CAT_COLOR, catOf, fmtDate, fmtDuration, fmtNum, fmtSize, kebab, parentDir, pct } from "../lib/format";
-import { Badge, Bar, DataList, Empty, Menu, MenuItem, PageHead, Progress, SearchBox, Seg, Spinner, Stat, Tabs, type Col } from "../components/ui";
-import { Sunburst, Treemap, vizColor } from "../components/charts";
+import { Badge, Bar, DataList, Empty, Menu, MenuItem, PageHead, Progress, SearchBox, Seg, Spinner, Stat, Tabs, type Col , KeepAlive } from "../components/ui";
+import { Pie, Treemap, vizColor } from "../components/charts";
 import { FileTile } from "../components/visual";
 import { Chevron, ChevronDown, Download, FolderOpen, PieIcon, Play, Refresh, Search, Stop } from "../components/icons";
 import { RowActions, useDeleter } from "../components/file-actions";
 
-type View = "sunburst" | "treemap" | "table" | "tree" | "types" | "large" | "coverage";
+type View = "pie" | "treemap" | "table" | "tree" | "types" | "large" | "coverage";
 
 
 /** Expected size of a scan: the last scan of the same folder, else the used space of its drive. */
@@ -64,7 +64,7 @@ const fmtLeft = (s: number) => (s < 60 ? `${Math.max(5, Math.round(s / 5) * 5)} 
 export default function Analyzer() {
   const t = useT();
   const { scan, scanning, progress, startScan, toast } = useApp();
-  const [view, setView] = useState<View>("sunburst");
+  const [view, setView] = useState<View>("pie");
   const [folder, setFolder] = useState(0);
   const [crumbs, setCrumbs] = useState<Crumb[]>([]);
   const [drives, setDrives] = useState<Drive[]>([]);
@@ -161,7 +161,7 @@ export default function Analyzer() {
 
   const s = scan.summary;
   const VIEWS: { value: View; label: string }[] = [
-    { value: "sunburst", label: t("Sunburst") },
+    { value: "pie", label: t("Pie chart") },
     { value: "treemap", label: t("Treemap") },
     { value: "table", label: t("Folders") },
     { value: "tree", label: t("Tree") },
@@ -169,7 +169,7 @@ export default function Analyzer() {
     { value: "large", label: t("Largest") },
     { value: "coverage", label: t("Coverage") },
   ];
-  const chart = view === "sunburst" || view === "treemap";
+  const chart = view === "pie" || view === "treemap";
 
   return (
     <div className="wrap-fill">
@@ -226,12 +226,18 @@ export default function Analyzer() {
       )}
 
       <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", gap: 12 }}>
-        {chart && <ChartView key={`${view}${scan.handle}${folder}`} handle={scan.handle} folder={folder} mode={view} setFolder={setFolder} crumbs={crumbs} />}
-        {view === "table" && <TableView handle={scan.handle} folder={folder} setFolder={setFolder} refresh={refresh} onChanged={() => setRefresh((n) => n + 1)} />}
-        {view === "tree" && <TreeView handle={scan.handle} total={s.total_size} />}
-        {view === "types" && <TypesView handle={scan.handle} total={s.total_size} />}
-        {view === "large" && <LargeView handle={scan.handle} onChanged={() => setRefresh((n) => n + 1)} refresh={refresh} />}
-        {view === "coverage" && <CoverageView handle={scan.handle} />}
+        <KeepAlive
+          key={scan.handle}
+          active={chart ? "chart" : view}
+          views={{
+            chart: () => <ChartView key={`${view}${scan.handle}${folder}`} handle={scan.handle} folder={folder} mode={view === "treemap" ? "treemap" : "pie"} setFolder={setFolder} crumbs={crumbs} />,
+            table: () => <TableView handle={scan.handle} folder={folder} setFolder={setFolder} refresh={refresh} onChanged={() => setRefresh((n) => n + 1)} />,
+            tree: () => <TreeView handle={scan.handle} total={s.total_size} />,
+            types: () => <TypesView handle={scan.handle} total={s.total_size} />,
+            large: () => <LargeView handle={scan.handle} onChanged={() => setRefresh((n) => n + 1)} refresh={refresh} />,
+            coverage: () => <CoverageView handle={scan.handle} />,
+          }}
+        />
       </div>
     </div>
   );
@@ -239,7 +245,7 @@ export default function Analyzer() {
 
 // ---------- sunburst / treemap with a legend ----------
 
-function ChartView({ handle, folder, mode, setFolder, crumbs }: { handle: number; folder: number; mode: "sunburst" | "treemap"; setFolder: (id: number) => void; crumbs: Crumb[] }) {
+function ChartView({ handle, folder, mode, setFolder, crumbs }: { handle: number; folder: number; mode: "pie" | "treemap"; setFolder: (id: number) => void; crumbs: Crumb[] }) {
   const t = useT();
   const [data, setData] = useState<Viz | null>(null);
   const { toast } = useApp();
@@ -247,7 +253,7 @@ function ChartView({ handle, folder, mode, setFolder, crumbs }: { handle: number
   useEffect(() => {
     let live = true;
     api
-      .viz(handle, folder, mode === "sunburst" ? 4 : 1)
+      .viz(handle, folder, 1)
       .then((v) => live && setData(v))
       .catch((e) => toast("error", errText(e)));
     return () => {
@@ -262,7 +268,7 @@ function ChartView({ handle, folder, mode, setFolder, crumbs }: { handle: number
   return (
     <div className="split fade-in">
       <div className="card" style={{ padding: 10, display: "flex", minHeight: 0 }}>
-        {mode === "sunburst" ? <Sunburst data={data} onOpen={setFolder} onUp={up} canGoUp={crumbs.length > 1} /> : <Treemap data={data} onOpen={setFolder} />}
+        {mode === "pie" ? <Pie data={data} onOpen={setFolder} onUp={up} canGoUp={crumbs.length > 1} /> : <Treemap data={data} onOpen={setFolder} />}
       </div>
       <div className="card" style={{ overflow: "auto", padding: "8px 4px" }}>
         <div className="row" style={{ padding: "6px 12px 8px" }}>

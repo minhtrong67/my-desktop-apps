@@ -1,4 +1,4 @@
-//! Experimental (feature `native-menu`): File Explorer's own, classic context menu for one file or folder, with every shell extension.
+//! Feature `native-menu` (on by default): File Explorer's own, classic context menu for one file or folder, with every shell extension.
 //! It runs on the main (UI) thread because a popup menu needs the message loop of the window that owns it.
 use windows::{
     core::{HSTRING, PCSTR},

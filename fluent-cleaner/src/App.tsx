@@ -1,7 +1,8 @@
-import { lazy, Suspense, useEffect, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
+import { PageActive } from "./lib/page";
 import { useApp, type Page } from "./lib/app";
 import { useT } from "./lib/settings";
-import { Spinner, Toasts } from "./components/ui";
+import { PageSkeleton, Toasts } from "./components/ui";
 import TitleBar from "./components/TitleBar";
 import { Apps, Bolt, Broom, Clock, Gear, Home, PieIcon, Search } from "./components/icons";
 import Overview from "./pages/Overview";
@@ -55,8 +56,11 @@ export default function App() {
     return () => window.removeEventListener("keydown", h);
   }, [go]);
 
-  const view = (() => {
-    switch (page) {
+  // Pages stay mounted once opened, so switching tabs never reloads or rescans.
+  const [seen, setSeen] = useState<Page[]>([page]);
+  if (!seen.includes(page)) setSeen([...seen, page]);
+  const render = (p: Page) => {
+    switch (p) {
       case "overview":
         return <Overview />;
       case "analyzer":
@@ -74,7 +78,7 @@ export default function App() {
       default:
         return <SettingsPage />;
     }
-  })();
+  };
 
   return (
     <div className="app">
@@ -97,17 +101,13 @@ export default function App() {
           </button>
         </nav>
         <main className="pane">
-          <Suspense
-            fallback={
-              <div style={{ margin: "auto" }}>
-                <Spinner big />
-              </div>
-            }
-          >
-            <div key={page} className="page-host">
-              {view}
+          {seen.map((p) => (
+            <div key={p} className="page-host" hidden={p !== page}>
+              <PageActive.Provider value={p === page}>
+                <Suspense fallback={<PageSkeleton />}>{render(p)}</Suspense>
+              </PageActive.Provider>
             </div>
-          </Suspense>
+          ))}
         </main>
       </div>
       <Toasts />

@@ -10,7 +10,7 @@ import type { Drive, PaneId } from '../lib/types';
 import { PLACE_ICON, driveLabel } from './Pages';
 import { sidebarMenuItems } from '../lib/menus';
 import { useShellVerbs } from '../store/shellVerbs';
-import { moveQuick, quickItems, useWinQuick } from '../lib/quick';
+import { moveQuick, quickItems } from '../lib/quick';
 import type { IconType } from '../lib/icons';
 
 function NavItem({ icon: Icon, tint, label, path, active, onClick, drive, id, depth = 0, folder, trailing, qk, onQuickDown, dragging, qline }: { qk?: string; onQuickDown?: (e: React.PointerEvent) => void; dragging?: boolean; qline?: 'before' | 'after'; tint?: string; icon?: IconType; label: string; path: string; active: boolean; onClick: () => void; drive?: Drive; id: PaneId; depth?: number; folder?: boolean; trailing?: React.ReactNode }) {
@@ -63,10 +63,9 @@ export function Sidebar() {
   const id = useExplorer((s) => s.activePane); const cur = useExplorer((s) => s.panes[s.activePane].path);
   const places = useExplorer((s) => s.places); const drives = useExplorer((s) => s.drives);
   const pinned = useSettings((s) => s.pinned); const unpinned = useSettings((s) => s.unpinned); const colorful = useSettings((s) => s.colorIcons); const order = useSettings((s) => s.quickOrder);
-  const winQuick = useWinQuick((s) => s.list);
-  useEffect(() => { void useWinQuick.getState().load(); const h = window.setTimeout(() => void useShellVerbs.getState().load(), 1500); return () => window.clearTimeout(h); }, []); // after start-up: Explorer's Quick access, then the Windows menu entries // the folders of the user's Quick access in File Explorer
-  // Windows' default folders are pinned in a fixed grid; the list below is the user's own Quick access (Explorer's, plus pins made here)
-  const quick = useMemo(() => quickItems(places, pinned, unpinned, order, winQuick).filter((q) => !q.placeId), [places, pinned, unpinned, order, winQuick]);
+  useEffect(() => { const h = window.setTimeout(() => void useShellVerbs.getState().load(), 1500); return () => window.clearTimeout(h); }, []); // the Windows menu entries are read in the background
+  // Windows' default folders are pinned in a fixed grid; the list below is the user's own Quick access (the folders pinned in this app)
+  const quick = useMemo(() => quickItems(places, pinned, unpinned, order).filter((q) => !q.placeId), [places, pinned, unpinned, order]);
   const fixed = useMemo(() => ['desktop', 'downloads', 'documents', 'pictures', 'music', 'videos'].map((k) => places.find((p) => p.id === k)).filter((p): p is NonNullable<typeof p> => !!p), [places]);
   const home = places.find((p) => p.id === 'home');
   const navRef = useRef<HTMLElement>(null); const suppress = useRef(false);

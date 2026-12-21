@@ -60,6 +60,7 @@ Fluent File is a **free and fully open source** (MIT) file manager for Windows. 
 <summary><b>Browse</b></summary>
 
 - Tabs, breadcrumbs, folder tree, history, resizable sidebar, reorderable Quick access
+- Context menu in the style of Windows 11 with **More options** (programs that open the item and the entries of installed apps); optionally File Explorer's own menu
 - **Dock** (`Ctrl+Shift+D`): drop files from the app or Explorer, browse to a folder, drag them out
 - **Viewer** for pictures and video (zoom, rotate, flip, crop, brightness / contrast / saturation, save a copy; speed, volume, full screen)
 - Details, small, medium and large icon views, grouping, filters, view memory per folder

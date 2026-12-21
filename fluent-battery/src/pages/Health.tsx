@@ -52,7 +52,7 @@ export default function Health() {
                       <div class="muted">{fmt.mwh(lossMwh())} · {fmt.pct(100 - h()!)} {t("wear")}</div>
                       <div class="k" style={{ "margin-top": "16px" }}>{t("scale")}</div>
                       <div class="scale"><i style={{ background: "var(--bad)" }} /><i style={{ background: "var(--warn)" }} /><i style={{ background: "var(--ok)", opacity: ".7" }} /><i style={{ background: "var(--ok)" }} /><b style={{ left: `calc(${Math.min(99, h()!)}% - 2px)` }} /></div>
-                      <div class="sm" style={{ display: "flex", "justify-content": "space-between" }}><span>0%</span><span>70</span><span>80</span><span>90</span><span>100%</span></div>
+                      <div class="sm" style={{ position: "relative", height: "16px" }}><span style={{ position: "absolute", left: 0 }}>0%</span><span style={{ position: "absolute", left: "70%", transform: "translateX(-50%)" }}>70</span><span style={{ position: "absolute", left: "80%", transform: "translateX(-50%)" }}>80</span><span style={{ position: "absolute", right: 0 }}>100%</span></div>
                     </Show>
                   </div>
                 </div>
@@ -68,7 +68,7 @@ export default function Health() {
               {tile(Factory, t("manufacturer"), b().manufacturer ?? NA)}
               {tile(Tag, t("model"), b().name ?? NA)}
               <Card hover><div class="tile"><div class="ico"><Icon n={Hash} size={20} /></div><div style={{ flex: 1, "min-width": 0 }}><div class="k">{t("serial")}</div><div class="v" style={{ "font-size": "17px", "word-break": "break-all" }}>{b().serial ? (reveal() ? b().serial : "••••••••") : NA}</div></div>
-                <Show when={b().serial}><Button kind="subtle" icon={reveal() ? EyeOff : Eye} onClick={() => setReveal(!reveal())}>{reveal() ? t("hide") : t("show")}</Button></Show></div></Card>
+                <Show when={b().serial}><button class="btn subtle" style={{ padding: "0 8px" }} title={reveal() ? t("hide") : t("show")} aria-label={reveal() ? t("hide") : t("show")} onClick={() => setReveal(!reveal())}><Icon n={reveal() ? EyeOff : Eye} size={16} /></button></Show></div></Card>
             </div>
             <Card>
               <CardTitle icon={Info}>{t("aboutMetrics")}</CardTitle>

@@ -3,10 +3,11 @@ import { api, errText, pickFolders, type CleanupGroup, type DupGroup, type Empty
 import { useApp, useTaskProgress } from "../lib/app";
 import { baseName, fmtDate, fmtNum, fmtSize, PALETTE, parentDir } from "../lib/format";
 import { useSettings, useT } from "../lib/settings";
-import { Badge, Checkbox, DataList, Empty, NumberBox, PageHead, Progress, Spinner, Stat, Tabs, Tile, useConfirm, type Col } from "../components/ui";
+import { Badge, Checkbox, DataList, Empty, KeepAlive, NumberBox, PageHead, ProgressInfo, ScanCard, Stat, Tabs, Tile, useConfirm, useTaskEta, type Col , SkeletonList } from "../components/ui";
 import { FileTile } from "../components/visual";
 import { Broom, Check, ChevronDown, Download, Eraser, Globe, Layers, Plus, Recycle, Stop, Trash } from "../components/icons";
-import { RowActions } from "../components/file-actions";
+import { usePageActive } from "../lib/page";
+import { RowActions, useGuard } from "../components/file-actions";
 
 type Tab = "smart" | "dups" | "large" | "empty" | "journal";
 
@@ -16,11 +17,14 @@ function useCleaner(onDone: () => void) {
   const { toast } = useApp();
   const { settings } = useSettings();
   const [ask, dialog] = useConfirm();
+  const safe = useGuard();
   const [running, setRunning] = useState(false);
   const prog = useTaskProgress("exec", running);
+  const eta = useTaskEta(running, prog && prog.total ? prog.done / prog.total : null);
 
   const run = async (items: ExecItem[]) => {
     if (!items.length) return;
+    if (!(await safe(items.map((i) => i.path)))) return;
     const total = items.reduce((s, i) => s + i.size, 0);
     const perm = settings.deleteMode === "permanent";
     const ok = await ask({
@@ -46,7 +50,7 @@ function useCleaner(onDone: () => void) {
       setRunning(false);
     }
   };
-  return { run, running, prog, dialog };
+  return { run, running, prog, eta, dialog };
 }
 
 export default function Cleanup() {
@@ -69,24 +73,24 @@ export default function Cleanup() {
           { value: "journal", label: t("Journal") },
         ]}
       />
-      {tab === "smart" && <Smart />}
-      {tab === "dups" && <Dups />}
-      {tab === "large" && <Large />}
-      {tab === "empty" && <EmptyDirs />}
-      {tab === "journal" && <Journal />}
+      <KeepAlive active={tab} views={{ smart: () => <Smart />, dups: () => <Dups />, large: () => <Large />, empty: () => <EmptyDirs />, journal: () => <Journal /> }} />
     </div>
   );
 }
 
-function ActionBar({ size, count, unit, busy, label, onClick, hint }: { size?: number; count: number; unit: string; busy: boolean; label: string; onClick: () => void; hint?: string }) {
-  const t = useT();
-  if (count === 0) return null;
+function ActionBar({ size, count, unit, busy, label, onClick, eta }: { size?: number; count: number; unit: string; busy: boolean; label: string; onClick: () => void; eta?: { elapsed: number; percent: number | null; left: number | null } }) {
+  if (count === 0 && !busy) return null;
   return (
     <div className="actionbar fade-in">
-      <span className="grow">
-        {size != null && <b className="num">{fmtSize(size)}</b>} <span className="muted">· {fmtNum(count)} {unit}</span>
-      </span>
-      {busy && <span className="muted ell" style={{ maxWidth: 240 }}>{hint ?? t("Working…")}</span>}
+      {busy && eta ? (
+        <div className="grow">
+          <ProgressInfo eta={eta} />
+        </div>
+      ) : (
+        <span className="grow">
+          {size != null && <b className="num">{fmtSize(size)}</b>} <span className="muted">· {fmtNum(count)} {unit}</span>
+        </span>
+      )}
       <button className="btn btn-primary" disabled={busy} onClick={onClick}>
         <Trash /> {label}
       </button>
@@ -105,6 +109,10 @@ function groupIcon(key: string): ReactNode {
 
 // ---------- smart ----------
 
+// One scan at a time, shared by every visit to the tab, so leaving and coming back never starts a second one.
+let smartScan: { days: number; promise: Promise<CleanupGroup[]> } | null = null;
+
+
 function Smart() {
   const t = useT();
   const { toast } = useApp();
@@ -114,10 +122,18 @@ function Smart() {
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [open, setOpen] = useState<string | null>(null);
 
+  const prog = useTaskProgress("cleanup", busy);
+  const eta = useTaskEta(busy, prog ? prog.n / 5 : 0);
+
   const scan = useCallback(async () => {
     setBusy(true);
     try {
-      const g = await api.cleanupScan(settings.downloadDays);
+      if (!smartScan || smartScan.days !== settings.downloadDays) {
+        const promise = api.cleanupScan(settings.downloadDays);
+        smartScan = { days: settings.downloadDays, promise };
+        promise.then(() => (smartScan = null), () => (smartScan = null));
+      }
+      const g = await smartScan.promise;
       setGroups(g);
       setSel(new Set(g.filter((x) => x.risk === "safe").flatMap((x) => x.items.filter((i) => i.selectable).map((i) => i.id))));
     } catch (e) {
@@ -145,15 +161,7 @@ function Smart() {
   };
 
   if (!groups) {
-    return (
-      <Empty icon={<Spinner big />} title={t("Looking for junk…")} text={t("Temp files, caches, browsers and downloads.")}>
-        {busy && (
-          <button className="btn" onClick={() => api.cancel("cleanup")}>
-            <Stop /> {t("Stop")}
-          </button>
-        )}
-      </Empty>
-    );
+    return <ScanCard title={t("Looking for junk…")} text={t("Temp files, caches, browsers and downloads.")} eta={eta} onStop={() => api.cancel("cleanup")} />;
   }
 
   const total = groups.reduce((s, g) => s + g.total, 0);
@@ -219,7 +227,7 @@ function Smart() {
         count={chosen.length}
         unit={t("items")}
         busy={cleaner.running}
-        hint={cleaner.prog?.path}
+        eta={cleaner.eta}
         label={t("Clean")}
         onClick={() => cleaner.run(chosen.map((i) => ({ path: i.path, kind: i.kind, size: i.size })))}
       />
@@ -258,7 +266,7 @@ function useRoots() {
   return { roots, ui };
 }
 
-function Panel({ roots, children, busy, action, stop, progress, hint }: { roots: ReactNode; children?: ReactNode; busy: boolean; action: ReactNode; stop: () => void; progress?: number | null; hint?: string }) {
+function Panel({ roots, children, busy, action, stop, eta, hint }: { roots: ReactNode; children?: ReactNode; busy: boolean; action: ReactNode; stop: () => void; eta: { elapsed: number; percent: number | null; left: number | null }; hint?: string }) {
   const t = useT();
   return (
     <div className="card pad stack" style={{ gap: 10 }}>
@@ -274,14 +282,30 @@ function Panel({ roots, children, busy, action, stop, progress, hint }: { roots:
           action
         )}
       </div>
-      {busy && (
-        <>
-          <Progress value={progress} />
-          {hint && <div className="faint">{hint}</div>}
-        </>
-      )}
+      {busy && <ProgressInfo eta={eta} hint={hint} />}
     </div>
   );
+}
+
+/** Items seen in the last scan of these folders, used to estimate progress. Null when unknown. */
+function useExpected(roots: string[], field: "files" | "dirs") {
+  const [n, setN] = useState<number | null>(null);
+  useEffect(() => {
+    const key = (p: string) => p.replace(/[\\/]+$/, "").toLowerCase();
+    api
+      .historyList()
+      .then((h) => {
+        let sum = 0;
+        for (const r of roots) {
+          const m = h.find((x) => x.complete && key(x.root) === key(r));
+          if (!m) return setN(null);
+          sum += m[field];
+        }
+        setN(sum || null);
+      })
+      .catch(() => setN(null));
+  }, [roots, field]);
+  return n;
 }
 
 // ---------- duplicates ----------
@@ -317,6 +341,9 @@ function Dups() {
   groups?.forEach((g) => g.files.forEach((f) => sizes.set(f.path, g.size)));
   const chosen = [...sel].filter((p) => sizes.has(p));
   const wasted = groups?.reduce((s, g) => s + g.wasted, 0) ?? 0;
+  const hashing = prog?.phase === "hash" && prog.total > 0;
+  const etaWalk = useTaskEta(busy && !hashing, null);
+  const etaHash = useTaskEta(busy && hashing, hashing ? prog!.done / prog!.total : null);
   const hint = prog?.phase === "hash" ? t("Comparing {a} of {b}", { a: fmtNum(prog.done), b: fmtNum(prog.total) }) : t("Reading folders · {n} files", { n: fmtNum(prog?.seen ?? 0) });
 
   return (
@@ -325,7 +352,7 @@ function Dups() {
         roots={ui}
         busy={busy}
         stop={() => api.cancel("dups")}
-        progress={prog?.phase === "hash" && prog.total ? (prog.done / prog.total) * 100 : null}
+        eta={hashing ? etaHash : etaWalk}
         hint={hint}
         action={
           <button className="btn btn-primary" disabled={roots.length === 0} onClick={find}>
@@ -384,6 +411,7 @@ function Dups() {
               count={chosen.length}
               unit={t("files")}
               busy={cleaner.running}
+        eta={cleaner.eta}
               label={t("Remove")}
               onClick={() => cleaner.run(chosen.map((p) => ({ path: p, kind: "path" as const, size: sizes.get(p) ?? 0 })))}
             />
@@ -405,6 +433,8 @@ function Large() {
   const [files, setFiles] = useState<FileRec[] | null>(null);
   const [sel, setSel] = useState<Set<string>>(new Set());
   const prog = useTaskProgress("large", busy);
+  const expected = useExpected(roots, "files");
+  const eta = useTaskEta(busy, expected && prog ? prog.seen / expected : null);
   const cleaner = useCleaner(() => setFiles((f) => f && f.filter((x) => !sel.has(x.path))));
 
   const find = async () => {
@@ -453,6 +483,7 @@ function Large() {
         roots={ui}
         busy={busy}
         stop={() => api.cancel("large")}
+        eta={eta}
         hint={t("{n} files checked", { n: fmtNum(prog?.seen ?? 0) })}
         action={
           <button className="btn btn-primary" disabled={roots.length === 0} onClick={find}>
@@ -475,6 +506,7 @@ function Large() {
               count={chosen.length}
               unit={t("files")}
               busy={cleaner.running}
+        eta={cleaner.eta}
               label={t("Remove")}
               onClick={() => cleaner.run(chosen.map((f) => ({ path: f.path, kind: "path" as const, size: f.size })))}
             />
@@ -495,6 +527,8 @@ function EmptyDirs() {
   const [dirs, setDirs] = useState<EmptyDir[] | null>(null);
   const [sel, setSel] = useState<Set<string>>(new Set());
   const prog = useTaskProgress("empty", busy);
+  const expected = useExpected(roots, "dirs");
+  const eta = useTaskEta(busy, expected && prog ? prog.seen / expected : null);
   const cleaner = useCleaner(() => setDirs((d) => d && d.filter((x) => !sel.has(x.path))));
 
   const find = async () => {
@@ -539,6 +573,7 @@ function EmptyDirs() {
         roots={ui}
         busy={busy}
         stop={() => api.cancel("empty")}
+        eta={eta}
         hint={t("{n} folders checked", { n: fmtNum(prog?.seen ?? 0) })}
         action={
           <button className="btn btn-primary" disabled={roots.length === 0} onClick={find}>
@@ -556,6 +591,7 @@ function EmptyDirs() {
               count={chosen.length}
               unit={t("folders")}
               busy={cleaner.running}
+        eta={cleaner.eta}
               label={t("Remove")}
               onClick={() => cleaner.run(chosen.map((d) => ({ path: d.path, kind: "path" as const, size: 0 })))}
             />
@@ -579,9 +615,10 @@ function Journal() {
     setRows([]);
     toast("error", errText(e));
   }), [toast]);
+  const active = usePageActive();
   useEffect(() => {
-    load();
-  }, [load]);
+    if (active) load();
+  }, [load, active]);
 
   const clear = async () => {
     if (!(await ask({ title: t("Clear the journal?"), confirm: t("Clear"), danger: true, body: <p className="muted">{t("Your files are not touched.")}</p> }))) return;
@@ -607,7 +644,7 @@ function Journal() {
     },
   ];
 
-  if (!rows) return <Empty icon={<Spinner big />} title={t("Loading…")} />;
+  if (!rows) return <SkeletonList rows={8} />;
   return (
     <>
       {rows.length > 0 && (

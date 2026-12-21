@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="tile" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#46A9F7"/>
+      <stop offset="0.55" stop-color="#1273C8"/>
+      <stop offset="1" stop-color="#0A4F94"/>
+    </linearGradient>
+    <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.30"/>
+      <stop offset="0.55" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="page" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#D3E6FA"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#032A57" flood-opacity="0.38"/>
+    </filter>
+  </defs>
+  <rect x="48" y="48" width="928" height="928" rx="224" fill="url(#tile)"/>
+  <rect x="48" y="48" width="928" height="928" rx="224" fill="url(#gloss)"/>
+  <rect x="52" y="52" width="920" height="920" rx="220" fill="none" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="4"/>
+  <g filter="url(#shadow)">
+    <path d="M356 168H606L740 302V684a72 72 0 0 1-72 72H356a72 72 0 0 1-72-72V240a72 72 0 0 1 72-72z" fill="url(#page)"/>
+  </g>
+  <path d="M606 168V262a40 40 0 0 0 40 40H740z" fill="#A5CFF5"/>
+  <g fill="none" stroke="#0F6CBD" stroke-width="46" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M382 502H640"/>
+    <path d="M588 450l56 52-56 52"/>
+    <path d="M642 618H384"/>
+    <path d="M436 566l-56 52 56 52"/>
+  </g>
+</svg>

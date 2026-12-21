@@ -443,7 +443,7 @@ fn finish(
 ) -> CleanupGroup {
     items.sort_by(|a, b| b.size.cmp(&a.size));
     let total = items.iter().filter(|i| i.selectable).map(|i| i.size).sum();
-    emit(json!({"task":"cleanup","key":key,"done":true,"total":total}));
+    emit(json!({"task":"cleanup","key":key,"done":true,"total":total,"steps":5}));
     CleanupGroup { key, title, description, risk, items, total }
 }
 

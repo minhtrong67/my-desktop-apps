@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Fluent File - icon generator (Microsoft Fluent Design: layered, softly lit Windows 11 style folder)
+Fluent File - icon generator (Fluent blue squircle with a white folder)
 
 Generates every raster asset the project needs from code, so the icons stay
 reproducible and can be re-themed by editing the palette below.
@@ -14,6 +14,7 @@ Outputs
   src/assets/logo.svg         in-app logo
   assets/                     web assets (favicon, touch icon, social card)
 """
+import re
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
@@ -23,12 +24,11 @@ INSTALLER = ICONS / "installer"
 for d in (ICONS, INSTALLER):
     d.mkdir(parents=True, exist_ok=True)
 
-# --- palette (Windows 11 folder yellow + Fluent accent blue) -------------------
-BACK_TOP, BACK_BOT = (232, 162, 26), (200, 128, 8)     # folder back panel + tab
-FRONT_TOP, FRONT_BOT = (255, 218, 98), (247, 183, 41)  # folder front panel
-EDGE_LIGHT = (255, 238, 160)                            # top highlight of the front panel
-PAPER_TOP, PAPER_BOT = (255, 255, 255), (221, 230, 241)
-PAPER_LINE = (150, 190, 236)
+# --- palette (Fluent accent blue tile, white folder) -------
+TILE_TOP, TILE_BOT = (86, 186, 255), (0, 90, 190)       # blue squircle, light at the top
+FOLDER_TOP, FOLDER_BOT = (255, 255, 255), (208, 228, 249)
+GLYPH = (0, 99, 190)                                    # the F
+SHADOW = (0, 28, 80)
 ACCENT = (0, 103, 192)       # #0067C0 install badge
 DANGER = (196, 43, 28)       # #C42B1C uninstall badge
 SURFACE = (243, 243, 243)    # installer background (Windows 11 base layer)
@@ -42,15 +42,12 @@ def s(v):
     return int(round(v * K))
 
 
-# (name, box, radius, gradient top, gradient bottom)
-SHAPES = [
-    ("back_tab", (96, 168, 468, 420), 64, BACK_TOP, BACK_BOT),
-    ("back", (96, 252, 928, 848), 64, BACK_TOP, BACK_BOT),
-    ("paper", (176, 312, 848, 660), 28, PAPER_TOP, PAPER_BOT),
-    ("line1", (252, 392, 612, 424), 16, PAPER_LINE, PAPER_LINE),
-    ("line2", (252, 472, 500, 504), 16, PAPER_LINE, PAPER_LINE),
-    ("front", (80, 408, 944, 876), 72, FRONT_TOP, FRONT_BOT),
-]
+TILE = (48, 48, 976, 976)     # squircle
+TILE_R = 224
+SHEETS = [((300, 168, 792, 552), 58, 70), ((232, 236, 724, 600), 58, 120)]  # two glass sheets behind the folder: (box, radius, alpha)
+FOLDER_PARTS = [((160, 348, 472, 500), 54), ((152, 404, 872, 816), 78)]       # tab, body (drawn as one shape)
+FOLDER_Y = (348, 816)
+F_BARS = []  # (the F monogram was removed; bars of ((x0, y0, x1, y1), radius) can be listed here)
 
 
 def gradient(size, top, bottom, y0, y1):
@@ -70,10 +67,10 @@ def grad_rrect(img, box, r, top, bottom):
     img.paste(gradient(img.size, top, bottom, s(y0), s(y1)), (0, 0), mask)
 
 
-def shadow(img, box, r, dy, blur, alpha):
+def shadow(img, box, r, dy, blur, alpha, color=SHADOW):
     x0, y0, x1, y1 = box
     layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
-    ImageDraw.Draw(layer).rounded_rectangle((s(x0), s(y0 + dy), s(x1), s(y1 + dy)), radius=s(r), fill=(90, 50, 0, alpha))
+    ImageDraw.Draw(layer).rounded_rectangle((s(x0), s(y0 + dy), s(x1), s(y1 + dy)), radius=s(r), fill=color + (alpha,))
     img.alpha_composite(layer.filter(ImageFilter.GaussianBlur(s(blur))))
 
 
@@ -111,21 +108,27 @@ def badge(img, kind, cx, cy, r):
 
 def render(variant="app", detail=True):
     img = Image.new("RGBA", (s(DESIGN), s(DESIGN)), (0, 0, 0, 0))
-    shadow(img, (96, 252, 928, 876), 64, 30, 26, 70)  # soft ground shadow
-    for name, box, r, top, bot in SHAPES:
-        if not detail and name.startswith("line"):
-            continue  # small sizes: the paper lines would only turn into grey mush
-        if name == "front":
-            shadow(img, box, r, -6, 14, 60)  # depth between paper and front panel
-        grad_rrect(img, box, r, top, bot)
-        if name == "front":  # 1px-style top highlight (light catching the edge)
-            hl = Image.new("L", img.size, 0)
-            hd = ImageDraw.Draw(hl)
-            hd.rounded_rectangle((s(box[0]), s(box[1]), s(box[2]), s(box[3])), radius=s(r), fill=255)
-            inner = Image.new("L", img.size, 0)
-            ImageDraw.Draw(inner).rounded_rectangle((s(box[0]), s(box[1] + 6), s(box[2]), s(box[3] + 6)), radius=s(r), fill=255)
-            edge = Image.composite(hl, Image.new("L", img.size, 0), Image.eval(inner, lambda v: 255 - v))
-            img.paste(Image.new("RGBA", img.size, EDGE_LIGHT + (255,)), (0, 0), edge)
+    shadow(img, TILE, TILE_R, 20, 26, 70)  # soft ground shadow
+    grad_rrect(img, TILE, TILE_R, TILE_TOP, TILE_BOT)
+    mask = Image.new("L", img.size, 0)
+    ImageDraw.Draw(mask).rounded_rectangle(tuple(s(v) for v in TILE), radius=s(TILE_R), fill=255)
+    gloss = Image.new("RGBA", img.size, (0, 0, 0, 0))  # light falling on the top-left of the tile
+    ImageDraw.Draw(gloss).ellipse((s(-220), s(-340), s(760), s(420)), fill=(255, 255, 255, 62))
+    gloss = gloss.filter(ImageFilter.GaussianBlur(s(70)))
+    img.alpha_composite(Image.composite(gloss, Image.new("RGBA", img.size, (0, 0, 0, 0)), mask))
+    if detail:  # glass sheets peeking out behind the folder (left out at small sizes)
+        for box, r, a in SHEETS:
+            layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
+            ImageDraw.Draw(layer).rounded_rectangle(tuple(s(v) for v in box), radius=s(r), fill=(255, 255, 255, a))
+            img.alpha_composite(layer)
+    shadow(img, FOLDER_PARTS[1][0], 78, 14, 16, 70)  # depth under the folder
+    fm = Image.new("L", img.size, 0)
+    for box, r in FOLDER_PARTS:
+        ImageDraw.Draw(fm).rounded_rectangle(tuple(s(v) for v in box), radius=s(r), fill=255)
+    img.paste(gradient(img.size, FOLDER_TOP, FOLDER_BOT, s(FOLDER_Y[0]), s(FOLDER_Y[1])), (0, 0), fm)
+    gd = ImageDraw.Draw(img)
+    for box, r in F_BARS:
+        gd.rounded_rectangle(tuple(s(v) for v in box), radius=s(r), fill=GLYPH + (255,))
     out = img.resize((DESIGN, DESIGN), Image.LANCZOS)
     out = fit_to_canvas(out)
     if variant != "app":
@@ -137,19 +140,40 @@ def _hex(c):
     return "#%02X%02X%02X" % tuple(c)
 
 
+def logo_svg_inner():
+    """The logo as SVG elements (viewBox 0 0 1024 1024); the same drawing as render()."""
+    x0, y0, x1, y1 = TILE
+    o = ["<defs>",
+         '<linearGradient id="tile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="%s"/><stop offset="1" stop-color="%s"/></linearGradient>' % (_hex(TILE_TOP), _hex(TILE_BOT)),
+         '<linearGradient id="folder" gradientUnits="userSpaceOnUse" x1="0" y1="%d" x2="0" y2="%d"><stop offset="0" stop-color="%s"/><stop offset="1" stop-color="%s"/></linearGradient>' % (FOLDER_Y[0], FOLDER_Y[1], _hex(FOLDER_TOP), _hex(FOLDER_BOT)),
+         '<clipPath id="tileclip"><rect x="%d" y="%d" width="%d" height="%d" rx="%d"/></clipPath>' % (x0, y0, x1 - x0, y1 - y0, TILE_R),
+         '<filter id="soft" x="-20%" y="-20%" width="140%" height="150%"><feGaussianBlur stdDeviation="26"/></filter>',
+         '<filter id="gloss" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="70"/></filter>',
+         "</defs>",
+         '<rect x="%d" y="%d" width="%d" height="%d" rx="%d" fill="%s" opacity=".28" filter="url(#soft)" transform="translate(0 20)"/>' % (x0, y0, x1 - x0, y1 - y0, TILE_R, _hex(SHADOW)),
+         '<rect x="%d" y="%d" width="%d" height="%d" rx="%d" fill="url(#tile)"/>' % (x0, y0, x1 - x0, y1 - y0, TILE_R),
+         '<g clip-path="url(#tileclip)"><ellipse cx="270" cy="40" rx="490" ry="380" fill="#FFFFFF" opacity=".24" filter="url(#gloss)"/></g>']
+    for (bx0, by0, bx1, by1), r, a in SHEETS:
+        o.append('<rect x="%d" y="%d" width="%d" height="%d" rx="%d" fill="#FFFFFF" opacity="%.2f"/>' % (bx0, by0, bx1 - bx0, by1 - by0, r, a / 255))
+    bx0, by0, bx1, by1 = FOLDER_PARTS[1][0]
+    o.append('<rect x="%d" y="%d" width="%d" height="%d" rx="78" fill="%s" opacity=".28" filter="url(#soft)" transform="translate(0 14)"/>' % (bx0, by0, bx1 - bx0, by1 - by0, _hex(SHADOW)))
+    for (bx0, by0, bx1, by1), r in FOLDER_PARTS:
+        o.append('<rect x="%d" y="%d" width="%d" height="%d" rx="%d" fill="url(#folder)"/>' % (bx0, by0, bx1 - bx0, by1 - by0, r))
+    for (bx0, by0, bx1, by1), r in F_BARS:
+        o.append('<rect x="%d" y="%d" width="%d" height="%d" rx="%d" fill="%s"/>' % (bx0, by0, bx1 - bx0, by1 - by0, r, _hex(GLYPH)))
+    return "\n".join(o)
+
+
 def write_svg(path):
-    out = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="512" height="512" role="img" aria-label="Fluent File">', "<defs>"]
-    for name, _, _, top, bot in SHAPES:
-        out.append('<linearGradient id="%s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="%s"/><stop offset="1" stop-color="%s"/></linearGradient>' % (name, _hex(top), _hex(bot)))
-    out.append('<filter id="soft" x="-20%" y="-20%" width="140%" height="150%"><feGaussianBlur stdDeviation="26"/></filter>')
-    out.append("</defs>")
-    out.append('<rect x="96" y="282" width="832" height="624" rx="64" fill="#5A3200" opacity=".28" filter="url(#soft)"/>')
-    for name, (x0, y0, x1, y1), r, _, _ in SHAPES:
-        if name == "front":
-            out.append('<rect x="%d" y="%d" width="%d" height="%d" rx="%d" fill="#5A3200" opacity=".22" filter="url(#soft)" transform="translate(0 -6)"/>' % (x0, y0, x1 - x0, y1 - y0, r))
-        out.append('<rect x="%d" y="%d" width="%d" height="%d" rx="%d" fill="url(#%s)"/>' % (x0, y0, x1 - x0, y1 - y0, r, name))
-    out.append("</svg>")
-    Path(path).write_text("\n".join(out), encoding="utf-8")
+    Path(path).write_text('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="512" height="512" role="img" aria-label="Fluent File">\n' + logo_svg_inner() + "\n</svg>", encoding="utf-8")
+
+
+def write_banner(path):
+    """README banner: soft blue panel with the logo and the name (the text lines are kept from the existing banner)."""
+    old = Path(path).read_text(encoding="utf-8")
+    text = re.findall(r"<text[\s\S]*?</text>", old)
+    head = '<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="300" viewBox="0 0 1280 300" role="img" aria-label="Fluent File">\n  <defs>\n    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#EAF3FF"/><stop offset="1" stop-color="#F6F8FC"/></linearGradient>\n    <radialGradient id="glow" cx="0.85" cy="0.1" r="0.7"><stop offset="0" stop-color="#7DB9F2" stop-opacity=".55"/><stop offset="1" stop-color="#7DB9F2" stop-opacity="0"/></radialGradient>\n  </defs>\n  <rect width="1280" height="300" rx="18" fill="url(#bg)"/>\n  <rect width="1280" height="300" rx="18" fill="url(#glow)"/>\n  <svg x="96" y="62" width="176" height="176" viewBox="0 0 1024 1024">\n'
+    Path(path).write_text(head + logo_svg_inner() + "\n  </svg>\n  " + "\n  ".join(text) + "\n</svg>\n", encoding="utf-8")
 
 
 def save_png_set(master_img, folder):
@@ -203,6 +227,7 @@ def save_ico(path, variant="app"):
 # --- app icon set -------------------------------------------------------------
 app = master("app", True)
 write_svg(ROOT / "src" / "assets" / "logo.svg")
+write_banner(ROOT / "assets" / "banner.svg")
 save_png_set(app, ICONS)
 save_ico(ICONS / "icon.ico", "app")
 app.resize((512, 512), Image.LANCZOS).save(ICONS / "icon.icns")

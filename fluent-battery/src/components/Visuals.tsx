@@ -6,7 +6,7 @@ export function Ring(props: { value: number | null; color: string; size?: number
     <svg width={S} height={S} viewBox={`0 0 ${S} ${S}`} role="img" aria-label={props.label}>
       <circle cx={S / 2} cy={S / 2} r={R} fill="none" stroke="var(--stroke2)" stroke-width="10" />
       <circle cx={S / 2} cy={S / 2} r={R} fill="none" stroke={props.color} stroke-width="10" stroke-linecap="round"
-        stroke-dasharray={`${C * ((props.value ?? 0) / 100)} ${C}`} transform={`rotate(-90 ${S / 2} ${S / 2})`} style={{ transition: "stroke-dasharray 1s cubic-bezier(.2,.8,.2,1), stroke .4s" }} />
+        stroke-dasharray={`${C * ((props.value ?? 0) / 100)} ${C}`} transform={`rotate(-90 ${S / 2} ${S / 2})`} />
       <text x="50%" y={props.sub ? "48%" : "54%"} text-anchor="middle" font-size={String(Math.round(S / 4.4))} font-weight="600" fill="var(--text)">{props.value == null ? "—" : `${Math.round(props.value)}%`}</text>
       <Show when={props.sub}><text x="50%" y="66%" text-anchor="middle" font-size="12" fill="var(--text2)">{props.sub}</text></Show>
     </svg>

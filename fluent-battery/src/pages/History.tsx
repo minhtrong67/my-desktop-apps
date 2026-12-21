@@ -1,4 +1,4 @@
-import { createSignal, For, onSettled, Show } from "solid-js";
+import { createMemo, createSignal, For, onSettled, Show } from "solid-js";
 import { ArrowDown, Clock, Database, Download, FileText, Layers, Zap } from "lucide";
 import { api, fmt, periodTs, type Session, type Snapshot } from "../api";
 import { flash, report, setError } from "../store";
@@ -33,8 +33,8 @@ export default function History() {
     const path = await save({ defaultPath: `battery-history.${f}`, filters: [{ name: f.toUpperCase(), extensions: [f] }] });
     if (path) { const [a, b] = range(); await api.exportHistory(path, f, a, b); flash(t("exported")); }
   };
-  const levels = () => snaps().filter((s) => s.percent != null);
-  const bands = () => {
+  const levels = createMemo(() => snaps().filter((s) => s.percent != null));
+  const bands = createMemo(() => {
     const out: { from: number; to: number }[] = []; let start: number | null = null; let last = 0;
     for (const s of snaps()) {
       if (s.status === "charging") { if (start == null) start = s.timestamp; last = s.timestamp; }
@@ -42,12 +42,12 @@ export default function History() {
     }
     if (start != null) out.push({ from: start, to: last });
     return out;
-  };
+  });
   const avg = (k: string) => { const s = sess().filter((x) => x.kind === k && x.duration); return s.length ? s.reduce((a, x) => a + x.duration!, 0) / s.length : null; };
   const stat = (k: string, v: string) => <div><div class="k">{k}</div><div class="v">{v}</div></div>;
   const win = () => (report()?.capacityHistory ?? []).filter((r) => r.full).map((r) => ({ x: periodTs(r.period), y: r.full! }));
   const winDesign = () => report()?.capacityHistory.find((r) => r.design)?.design ?? undefined;
-  const ys = () => levels().map((s) => s.percent!);
+  const ys = createMemo(() => levels().map((s) => s.percent!));
   return (
     <div class="page">
       <PageHeader title={t("history")} sub={t("historySub")}>
@@ -78,11 +78,11 @@ export default function History() {
         <div class="grid g-2">
           <Card>
             <CardTitle icon={Database}>{t("capHistory")}</CardTitle>
-            <LineChart data={snaps().filter((s) => s.fullChargeCapacity).map((s) => ({ x: s.timestamp, y: s.fullChargeCapacity! }))} ref={snaps().find((s) => s.designCapacity)?.designCapacity ?? undefined} unit="mWh" color="var(--ok)" empty={t("collecting")} height={200} format={(v) => `${Math.round(v / 1000)}k`} />
+            <LineChart data={snaps().filter((s) => s.fullChargeCapacity).map((s) => ({ x: s.timestamp, y: s.fullChargeCapacity! }))} refLine={snaps().find((s) => s.designCapacity)?.designCapacity ?? undefined} unit="mWh" color="var(--ok)" empty={t("collecting")} height={200} format={(v) => `${(v / 1000).toFixed(1)}k`} />
           </Card>
           <Card>
             <CardTitle icon={Layers}>{t("winCapHistory")}</CardTitle>
-            <LineChart data={win()} ref={winDesign()} unit="mWh" color="var(--warn)" empty={t("reportEmptySub")} height={200} format={(v) => `${Math.round(v / 1000)}k`} />
+            <LineChart data={win()} refLine={winDesign()} unit="mWh" color="var(--warn)" empty={t("reportEmptySub")} height={200} format={(v) => `${(v / 1000).toFixed(1)}k`} />
           </Card>
         </div>
         <div style={{ height: "12px" }} />

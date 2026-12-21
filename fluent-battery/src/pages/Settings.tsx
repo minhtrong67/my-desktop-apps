@@ -23,8 +23,7 @@ export default function Settings() {
   const backup = () => guard(async () => { const p = await save({ defaultPath: "fluent-battery-backup.db", filters: [{ name: "Backup", extensions: ["db"] }] }); if (p) { await api.backup(p); flash(t("saved")); } });
   const restore = () => guard(async () => { const p = await open({ filters: [{ name: "Backup", extensions: ["db"] }] }); if (typeof p === "string") { await api.restore(p); setSettings(await api.settings()); await refresh(); flash(t("restored")); } });
   const toggleAuto = (v: boolean) => guard(async () => { await (v ? enable() : disable()); setAuto(v); });
-  const effect = (v: string) => { setS("effect", v); applyWindow(getS("theme"), v); };
-  const theme = (v: string) => { setS("theme", v); applyWindow(v, getS("effect")); };
+  const theme = (v: string) => { setS("theme", v); applyWindow(v); };
   return (
     <div class="page">
       <PageHeader title={t("settings")} sub={t("settingsSub")} />
@@ -37,9 +36,6 @@ export default function Settings() {
           <SettingRow icon={Palette} title={t("accent")} desc={t("accentSub")}>
             <div class="sw-acc"><For each={ACCENTS}>{(c) => <button aria-label={c} class={getS("accent") === c ? "on" : ""} style={{ background: c }} onClick={() => setS("accent", c)}><Show when={getS("accent") === c}><Icon n={Check} size={14} /></Show></button>}</For></div>
           </SettingRow>
-          <SettingRow icon={Layers} title={t("material")} desc={t("materialSub")}>
-            <Select value={getS("effect")} set={effect} options={[{ value: "mica", label: t("mica") }, { value: "micaAlt", label: t("micaAlt") }, { value: "acrylic", label: t("acrylic") }, { value: "none", label: t("none") }]} />
-          </SettingRow>
           <SettingRow icon={Rows3} title={t("density")} desc={t("densitySub")}>
             <Segmented value={getS("density")} set={(v) => setS("density", v)} options={[{ value: "comfortable", label: t("comfortable") }, { value: "compact", label: t("compact") }]} />
           </SettingRow>
@@ -47,7 +43,7 @@ export default function Settings() {
 
         <div class="shead">{t("general")}</div>
         <div class="rows">
-          <SettingRow icon={Languages} title={t("language")} desc={t("languageSub")}><Select value={lang()} set={(v) => setS("lang", v)} options={[{ value: "en", label: "English" }, { value: "vi", label: "Tiếng Việt" }]} /></SettingRow>
+          <SettingRow icon={Languages} title={t("language")} desc={t("languageSub")}><Select value={getS("lang")} set={(v) => setS("lang", v)} options={[{ value: "system", label: t("sys") }, { value: "en", label: "English" }, { value: "vi", label: "Tiếng Việt" }]} /></SettingRow>
           <SettingRow icon={Power} title={t("startup")} desc={t("startupSub")}><Switch label="startup" on={auto()} set={toggleAuto} /></SettingRow>
           <SettingRow icon={PowerOff} title={t("startMin")} desc={t("startMinSub")}>{tog("startMinimized")}</SettingRow>
           <SettingRow icon={PanelBottom} title={t("closeTray")} desc={t("closeTraySub")}>{tog("closeTray")}</SettingRow>
@@ -81,11 +77,10 @@ export default function Settings() {
 
         <div class="shead">{t("about")}</div>
         <Card>
-          <div class="tile" style={{ "margin-bottom": "10px" }}><Logo size={48} /><div><div class="v">Fluent Battery</div><div class="muted">{t("version")} 1.0.0 · {t("open")}</div></div></div>
-          <div class="kv"><span>{t("tech")}</span><span>Tauri 2 · SolidJS 2.0 · TypeScript · Rust · SQLite</span></div>
-          <div class="kv"><span>{t("developer")}</span><span>gnort67</span></div>
-          <div class="kv"><span>{t("repo")}</span><span>github.com/&lt;your-name&gt;/fluent-battery</span></div>
-          <div class="kv"><span>{t("licenses")}</span><span>MIT · Apache-2.0 (Tauri, SolidJS, Lucide, SQLite)</span></div>
+          <div style={{ display: "flex", gap: "16px", "align-items": "center" }}><Logo size={64} /><div><div class="v">Fluent Battery</div><div class="muted">{t("version")} 1.0.0</div></div></div>
+          <p class="muted" style={{ margin: "14px 0 8px" }}>{t("aboutDesc")}</p>
+          <div class="kv"><span>{t("author")}</span><span>minhtrong67</span></div>
+          <div class="kv"><span>{t("ai")}</span><span>Claude Sonnet 5.5</span></div>
         </Card>
       </div>
       <Show when={confirming()}>

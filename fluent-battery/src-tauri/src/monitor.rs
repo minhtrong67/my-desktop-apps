@@ -25,7 +25,8 @@ pub fn spawn(app: AppHandle) {
         loop {
             let st = app.state::<AppState>();
             let cfg = load(&st.db.lock().unwrap());
-            if let Ok(b) = battery::read() {
+            let window_open = app.get_webview_window("main").is_some();
+            if let Ok(b) = battery::read(window_open) {
                 if b.present {
                     {
                         let c = st.db.lock().unwrap();

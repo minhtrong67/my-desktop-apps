@@ -32,6 +32,7 @@ windows = { version = "0.62", features = [
 ] }
 
 [features]
-# Experimental: File Explorer's own context menu for one file or folder (Settings > Context menu > "Windows context menu").
-# Not compiled by default. Try it with:  pnpm tauri build --no-bundle -- --features native-menu
+default = ["native-menu"]
+# File Explorer's own context menu for one file or folder (Settings > Context menu > "Windows context menu").
+# Turn it off with: pnpm tauri build --no-bundle -- --no-default-features
 native-menu = []

@@ -3,7 +3,7 @@ import { api, errText, type FootItem, type InstalledApp, type Leftover } from ".
 import { useApp } from "../lib/app";
 import { useT } from "../lib/settings";
 import { fmtDate, fmtNum, fmtSize } from "../lib/format";
-import { Badge, Checkbox, DataList, Empty, PageHead, SearchBox, Seg, Spinner, Tabs, useConfirm, type Col } from "../components/ui";
+import { Badge, Checkbox, DataList, Empty, KeepAlive, PageHead, SearchBox, Seg, ScanCard, Spinner, Tabs, useConfirm, useTaskEta, type Col , SkeletonList } from "../components/ui";
 import { AppIcon, FileTile } from "../components/visual";
 import { Apps, Broom, Search, Trash } from "../components/icons";
 import { RowActions, useDeleter } from "../components/file-actions";
@@ -25,7 +25,7 @@ export default function AppsPage() {
           onChange={setTab}
         />
       </PageHead>
-      {tab === "installed" ? <Installed /> : <Leftovers />}
+      <KeepAlive active={tab} views={{ installed: () => <Installed />, leftovers: () => <Leftovers /> }} />
     </div>
   );
 }
@@ -116,7 +116,7 @@ function Installed() {
     },
   ];
 
-  if (!apps) return <Empty icon={<Spinner big />} title={t("Loading apps…")} />;
+  if (!apps) return <SkeletonList rows={8} />;
 
   return (
     <>
@@ -177,6 +177,7 @@ function Leftovers() {
   const [busy, setBusy] = useState(false);
   const [sel, setSel] = useState<Set<string>>(new Set());
   const del = useDeleter();
+  const eta = useTaskEta(busy || !items, null);
 
   const find = async () => {
     setBusy(true);
@@ -226,7 +227,7 @@ function Leftovers() {
     { key: "a", width: "70px", right: true, render: (i) => <RowActions path={i.path} canOpen={false} /> },
   ];
 
-  if (busy || !items) return <Empty icon={<Spinner big />} title={t("Looking for leftovers…")} text={t("This can take a moment.")} />;
+  if (busy || !items) return <ScanCard title={t("Looking for leftovers…")} text={t("This can take a moment.")} eta={eta} />;
 
   return (
     <>

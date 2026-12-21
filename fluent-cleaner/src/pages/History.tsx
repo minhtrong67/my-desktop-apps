@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { usePageActive } from "../lib/page";
 import { api, errText, type CompareResult, type Diff, type ScanSummary, type TrendPoint } from "../lib/api";
 import { useApp } from "../lib/app";
 import { useT } from "../lib/settings";
 import { fmtDate, fmtDuration, fmtNum, fmtSize } from "../lib/format";
-import { Badge, Checkbox, DataList, Empty, PageHead, Select, Spinner, Stat, Tabs, useConfirm, type Col } from "../components/ui";
+import { Badge, Checkbox, DataList, Empty, PageHead, Select, SkeletonList, Stat, Tabs, useConfirm, type Col } from "../components/ui";
 import { Sparkline } from "../components/charts";
 import { FileTile } from "../components/visual";
 import { Clock, Trash } from "../components/icons";
@@ -30,7 +31,10 @@ export default function History() {
     });
     api.trends().then(setTrends).catch(() => {});
   }, [toast]);
-  useEffect(load, [load]);
+  const active = usePageActive();
+  useEffect(() => {
+    if (active) load();
+  }, [load, active]);
 
   const roots = useMemo(() => [...new Set(trends.map((x) => x.root))], [trends]);
   useEffect(() => {
@@ -131,7 +135,7 @@ export default function History() {
       </PageHead>
 
       {list === null ? (
-        <Empty icon={<Spinner big />} title={t("Loading…")} />
+        <SkeletonList rows={6} />
       ) : list.length === 0 ? (
         <Empty icon={<Clock />} title={t("No scans yet")} text={t("Finished scans show up here.")} />
       ) : tab === "scans" ? (

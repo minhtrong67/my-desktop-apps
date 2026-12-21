@@ -3,11 +3,59 @@
   "productName": "Fluent Battery",
   "version": "1.0.0",
   "identifier": "com.gnort67.fluent-battery",
-  "build": { "beforeDevCommand": "pnpm dev", "devUrl": "http://localhost:1420", "beforeBuildCommand": "pnpm build", "frontendDist": "../dist" },
-  "app": {
-    "windows": [{ "label": "main", "title": "Fluent Battery", "width": 1100, "height": 740, "minWidth": 760, "minHeight": 520,
-      "visible": false, "center": true, "transparent": true, "windowEffects": { "effects": ["mica"] } }],
-    "security": { "csp": null }
+  "build": {
+    "beforeDevCommand": "pnpm dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "pnpm build",
+    "frontendDist": "../dist"
   },
-  "bundle": { "active": true, "targets": ["nsis"], "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"] }
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Fluent Battery",
+        "width": 1100,
+        "height": 740,
+        "minWidth": 760,
+        "minHeight": 520,
+        "center": true,
+        "transparent": true,
+        "windowEffects": {
+          "effects": [
+            "mica"
+          ]
+        },
+        "create": false,
+        "additionalBrowserArgs": "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --disable-background-networking --disable-component-update --disable-domain-reliability --disable-gpu-shader-disk-cache"
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis"
+    ],
+    "icon": [
+      "icons/32x32.png",
+      "icons/64x64.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "nsis": {
+        "installerIcon": "icons/icon.ico",
+        "languages": [
+          "English",
+          "Vietnamese"
+        ],
+        "installMode": "currentUser"
+      }
+    },
+    "shortDescription": "Battery health monitor"
+  }
 }

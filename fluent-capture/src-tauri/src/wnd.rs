@@ -40,7 +40,7 @@ pub fn show_main(app: &AppHandle, page: Option<&str>) {
         .center()
         .transparent(true)
         .theme(theme_of(&theme))
-        .effects(EffectsBuilder::new().effect(Effect::Tabbed).build())
+        .effects(EffectsBuilder::new().effect(Effect::Mica).build())
         .build();
 }
 
@@ -204,7 +204,7 @@ pub fn open_editor(app: &AppHandle, id: u64) {
         .center()
         .transparent(true)
         .theme(theme_of(&theme))
-        .effects(EffectsBuilder::new().effect(Effect::Tabbed).build())
+        .effects(EffectsBuilder::new().effect(Effect::Mica).build())
         .build();
 }
 

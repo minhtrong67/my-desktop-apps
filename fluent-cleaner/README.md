@@ -42,7 +42,7 @@ A fast, private and native-looking disk analyzer, file search and cleanup app fo
 
 <table>
   <tr>
-    <td width="50%"><img src="screenshots/02-disk-analyzer.png" alt="Disk analyzer" /><br/><sub><b>Disk analyzer</b> · sunburst, treemap, folders and file types</sub></td>
+    <td width="50%"><img src="screenshots/02-disk-analyzer.png" alt="Disk analyzer" /><br/><sub><b>Disk analyzer</b> · pie chart, treemap, folders and file types</sub></td>
     <td width="50%"><img src="screenshots/03-apps.png" alt="Apps" /><br/><sub><b>Apps</b> · icons, size, data footprint and uninstall</sub></td>
   </tr>
   <tr>
@@ -57,7 +57,7 @@ A fast, private and native-looking disk analyzer, file search and cleanup app fo
 
 | | Feature | What it does |
 | :-: | --- | --- |
-| 📊 | **Disk analyzer** | Multi-threaded scans with live progress and time estimate. Sunburst, treemap, folder table, tree, file types, largest files and a coverage report. |
+| 📊 | **Disk analyzer** | Multi-threaded scans with live progress and time estimate. Pie chart, treemap, folder table, tree, file types, largest files and a coverage report. |
 | 🕘 | **History** | Every scan is saved. Compare two scans, follow trends over time, export to CSV, JSON or Markdown. |
 | 🔎 | **File search** | A local index of file names. Instant search with type, size and date filters. Optional live updates. |
 | 🧹 | **Cleanup** | Temp files, caches, browsers, old downloads, duplicates, large files and empty folders. Recycle Bin by default, with a journal. |
@@ -69,7 +69,7 @@ A fast, private and native-looking disk analyzer, file search and cleanup app fo
 ## Safe by default
 
 - Nothing is removed until you confirm. Items go to the Recycle Bin first.
-- A backend guard blocks protected Windows locations.
+- A backend guard blocks protected Windows locations (system folders, user profiles, credentials, boot files). The UI refuses first and shows a warning.
 - No cloud, no account, no telemetry. Everything stays on your PC.
 
 ## Performance

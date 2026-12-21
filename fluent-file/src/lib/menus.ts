@@ -17,7 +17,7 @@ import { layoutOf } from './view';
 import { isArchive, isPreviewable, openKind } from './fileTypes';
 import { openModal } from '../store/ui';
 import { appExists, appIcon, EXPLORER, knownApp, loadHandlers, NOTEPAD, POWERSHELL, useApps } from './apps';
-import { useExplorer, randomRename, activeTab, selectedEntries, selectAll, invertSelection, clearSelection, setLayout, setKind, copyToClipboard, copyPaths, copyText, pasteClipboard, deleteSelection, renameSelection, undoLast, newItem, newTab, navigate, jumpHistory, refresh, openNewWindow, openSelection, openWith, revealItem, showProperties, showDriveProperties, isPinned, unpinQuick, togglePin, toggleTag, clearTags, setWallpaper, extractArchive, compressSelection, copyToOtherPane, extractArchives, restoreSelection, purgeSelection, emptyRecycle, previewEntry, ensureSecondPane } from '../store/explorer';
+import { useExplorer, randomRename, activeTab, selectedEntries, selectAll, invertSelection, clearSelection, setLayout, setKind, copyToClipboard, copyPaths, copyText, pasteClipboard, deleteSelection, renameSelection, undoLast, newItem, newTab, navigate, jumpHistory, refresh, openNewWindow, openSelection, openWith, revealItem, showProperties, showDriveProperties, isPinned, togglePin, toggleTag, clearTags, setWallpaper, extractArchive, compressSelection, copyToOtherPane, extractArchives, restoreSelection, purgeSelection, emptyRecycle, previewEntry, ensureSecondPane } from '../store/explorer';
 import { pk } from './paths';
 import { menuOn, runCustomEntry } from './menuCatalog';
 import { BUILTIN_STYLES } from './randomRename';
@@ -333,7 +333,7 @@ function tidyMenu(items: MenuItem[]): MenuItem[] {
 export function sidebarMenuItems(id: PaneId, path: string, drive?: Drive): MenuItem[] {
   if (!path || path === HOME) return [{ label: t('cmd.open'), icon: path === HOME ? Home : Monitor, run: () => navigate(id, path || '') }];
   const defaultPlace = ex().places.find((p) => p.id !== 'home' && samePath(p.path, path));
-  const inQuick = !defaultPlace && quickItems(ex().places, getSettings().pinned, getSettings().unpinned, getSettings().quickOrder).some((q) => samePath(q.path, path)); // in the sidebar's Quick access (app pin or Explorer's list)
+  const inQuick = !defaultPlace && isPinned(path); // pinned in this app
   const quickKey = defaultPlace && !getSettings().unpinned.includes(defaultPlace.id) ? 'p:' + defaultPlace.id : inQuick ? 'd:' + pk(path) : null;
   const items: MenuItem[] = [
     { label: t('cmd.open'), icon: FolderOpen, run: () => navigate(id, path) },
@@ -342,7 +342,7 @@ export function sidebarMenuItems(id: PaneId, path: string, drive?: Drive): MenuI
     ...toolItems(path), { sep: true },
     defaultPlace
       ? { label: t('cmd.unpin'), icon: PinOff, run: () => getSettings().set({ unpinned: [...getSettings().unpinned, defaultPlace.id] }) }
-      : { label: inQuick ? t('cmd.unpin') : t('cmd.pin'), icon: inQuick ? PinOff : Pin, run: () => (inQuick ? unpinQuick(path) : togglePin(path)) },
+      : { label: inQuick ? t('cmd.unpin') : t('cmd.pin'), icon: inQuick ? PinOff : Pin, run: () => togglePin(path) },
     { label: t('cmd.copyPathBtn'), icon: ClipboardCopy, run: () => copyText(path) }
   ];
   if (quickKey) {

@@ -1,9 +1,11 @@
 /* Short, plain wording for Settings and the newer menu entries. Loaded last, so it overrides en.base / en.extra. */
 export const enShort: Record<string, string> = {
+  'home.windows': 'Windows folders',
+  'home.quickEmpty': 'Pin folders with right-click > Pin to Quick access.',
   'cmd.openWithApp': 'Open with {name}',
   'settings.nativeMenu': 'Windows context menu',
   'settings.d.nativeMenu': 'Right-click one file or folder to get the menu of File Explorer',
-  'settings.d.nativeMenuOff': 'Experimental: not included in this build',
+  'settings.d.nativeMenuOff': 'Not available in this build',
   'menu.more': 'More options',
   'cmd.addDock': 'Add to Dock',
   'settings.d.effect.acrylicAlt': 'Frosted glass with a deeper tint.',

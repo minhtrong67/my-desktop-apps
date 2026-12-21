@@ -27,10 +27,10 @@ export default function App() {
     return () => { mq.removeEventListener("change", onMq); window.removeEventListener("resize", onResize); };
   });
   const dark = createMemo(() => { settings(); const th = getS("theme"); return th === "dark" || (th === "system" && sysDark()); });
-  createEffect(() => [dark(), getS("accent"), getS("density"), getS("theme"), getS("effect")] as const, ([d, a, dens, th, ef]) => {
+  createEffect(() => [dark(), getS("accent"), getS("density"), getS("theme")] as const, ([d, a, dens, th]) => {
     const r = document.documentElement;
     r.dataset.theme = d ? "dark" : "light"; r.dataset.density = dens; r.style.setProperty("--accent", a);
-    applyWindow(th, ef);
+    applyWindow(th);
   });
   const go = (id: string) => { setPage(id); if (window.innerWidth < 820) setCollapsed(true); };
   const b = () => battery();

@@ -9,13 +9,14 @@ import {
   type ReactNode,
 } from "react";
 import { api, errText, onProgress, type Opened, type Progress, type ScanSummary } from "./api";
-import { useT } from "./settings";
+import { useSettings, useT } from "./settings";
+import { translate } from "./i18n";
 
 // ---------- toasts ----------
 
 export interface Toast {
   id: number;
-  kind: "ok" | "error" | "info";
+  kind: "ok" | "error" | "info" | "critical";
   text: string;
 }
 
@@ -50,15 +51,32 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [progress, setProgress] = useState<Progress | null>(null);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const t = useT();
+  const { lang } = useSettings();
   const nextId = useRef(1);
   const scanRef = useRef<Scan | null>(null);
   scanRef.current = scan;
 
-  const toast = useCallback((kind: Toast["kind"], text: string) => {
-    const id = nextId.current++;
-    setToasts((t) => [...t.slice(-3), { id, kind, text }]);
-    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), kind === "error" ? 6000 : 3500);
-  }, []);
+  const timers = useRef(new Map<string, number>());
+  const toast = useCallback(
+    (kind: Toast["kind"], raw: string) => {
+      const text = translate(lang, raw);
+      // One toast per message: repeats refresh the existing one instead of stacking.
+      const key = `${kind}:${text}`;
+      window.clearTimeout(timers.current.get(key));
+      setToasts((list) => {
+        const rest = list.filter((x) => `${x.kind}:${x.text}` !== key);
+        return [...rest.slice(-2), { id: nextId.current++, kind, text }];
+      });
+      timers.current.set(
+        key,
+        window.setTimeout(() => {
+          timers.current.delete(key);
+          setToasts((list) => list.filter((x) => `${x.kind}:${x.text}` !== key));
+        }, kind === "critical" ? 9000 : kind === "error" ? 6000 : 3500),
+      );
+    },
+    [lang],
+  );
 
   useEffect(() => {
     let off: (() => void) | undefined;
@@ -116,8 +134,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
 }
 
 /** Subscribes to progress events of one task. */
-export function useTaskProgress(task: string, active: boolean): Progress | null {
-  const [p, setP] = useState<Progress | null>(null);
+export function useTaskProgress(task: string, active: boolean): (Progress & { n: number }) | null {
+  const [p, setP] = useState<(Progress & { n: number }) | null>(null);
   useEffect(() => {
     if (!active) {
       setP(null);
@@ -125,8 +143,11 @@ export function useTaskProgress(task: string, active: boolean): Progress | null 
     }
     let off: (() => void) | undefined;
     let dead = false;
+    let n = 0;
     onProgress((e) => {
-      if (e.task === task) setP(e);
+      if (e.task !== task) return;
+      if (e.done === true) n++;
+      setP({ ...e, n });
     }).then((f) => (dead ? f() : (off = f)));
     return () => {
       dead = true;

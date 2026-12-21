@@ -1,9 +1,11 @@
 /* Chữ ngắn gọn cho Cài đặt và các mục menu mới. Nạp sau cùng nên ghi đè vi.base / vi.extra. */
 export const viShort: Record<string, string> = {
+  'home.windows': 'Thư mục Windows',
+  'home.quickEmpty': 'Ghim thư mục bằng chuột phải > Pin to Quick access.',
   'cmd.openWithApp': 'Mở bằng {name}',
   'settings.nativeMenu': 'Menu chuột phải của Windows',
   'settings.d.nativeMenu': 'Bấm chuột phải một tệp hoặc thư mục để hiện menu gốc của Explorer',
-  'settings.d.nativeMenuOff': 'Thử nghiệm: bản build này chưa có',
+  'settings.d.nativeMenuOff': 'Bản build này không có',
   'menu.more': 'Tùy chọn khác',
   'cmd.addDock': 'Thêm vào Dock',
   'settings.d.effect.acrylicAlt': 'Kính mờ với tông màu đậm hơn.',

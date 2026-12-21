@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
+import { usePageActive } from "../lib/page";
 import { api, errText, pickFolder, type Drive, type ScanSummary } from "../lib/api";
 import { useApp } from "../lib/app";
 import { useT } from "../lib/settings";
 import { fmtDate, fmtSize, pct } from "../lib/format";
-import { Bar, Empty, PageHead, Ring, Section, Tile } from "../components/ui";
+import { Bar, Empty, PageHead, Ring, Section, Tile , Loading } from "../components/ui";
 import { Broom, Clock, Disk, FolderOpen, Play, Recycle, Search } from "../components/icons";
 
 export default function Overview() {
@@ -13,7 +14,9 @@ export default function Overview() {
   const [recent, setRecent] = useState<ScanSummary[]>([]);
   const [bin, setBin] = useState<{ size: number; items: number } | null>(null);
 
+  const active = usePageActive();
   useEffect(() => {
+    if (!active) return;
     api.drives().then(setDrives).catch((e) => toast("error", errText(e)));
     api.historyList().then((l) => setRecent(l.slice(0, 4))).catch(() => {});
     api.systemInfo().then((s) => setBin({ size: s.recycle_size, items: s.recycle_items })).catch(() => {});
@@ -70,7 +73,7 @@ export default function Overview() {
         )}
 
         <Section title={t("Drives")}>
-          {drives === null ? null : drives.length === 0 ? (
+          {drives === null ? <Loading /> : drives.length === 0 ? (
             <Empty icon={<Disk />} title={t("No drives found")} />
           ) : (
             <div className="grid grid-3">

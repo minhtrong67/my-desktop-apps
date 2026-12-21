@@ -40,6 +40,7 @@ const vi: Record<string, string> = {
   "Apply": "Áp dụng", "Copy image": "Sao chép ảnh", "Pin to screen": "Ghim lên màn hình", "Close pin": "Đóng ghim", "Windows 11 22H2 or later required for Mica": "Cần Windows 11 22H2 trở lên để dùng Mica",
   "Shortcut conflict": "Xung đột phím tắt", "Shortcuts are paused": "Phím tắt đang tạm dừng", "Key": "Phím", "Screenshot (Win+Shift+S)": "Chụp màn hình",
   "Screenshot (PrtScn)": "Chụp màn hình (PrtScn)", "Screen recording ": "Quay màn hình", "Active window (Alt+PrtScn)": "Cửa sổ đang hoạt động (Alt+PrtScn)",
+  "Instant capture": "Chụp tức thì", "Releasing the mouse copies or saves right away, without the toolbar or markup.": "Thả chuột là sao chép/lưu ngay, không hiện thanh công cụ hay chú thích.", "Record the screen to MP4": "Quay màn hình ra MP4",
   "Open image": "Mở ảnh", "Save as": "Lưu thành", "Image size": "Kích thước ảnh", "No image loaded": "Chưa có ảnh", "Pick a color": "Chọn màu",
 };
 

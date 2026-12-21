@@ -120,7 +120,7 @@ export default function Diagnostics() {
               <div><div class="shead" style={{ "margin-top": "0" }}>{t("installed")}</div>
                 <For each={report()!.batteries}>{(r) => <div class="kv"><span>{r[0]}</span><span>{r[1]}</span></div>}</For></div>
               <div><div class="shead" style={{ "margin-top": "0" }}>{t("winCapHistory")}</div>
-                <LineChart data={cap()} unit="mWh" color="var(--warn)" empty={t("reportEmptySub")} height={190} format={(v) => `${Math.round(v / 1000)}k`} />
+                <LineChart data={cap()} unit="mWh" color="var(--warn)" empty={t("reportEmptySub")} height={190} format={(v) => `${(v / 1000).toFixed(1)}k`} />
                 <For each={report()!.capacityHistory.slice(-4)}>{(r) => <div class="kv"><span>{r.period}</span><span>{fmt.mwh(r.full)} / {fmt.mwh(r.design)}</span></div>}</For></div>
             </div>
             <Show when={report()!.recentUsage.length}>

@@ -1,6 +1,6 @@
 use serde::Serialize;
 use serde_json::Value;
-use std::process::Command;
+use std::{process::Command, sync::Mutex};
 
 #[derive(Serialize, Clone, Default)]
 #[serde(rename_all = "camelCase")]
@@ -49,13 +49,30 @@ fn str_of(v: &Value, k: &str) -> Option<String> {
     v.get(k).and_then(|x| x.as_str()).map(|s| s.trim().to_string()).filter(|s| !s.is_empty())
 }
 
-const WMI_SCRIPT: &str = r#"$ErrorActionPreference='SilentlyContinue'
+const STATIC_SCRIPT: &str = r#"$ErrorActionPreference='SilentlyContinue'
 $s=Get-CimInstance -Namespace root/wmi -ClassName BatteryStaticData|Select-Object -First 1
 $f=Get-CimInstance -Namespace root/wmi -ClassName BatteryFullChargedCapacity|Select-Object -First 1
-$t=Get-CimInstance -Namespace root/wmi -ClassName BatteryStatus|Select-Object -First 1
 $c=Get-CimInstance -Namespace root/wmi -ClassName BatteryCycleCount|Select-Object -First 1
 $w=Get-CimInstance Win32_Battery|Select-Object -First 1
-[pscustomobject]@{design=$s.DesignedCapacity;maker=$s.ManufactureName;name=$s.DeviceName;serial=$s.SerialNumber;full=$f.FullChargedCapacity;remaining=$t.RemainingCapacity;voltage=$t.Voltage;charge=$t.ChargeRate;discharge=$t.DischargeRate;cycles=$c.CycleCount;chem=$w.Chemistry}|ConvertTo-Json -Compress"#;
+[pscustomobject]@{design=$s.DesignedCapacity;maker=$s.ManufactureName;name=$s.DeviceName;serial=$s.SerialNumber;full=$f.FullChargedCapacity;cycles=$c.CycleCount;chem=$w.Chemistry}|ConvertTo-Json -Compress"#;
+
+const DYN_SCRIPT: &str = r#"$ErrorActionPreference='SilentlyContinue'
+$t=Get-CimInstance -Namespace root/wmi -ClassName BatteryStatus|Select-Object -First 1
+[pscustomobject]@{remaining=$t.RemainingCapacity;voltage=$t.Voltage;charge=$t.ChargeRate;discharge=$t.DischargeRate}|ConvertTo-Json -Compress"#;
+
+static STATIC: Mutex<Option<(i64, Value)>> = Mutex::new(None);
+static DYN: Mutex<Option<(i64, Value)>> = Mutex::new(None);
+
+/// Runs a PowerShell script and caches its JSON result, so the costly process start is not repeated on every poll.
+fn cached_script(cache: &Mutex<Option<(i64, Value)>>, script: &str, max_age: i64, force: bool) -> Result<Value, String> {
+    let t = now();
+    if let Ok(g) = cache.lock() {
+        if let Some((at, v)) = g.as_ref() { if !force && t - *at < max_age { return Ok(v.clone()); } }
+    }
+    let v = powershell(script).and_then(|s| serde_json::from_str::<Value>(&s).map_err(|e| e.to_string()))?;
+    if let Ok(mut g) = cache.lock() { *g = Some((t, v.clone())); }
+    Ok(v)
+}
 
 #[cfg(windows)]
 fn power_status() -> Result<(Option<u32>, Option<bool>, Option<u32>, bool, bool), String> {
@@ -72,31 +89,33 @@ fn power_status() -> Result<(Option<u32>, Option<bool>, Option<u32>, bool, bool)
     Err("Battery monitoring is only implemented for Windows".into())
 }
 
-pub fn read() -> Result<Battery, String> {
+/// `force` re-reads live values (voltage, rate, charge); otherwise cached values up to 5 minutes old are reused.
+pub fn read(force: bool) -> Result<Battery, String> {
     let (pct, ac, mins, charging, no_battery) = power_status()?;
     let mut b = Battery { read_at: now(), ac_online: ac, percent: pct, remaining_minutes: mins, status: "unknown".into(), ..Default::default() };
     b.present = !no_battery;
     if !b.present { return Ok(b); }
     b.status = if charging { "charging" } else if ac == Some(true) && pct == Some(100) { "full" }
         else if ac == Some(true) { "notCharging" } else if ac == Some(false) { "discharging" } else { "unknown" }.into();
-    match powershell(WMI_SCRIPT).and_then(|s| serde_json::from_str::<Value>(&s).map_err(|e| e.to_string())) {
-        Ok(v) => {
-            b.design_capacity = u32_of(&v, "design");
-            b.full_charge_capacity = u32_of(&v, "full");
-            b.remaining_capacity = u32_of(&v, "remaining");
-            b.voltage = u32_of(&v, "voltage");
-            b.cycle_count = u32_of(&v, "cycles");
-            b.manufacturer = str_of(&v, "maker");
-            b.name = str_of(&v, "name");
-            b.serial = str_of(&v, "serial");
-            b.chemistry = u32_of(&v, "chem").and_then(|c| match c {
-                3 => Some("Lead Acid"), 4 => Some("Nickel Cadmium"), 5 => Some("Nickel Metal Hydride"),
-                6 => Some("Lithium-ion"), 7 => Some("Zinc Air"), 8 => Some("Lithium Polymer"), _ => None }).map(String::from);
-            b.rate = match (u32_of(&v, "charge"), u32_of(&v, "discharge")) {
-                (Some(c), _) => Some(c as i32), (_, Some(d)) => Some(-(d as i32)), _ => None };
-        }
-        Err(e) => b.errors.push(format!("Detailed battery data unavailable: {e}")),
+    let st = cached_script(&STATIC, STATIC_SCRIPT, 3600, false);
+    let dy = cached_script(&DYN, DYN_SCRIPT, 300, force);
+    if let Ok(v) = &st {
+        b.design_capacity = u32_of(v, "design");
+        b.full_charge_capacity = u32_of(v, "full");
+        b.cycle_count = u32_of(v, "cycles");
+        b.manufacturer = str_of(v, "maker");
+        b.name = str_of(v, "name");
+        b.serial = str_of(v, "serial");
+        b.chemistry = u32_of(v, "chem").and_then(|c| match c {
+            3 => Some("Lead Acid"), 4 => Some("Nickel Cadmium"), 5 => Some("Nickel Metal Hydride"),
+            6 => Some("Lithium-ion"), 7 => Some("Zinc Air"), 8 => Some("Lithium Polymer"), _ => None }).map(String::from);
     }
+    if let Ok(v) = &dy {
+        b.remaining_capacity = u32_of(v, "remaining");
+        b.voltage = u32_of(v, "voltage");
+        b.rate = match (u32_of(v, "charge"), u32_of(v, "discharge")) { (Some(c), _) => Some(c as i32), (_, Some(d)) => Some(-(d as i32)), _ => None };
+    }
+    if let (Err(e), Err(_)) = (&st, &dy) { b.errors.push(format!("Detailed battery data unavailable: {e}")); }
     if let Some(i) = crate::report::cached_info() {
         b.design_capacity = b.design_capacity.or(i.design);
         b.full_charge_capacity = b.full_charge_capacity.or(i.full);

@@ -332,6 +332,21 @@ async fn index_search(state: State<'_, AppState>, query: index::SearchQuery) -> 
 
 // ---------- cleanup ----------
 
+#[derive(serde::Serialize)]
+struct Blocked {
+    path: String,
+    reason: String,
+}
+
+/// Lists the paths that must never be deleted, so the UI can refuse before asking.
+#[tauri::command]
+fn guard_check(paths: Vec<String>) -> Vec<Blocked> {
+    paths
+        .into_iter()
+        .filter_map(|p| guard::blocked_reason(std::path::Path::new(&p)).map(|r| Blocked { path: p, reason: r.to_string() }))
+        .collect()
+}
+
 #[tauri::command]
 async fn cleanup_scan(app: AppHandle, state: State<'_, AppState>, download_days: u64) -> Res<Vec<cleanup::CleanupGroup>> {
     let cancel = state.begin("cleanup")?;
@@ -478,6 +493,7 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            guard_check,
             list_drives,
             system_info,
             accent_color,

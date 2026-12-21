@@ -62,7 +62,7 @@ export default function Dashboard() {
             <div class="grid g-4">
               {metric(Plug, t("source"), b().acOnline == null ? NA : b().acOnline ? t("ac") : t("bat"))}
               {metric(Gauge, t("voltage"), fmt.volt(b().voltage), fmt.mv(b().voltage))}
-              {metric(Activity, t("powerRate"), b().rate == null ? NA : fmt.watt(b().rate), b().rate == null ? undefined : b().rate! >= 0 ? t("charging2") : t("drawing"))}
+              {metric(Activity, t("powerRate"), b().rate == null ? NA : fmt.watt(b().rate), b().rate == null ? undefined : b().rate! >= 0 ? t("charging") : t("drawing"))}
               {metric(RefreshCcw, t("cycles"), b().cycleCount?.toLocaleString() ?? NA, b().cycleCount == null ? t("notReported") : undefined)}
             </div>
             <div class="grid g-hero">

@@ -1,3 +1,4 @@
 allowBuilds:
   esbuild: false
+# Lets pnpm install freshly published Tauri packages (avoids minimumReleaseAge errors).
 minimumReleaseAge: 0

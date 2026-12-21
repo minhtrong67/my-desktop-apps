@@ -27,7 +27,7 @@ button { cursor:default; }
 h1,h2,h3,p { margin:0; }
 
 .shell { display:flex; height:100%; }
-.nav-pane { width:264px; flex:none; display:flex; flex-direction:column; gap:2px; padding:10px 8px 10px; overflow-y:auto; overflow-x:hidden; transition:width .28s var(--ease); }
+.nav-pane { width:264px; flex:none; display:flex; flex-direction:column; gap:2px; padding:10px 8px 10px; overflow-y:auto; overflow-x:hidden; }
 .nav-pane.collapsed { width:56px; } .nav-pane.collapsed .lbl { opacity:0; width:0; }
 .lbl { white-space:nowrap; overflow:hidden; transition:opacity .2s; }
 .brand { display:flex; align-items:center; gap:12px; padding:6px 10px 14px; font-weight:600; font-size:15px; }
@@ -42,7 +42,7 @@ h1,h2,h3,p { margin:0; }
 
 .main { flex:1; min-width:0; display:flex; flex-direction:column; background:var(--layer); border-top-left-radius:8px; border-top:1px solid var(--stroke); border-left:1px solid var(--stroke); }
 :root[data-effect="none"] .main { background:color-mix(in srgb,var(--solid) 92%,var(--text)); }
-.scroll { flex:1; overflow-y:auto; overflow-x:hidden; padding:6px var(--pad) var(--pad); }
+.scroll { contain:layout style; flex:1; overflow-y:auto; overflow-x:hidden; padding:6px var(--pad) var(--pad); }
 .container { max-width:1180px; margin:0 auto; }
 .statusbar { display:flex; align-items:center; gap:18px; padding:7px var(--pad); border-top:1px solid var(--stroke); font-size:12px; color:var(--text2); flex-wrap:wrap; }
 .dot { width:8px; height:8px; border-radius:50%; background:var(--ok); display:inline-block; margin-right:6px; } .dot.off { background:var(--text3); }
@@ -51,10 +51,10 @@ h1,h2,h3,p { margin:0; }
 .phead h1 { font:600 28px/36px "Segoe UI Variable Display","Segoe UI Variable","Segoe UI",sans-serif; } .phead p { color:var(--text2); margin-top:2px; }
 .actions { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
 
-.page { animation:page .38s var(--ease) both; }
+.page { animation:page .3s var(--ease) both; }
 @keyframes page { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:none; } }
 @keyframes rise { from { opacity:0; transform:translateY(12px) scale(.985); } to { opacity:1; transform:none; } }
-.stagger>* { animation:rise .5s var(--ease) both; }
+.stagger>* { animation:rise .45s var(--ease) both; }
 .stagger>*:nth-child(2){animation-delay:.04s}.stagger>*:nth-child(3){animation-delay:.08s}.stagger>*:nth-child(4){animation-delay:.12s}
 .stagger>*:nth-child(5){animation-delay:.16s}.stagger>*:nth-child(6){animation-delay:.2s}.stagger>*:nth-child(7){animation-delay:.24s}.stagger>*:nth-child(n+8){animation-delay:.28s}
 
@@ -119,7 +119,7 @@ h1,h2,h3,p { margin:0; }
 .sw-acc { display:flex; gap:8px; } .sw-acc button { width:26px; height:26px; border-radius:50%; border:2px solid transparent; display:grid; place-items:center; color:#fff; transition:transform .15s; } .sw-acc button:hover { transform:scale(1.15); } .sw-acc button.on { border-color:var(--text); }
 
 .bar { height:10px; border-radius:5px; background:var(--stroke); overflow:hidden; } .bar i { display:block; height:100%; border-radius:5px; transition:width .9s var(--ease); }
-.scale { display:grid; grid-template-columns:30fr 10fr 10fr 10fr; gap:3px; height:8px; position:relative; margin:14px 0 6px; } .scale i { border-radius:4px; } .scale b { position:absolute; top:-6px; width:4px; height:20px; border-radius:2px; background:var(--text); transition:left .9s var(--ease); box-shadow:0 0 0 2px var(--pop); }
+.scale { display:grid; grid-template-columns:70fr 10fr 10fr 10fr; gap:3px; height:8px; position:relative; margin:14px 0 6px; } .scale i { border-radius:4px; } .scale b { position:absolute; top:-6px; width:4px; height:20px; border-radius:2px; background:var(--text); transition:left .9s var(--ease); box-shadow:0 0 0 2px var(--pop); }
 
 .skel { border-radius:8px; background:linear-gradient(90deg,var(--stroke),var(--card-hover),var(--stroke)); background-size:200% 100%; animation:sh 1.3s infinite; } @keyframes sh { to { background-position:-200% 0; } }
 .empty { text-align:center; padding:28px 12px; color:var(--text2); } .empty svg { color:var(--text3); margin-bottom:8px; }

@@ -14,15 +14,33 @@ export function useFileOps() {
   };
 }
 
+/** Refuses to continue when a path is a protected Windows location. Shows a serious warning. */
+export function useGuard() {
+  const { toast } = useApp();
+  const t = useT();
+  return async (paths: string[]): Promise<boolean> => {
+    try {
+      const blocked = await api.guardCheck(paths);
+      if (blocked.length === 0) return true;
+      toast("critical", t("Blocked: {path} is protected ({reason}). Deleting it could stop Windows from working.", { path: blocked[0].path, reason: t(blocked[0].reason) }));
+      return false;
+    } catch {
+      return true; // the backend still refuses protected paths when deleting
+    }
+  };
+}
+
 /** Confirm, then delete using the user's delete mode. Resolves true if anything was removed. */
 export function useDeleter() {
   const { toast } = useApp();
   const { settings } = useSettings();
   const t = useT();
   const [ask, node] = useConfirm();
+  const safe = useGuard();
 
   const remove = async (items: { path: string; size: number; kind?: "contents" | "path" }[]): Promise<boolean> => {
     if (!items.length) return false;
+    if (!(await safe(items.map((i) => i.path)))) return false;
     const total = items.reduce((s, i) => s + i.size, 0);
     const perm = settings.deleteMode === "permanent";
     const ok = await ask({

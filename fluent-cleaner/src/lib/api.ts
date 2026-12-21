@@ -252,6 +252,7 @@ export interface ChangeRow {
 const c = <T>(cmd: string, args?: Record<string, unknown>) => invoke<T>(cmd, args);
 
 export const api = {
+  guardCheck: (paths: string[]) => c<{ path: string; reason: string }[]>("guard_check", { paths }),
   drives: () => c<Drive[]>("list_drives"),
   systemInfo: () => c<SysInfo>("system_info"),
   accent: () => c<string | null>("accent_color"),

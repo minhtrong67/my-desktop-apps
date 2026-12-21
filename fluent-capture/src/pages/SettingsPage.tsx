@@ -97,7 +97,7 @@ export default function SettingsPage() {
           <Select value={settings().defaultMode} onChange={set("defaultMode")}
             options={[{ value: "rectangle", label: t("Rectangle") }, { value: "window", label: t("Window") }, { value: "screen", label: t("Full screen") }, { value: "freeform", label: t("Freeform") }]} />
         </Row>
-        <Row title={t("Quick Markup")} desc="Annotate right after selecting. When off, releasing the mouse completes the capture."><Switch checked={settings().quickMarkup} onChange={set("quickMarkup")} /></Row>
+        <Row title={t("Quick Markup")} desc="Annotate right after selecting. Turn off for instant capture: releasing the mouse completes the capture."><Switch checked={settings().quickMarkup} onChange={set("quickMarkup")} /></Row>
         <Row title={t("Automatically copy")}><Switch checked={settings().autoCopy} onChange={set("autoCopy")} /></Row>
         <Row title={t("Automatically save")}><Switch checked={settings().autoSave} onChange={set("autoSave")} /></Row>
         <Row title={t("Save folder")} desc={settings().saveDir}>

@@ -3,9 +3,10 @@ import { api, errText, pickFolder, type Hit, type IndexRoot, type SearchQuery } 
 import { useApp, useTaskProgress } from "../lib/app";
 import { useT } from "../lib/settings";
 import { baseName, fmtDate, fmtNum, fmtSize, parentDir } from "../lib/format";
-import { DataList, Empty, PageHead, Progress, SearchBox, Select, Seg, Spinner, Switch, Tabs, Tile, useConfirm, type Col } from "../components/ui";
+import { DataList, Empty, PageHead, ProgressInfo, SearchBox, Select, Seg, Switch, Tabs, Tile, useConfirm, useTaskEta, type Col , SkeletonList } from "../components/ui";
 import { FileTile } from "../components/visual";
 import { Disk, Plus, Refresh, Search, Stop, Trash } from "../components/icons";
+import { usePageActive } from "../lib/page";
 import { RowActions, useDeleter } from "../components/file-actions";
 
 const KINDS: Record<string, string[]> = {
@@ -27,6 +28,8 @@ export default function SearchPage() {
   const [building, setBuilding] = useState<number | null>(null);
   const prog = useTaskProgress("index", building !== null);
   const [ask, dialog] = useConfirm();
+  const bRoot = roots?.find((r) => r.id === building);
+  const eta = useTaskEta(building !== null, bRoot && bRoot.entries > 0 ? (prog?.count ?? 0) / bRoot.entries : null);
   const [tab, setTab] = useState<"search" | "places">("search");
 
   const [text, setText] = useState("");
@@ -58,9 +61,10 @@ export default function SearchPage() {
   useEffect(() => {
     if (roots && !hasIndex) setTab("places");
   }, [roots, hasIndex]);
+  const shown = usePageActive();
   useEffect(() => {
-    if (tab === "search") inputRef.current?.focus();
-  }, [tab]);
+    if (tab === "search" && shown) inputRef.current?.focus();
+  }, [tab, shown]);
 
   const run = useCallback(() => {
     const id = ++seq.current;
@@ -202,7 +206,7 @@ export default function SearchPage() {
       </PageHead>
 
       {roots === null ? (
-        <Empty icon={<Spinner big />} title={t("Loading…")} />
+        <SkeletonList rows={8} />
       ) : tab === "places" ? (
         <>
           {roots.length === 0 ? (
@@ -246,7 +250,11 @@ export default function SearchPage() {
                   </div>
                 ))}
               </div>
-              {building !== null && <Progress />}
+              {building !== null && (
+                <div className="card pad">
+                  <ProgressInfo eta={eta} hint={t("{n} items…", { n: fmtNum(prog?.count ?? 0) })} />
+                </div>
+              )}
             </>
           )}
         </>

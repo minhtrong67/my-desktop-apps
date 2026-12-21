@@ -14,32 +14,7 @@ export function vizColor(v: Viz, index: number): string {
   return PALETTE[index % PALETTE.length];
 }
 
-// ---------- sunburst ----------
-
-interface Arc {
-  v: Viz;
-  depth: number;
-  a0: number;
-  a1: number;
-  color: string;
-}
-
-function layoutArcs(root: Viz): Arc[] {
-  const out: Arc[] = [];
-  const walk = (v: Viz, depth: number, a0: number, a1: number, color: string) => {
-    if (depth > 0) out.push({ v, depth, a0, a1, color });
-    if (!v.children.length || v.size <= 0) return;
-    let cur = a0;
-    v.children.forEach((c, i) => {
-      const span = ((a1 - a0) * c.size) / v.size;
-      const col = depth === 0 ? vizColor(c, i) : c.kind !== 0 ? vizColor(c, 0) : color;
-      if (span > 0.004) walk(c, depth + 1, cur, cur + span, col);
-      cur += span;
-    });
-  };
-  walk(root, 0, 0, Math.PI * 2, GREY);
-  return out;
-}
+// ---------- pie ----------
 
 function arcPath(cx: number, cy: number, r0: number, r1: number, a0: number, a1: number): string {
   if (a1 - a0 >= Math.PI * 2 - 1e-4) a1 = a0 + Math.PI * 2 - 1e-4;
@@ -52,59 +27,87 @@ function arcPath(cx: number, cy: number, r0: number, r1: number, a0: number, a1:
   return `M${x0},${y0}A${r1},${r1} 0 ${large} 1 ${x1},${y1}L${x2},${y2}A${r0},${r0} 0 ${large} 0 ${x3},${y3}Z`;
 }
 
-export function Sunburst({ data, onOpen, onUp, canGoUp }: { data: Viz; onOpen: (id: number) => void; onUp: () => void; canGoUp: boolean }) {
+/** Pie chart of the items in the current folder. Click a folder slice to open it. */
+export function Pie({ data, onOpen, onUp, canGoUp }: { data: Viz; onOpen: (id: number) => void; onUp: () => void; canGoUp: boolean }) {
   const t = useT();
-  const arcs = useMemo(() => layoutArcs(data), [data]);
-  const tip = useTip();
-  const levels = Math.max(4, ...arcs.map((a) => a.depth));
+  const [hover, setHover] = useState<number | null>(null);
   const size = 600;
   const c = size / 2;
-  const hole = 74;
-  const ring = (c - 8 - hole) / levels;
+  const R = 270;
+  const hole = 118;
+
+  const slices = useMemo(() => {
+    let cur = 0;
+    return data.children
+      .filter((v) => v.size > 0)
+      .map((v, i) => {
+        const span = (v.size / Math.max(1, data.size)) * Math.PI * 2;
+        const s = { v, i, a0: cur, a1: cur + span };
+        cur += span;
+        return s;
+      });
+  }, [data]);
+  const h = hover != null ? slices.find((x) => x.i === hover) : null;
 
   return (
     <div className="viz-box">
-      <svg viewBox={`0 0 ${size} ${size}`} style={{ height: "100%", width: "100%", maxWidth: 680 }}>
-        {arcs.map((a, i) => {
-          const r0 = hole + (a.depth - 1) * ring;
-          const r1 = r0 + ring - 1.5;
-          const link = a.v.kind === 0 && a.v.id !== data.id;
+      <svg viewBox={`0 0 ${size} ${size}`} style={{ height: "100%", width: "100%", maxWidth: 640 }}>
+        {slices.map((s) => {
+          const link = s.v.kind === 0 && s.v.id !== data.id;
+          const mid = (s.a0 + s.a1) / 2;
+          const on = hover === s.i;
+          const dx = on ? Math.sin(mid) * 7 : 0;
+          const dy = on ? -Math.cos(mid) * 7 : 0;
+          const share = (s.a1 - s.a0) / (Math.PI * 2);
+          const rm = (R + hole) / 2;
           return (
-            <path
-              key={i}
-              d={arcPath(c, c, r0, r1, a.a0, a.a1)}
-              fill={a.color}
-              fillOpacity={a.v.kind !== 0 ? 0.75 : Math.max(0.42, 1 - (a.depth - 1) * 0.17)}
-              stroke="var(--card-solid)"
-              strokeWidth="1.2"
-              style={{ cursor: link ? "pointer" : "default", transition: "fill-opacity 0.1s" }}
-              onClick={() => link && onOpen(a.v.id)}
-              onMouseMove={(e) =>
-                tip.show(
-                  e,
-                  <div>
-                    <b>{a.v.name}</b>
-                    <div className="muted">
-                      {fmtSize(a.v.size)} · {pct(a.v.size, data.size).toFixed(1)}%
-                    </div>
-                  </div>,
-                )
-              }
-              onMouseLeave={tip.hide}
-            />
+            <g key={s.i} transform={`translate(${dx} ${dy})`} style={{ transition: "transform 0.12s" }}>
+              <path
+                d={arcPath(c, c, hole, R, s.a0, s.a1)}
+                fill={vizColor(s.v, s.i)}
+                fillOpacity={s.v.kind !== 0 ? 0.8 : 1}
+                stroke="var(--card-solid)"
+                strokeWidth="2.5"
+                strokeLinejoin="round"
+                style={{ cursor: link ? "pointer" : "default" }}
+                onClick={() => link && onOpen(s.v.id)}
+                onMouseEnter={() => setHover(s.i)}
+                onMouseLeave={() => setHover(null)}
+              />
+              {share >= 0.05 && (
+                <text x={c + rm * Math.sin(mid)} y={c - rm * Math.cos(mid) + 5} textAnchor="middle" fill="#fff" fontSize="15" fontWeight="600" pointerEvents="none" style={{ textShadow: "0 1px 3px rgba(0,0,0,.45)" }}>
+                  {Math.round(share * 100)}%
+                </text>
+              )}
+            </g>
           );
         })}
-        <g style={{ cursor: canGoUp ? "pointer" : "default" }} onClick={() => canGoUp && onUp()}>
-          <circle cx={c} cy={c} r={hole - 6} fill="var(--card-solid)" stroke="var(--stroke-strong)" />
-          <text x={c} y={c - 2} textAnchor="middle" fill="var(--text)" fontSize="22" fontWeight="600">
-            {fmtSize(data.size)}
-          </text>
-          <text x={c} y={c + 20} textAnchor="middle" fill="var(--text-2)" fontSize="12">
-            {canGoUp ? t("Back") : t("Total")}
-          </text>
+        <g style={{ cursor: canGoUp && !h ? "pointer" : "default" }} onClick={() => canGoUp && !h && onUp()}>
+          <circle cx={c} cy={c} r={hole - 10} fill="var(--card-solid)" />
+          {h ? (
+            <>
+              <text x={c} y={c - 14} textAnchor="middle" fill="var(--text)" fontSize="19" fontWeight="600">
+                {h.v.name.length > 16 ? h.v.name.slice(0, 15) + "…" : h.v.name}
+              </text>
+              <text x={c} y={c + 14} textAnchor="middle" fill="var(--text)" fontSize="24" fontWeight="600">
+                {fmtSize(h.v.size)}
+              </text>
+              <text x={c} y={c + 36} textAnchor="middle" fill="var(--text-2)" fontSize="13">
+                {pct(h.v.size, data.size).toFixed(1)}%
+              </text>
+            </>
+          ) : (
+            <>
+              <text x={c} y={c + 4} textAnchor="middle" fill="var(--text)" fontSize="28" fontWeight="600">
+                {fmtSize(data.size)}
+              </text>
+              <text x={c} y={c + 28} textAnchor="middle" fill="var(--text-2)" fontSize="13">
+                {canGoUp ? "← " + t("Back") : t("Total")}
+              </text>
+            </>
+          )}
         </g>
       </svg>
-      {tip.el}
     </div>
   );
 }

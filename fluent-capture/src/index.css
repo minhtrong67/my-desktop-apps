@@ -18,6 +18,7 @@
   --on-accent: #ffffff;
   --danger: #c42b1c;
   --ok: #107c10;
+  --tint: rgba(243, 243, 243, 0.45);
   --shadow: 0 8px 24px rgba(0, 0, 0, 0.14), 0 1px 3px rgba(0, 0, 0, 0.1);
   --font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --font-display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
@@ -40,6 +41,7 @@
   --on-accent: #003350;
   --danger: #ff99a4;
   --ok: #6ccb5f;
+  --tint: rgba(32, 32, 32, 0.62);
   --shadow: 0 8px 28px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.4);
 }
 
@@ -54,6 +56,8 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 .selectable { user-select: text; }
+/* neutral veil over Mica so a coloured wallpaper does not tint the whole window */
+.mica-tint { background: var(--tint); }
 ::-webkit-scrollbar { width: 12px; height: 12px; }
 ::-webkit-scrollbar-thumb { background: var(--text3); border-radius: 8px; border: 3px solid transparent; background-clip: content-box; opacity: .5; }
 ::-webkit-scrollbar-thumb:hover { background-color: var(--text2); }

@@ -23,3 +23,11 @@ Place this folder in your Desktop monorepo; the root `Cargo.toml` (`members = ["
 ## Version notes
 - npm `@tauri-apps/*` packages are pinned to the same minor as the crates in the shared workspace `Cargo.lock` (tauri 2.12, plugin-dialog 2.8). If you later run `cargo update`, bump the npm packages to the same minors.
 - `rusqlite` is 0.37 to match the other workspace members that bundle SQLite (only one `libsqlite3-sys` version may exist in a workspace).
+
+## Screenshots
+Rendered with sample data (not a real device).
+
+| | |
+|---|---|
+| ![Dashboard](screenshots/01-dashboard.png) | ![Battery Health](screenshots/02-battery-health.png) |
+| ![History](screenshots/03-battery-history.png) | ![Diagnostics](screenshots/04-diagnostics.png) |

@@ -3,6 +3,7 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useContext,
   useRef,
   useState,
   type CSSProperties,
@@ -10,7 +11,9 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { useApp } from "../lib/app";
+import { PageActive } from "../lib/page";
 import { useT } from "../lib/settings";
+import { fmtDuration } from "../lib/format";
 import { ArrowDown, ArrowUp, Check, ChevronDown, Minus } from "./icons";
 
 // ---------- tabs / segmented ----------
@@ -501,5 +504,103 @@ export function SettingRow({ title, desc, children }: { title: string; desc?: st
       </div>
       {children}
     </div>
+  );
+}
+
+// ---------- progress with percent and time left ----------
+
+/** Elapsed time, percent and an estimate of the time left. `fraction` is 0..1, or null when unknown. */
+export function useTaskEta(active: boolean, fraction: number | null) {
+  const start = useRef(0);
+  const [now, setNow] = useState(0);
+  useEffect(() => {
+    if (!active) return;
+    start.current = Date.now();
+    setNow(Date.now());
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [active]);
+  const elapsed = active && start.current ? Math.max(0, (now - start.current) / 1000) : 0;
+  const f = fraction == null ? null : Math.min(0.99, Math.max(0, fraction));
+  const left = f != null && f > 0.03 && elapsed > 2 ? (elapsed * (1 - f)) / f : null;
+  return { elapsed, percent: f == null ? null : f * 100, left };
+}
+
+export const fmtLeft = (s: number) => (s < 60 ? `${Math.max(5, Math.round(s / 5) * 5)} s` : s < 3600 ? `${Math.round(s / 60)} min` : `${(s / 3600).toFixed(1)} h`);
+
+export function ProgressInfo({ eta, hint }: { eta: { elapsed: number; percent: number | null; left: number | null }; hint?: string }) {
+  const t = useT();
+  return (
+    <div className="stack" style={{ gap: 6 }}>
+      <Progress value={eta.percent} />
+      <div className="row faint num">
+        <span className="grow">{eta.percent != null ? t("{n}% done", { n: Math.round(eta.percent) }) : `${t("Elapsed")} ${fmtDuration(eta.elapsed * 1000)}`}</span>
+        <span>{eta.percent == null ? "" : eta.left != null ? t("About {t} left", { t: fmtLeft(eta.left) }) : t("Estimating…")}</span>
+      </div>
+      {hint && <div className="faint ell">{hint}</div>}
+    </div>
+  );
+}
+
+/** Centered card shown while a page is loading or scanning. */
+export function ScanCard({ title, text, eta, hint, onStop }: { title: string; text?: string; eta: { elapsed: number; percent: number | null; left: number | null }; hint?: string; onStop?: () => void }) {
+  const t = useT();
+  return (
+    <div className="card pad stack fade-in" style={{ margin: "auto", width: "min(520px, 100%)", gap: 16, padding: 24 }}>
+      <div className="row" style={{ gap: 14 }}>
+        <Spinner big />
+        <div className="grow" style={{ minWidth: 0 }}>
+          <h2>{title}</h2>
+          {text && <div className="muted ell">{text}</div>}
+        </div>
+      </div>
+      <ProgressInfo eta={eta} hint={hint} />
+      {onStop && (
+        <div>
+          <button className="btn" onClick={onStop}>
+            {t("Stop")}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ---------- loading ----------
+
+/** Centered loading circle. */
+export function Loading({ fill = false }: { fill?: boolean }) {
+  return (
+    <div className={"loading fade-in" + (fill ? " fill" : "")} aria-busy="true" role="status">
+      <span className="spinner big" />
+    </div>
+  );
+}
+
+export function SkeletonList(_: { rows?: number; icon?: boolean }) {
+  return <Loading />;
+}
+
+export function Skeleton(_: { w?: number | string; h?: number | string; r?: number; style?: CSSProperties }) {
+  return <Loading />;
+}
+
+export function PageSkeleton() {
+  return <Loading fill />;
+}
+
+/** Keeps every visited view mounted so its data and scroll position survive switching away. */
+export function KeepAlive({ active, views }: { active: string; views: Record<string, () => ReactNode> }) {
+  const parent = useContext(PageActive);
+  const [seen, setSeen] = useState<string[]>([active]);
+  if (!seen.includes(active)) setSeen([...seen, active]);
+  return (
+    <>
+      {seen.map((k) => (
+        <div key={k} className="ka" hidden={k !== active}>
+          <PageActive.Provider value={parent && k === active}>{views[k]?.()}</PageActive.Provider>
+        </div>
+      ))}
+    </>
   );
 }

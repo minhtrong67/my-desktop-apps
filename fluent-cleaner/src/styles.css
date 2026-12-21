@@ -350,4 +350,18 @@ kbd { font-family: "Cascadia Mono", Consolas, monospace; font-size: 0.9em; paddi
 .set-row .t .d { color: var(--text-3); font-size: 0.95em; }
 .kv { display: grid; grid-template-columns: 110px 1fr; gap: 6px 14px; }
 
-.page-host { flex: 1; min-height: 0; display: flex; flex-direction: column; animation: fade 0.16s ease-out; }
+.page-host { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.page-host[hidden], .ka[hidden] { display: none; }
+.ka { display: contents; }
+.toast.critical { background: color-mix(in srgb, var(--danger) 18%, var(--card-solid)); border: 1px solid var(--danger); max-width: 420px; font-weight: 600; }
+.toast.critical i { background: var(--danger); width: 5px; }
+
+.skel { display: block; position: relative; overflow: hidden; background: var(--hover); flex: none; }
+.skel::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--text) 9%, transparent), transparent); animation: shimmer 1.3s ease-in-out infinite; will-change: transform; }
+@keyframes shimmer { to { transform: translateX(100%); } }
+.skel-list { overflow: hidden; }
+.skel-head { display: flex; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--stroke); }
+.skel-row { display: flex; align-items: center; gap: 12px; padding: 10px 16px; height: 52px; }
+
+.loading { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 260px; padding: 48px 0; }
+.loading.fill { height: 100%; min-height: 0; flex: 1; }

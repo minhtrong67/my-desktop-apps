@@ -17,7 +17,7 @@ type Res<T> = Result<T, String>;
 fn e<E: ToString>(x: E) -> String { x.to_string() }
 
 #[tauri::command]
-async fn get_battery() -> Res<battery::Battery> { tauri::async_runtime::spawn_blocking(battery::read).await.map_err(e)? }
+async fn get_battery() -> Res<battery::Battery> { tauri::async_runtime::spawn_blocking(|| battery::read(true)).await.map_err(e)? }
 
 #[tauri::command]
 fn get_snapshots(st: State<AppState>, since: i64, until: Option<i64>) -> Res<Vec<db::Snapshot>> {
@@ -163,8 +163,17 @@ async fn get_system_info() -> Res<SysInfo> {
     }).await.map_err(e)
 }
 
+/// Shows the main window, creating it again if it was closed to the tray (the web view is released while hidden to save memory).
 fn show_main(app: &AppHandle) {
-    if let Some(w) = app.get_webview_window("main") { let _ = w.show(); let _ = w.unminimize(); let _ = w.set_focus(); }
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.show(); let _ = w.unminimize(); let _ = w.set_focus();
+        return;
+    }
+    if let Some(cfg) = app.config().app.windows.first() {
+        if let Ok(b) = tauri::WebviewWindowBuilder::from_config(app, cfg) {
+            if let Ok(w) = b.build() { let _ = w.set_focus(); }
+        }
+    }
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -179,7 +188,7 @@ pub fn run() {
             let _ = report::DIR.set(dir.clone());
             app.manage(AppState { db: Mutex::new(db::open(&dir.join("battery.db"))?) });
             let start_min = db::setting(&app.state::<AppState>().db.lock().unwrap(), "startMinimized", "false") == "true";
-            if !start_min { if let Some(w) = app.get_webview_window("main") { let _ = w.show(); } }
+            if !start_min { show_main(app.handle()); }
             let show = MenuItem::with_id(app, "show", "Show", true, None::<&str>)?;
             let hide = MenuItem::with_id(app, "hide", "Hide", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
@@ -191,7 +200,7 @@ pub fn run() {
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, ev| match ev.id.as_ref() {
                     "show" => show_main(app),
-                    "hide" => { if let Some(w) = app.get_webview_window("main") { let _ = w.hide(); } }
+                    "hide" => { if let Some(w) = app.get_webview_window("main") { let _ = w.close(); } }
                     "quit" => app.exit(0),
                     _ => {}
                 })
@@ -204,18 +213,24 @@ pub fn run() {
             std::thread::spawn(move || {
                 if report::generate().is_ok() {
                     use tauri::Emitter;
-                    if let Ok(b) = battery::read() { let _ = warm.emit("battery-updated", &b); }
+                    if let Ok(b) = battery::read(true) { let _ = warm.emit("battery-updated", &b); }
                 }
             });
             Ok(())
         })
         .on_window_event(|w, ev| {
-            if let tauri::WindowEvent::CloseRequested { api, .. } = ev {
+            if let tauri::WindowEvent::CloseRequested { .. } = ev {
                 let to_tray = db::setting(&w.state::<AppState>().db.lock().unwrap(), "closeTray", "true") == "true";
-                if to_tray { api.prevent_close(); let _ = w.hide(); }
+                if !to_tray { w.app_handle().exit(0); }
             }
         })
         .invoke_handler(tauri::generate_handler![get_battery, get_snapshots, get_sessions, get_settings, set_setting, clear_history, export_history, write_text, get_report, open_report, save_report_copy, get_system_info, export_pdf, backup_data, restore_data, save_diagnostic, get_diagnostics])
-        .run(tauri::generate_context!())
-        .expect("error while running Fluent Battery");
+        .build(tauri::generate_context!())
+        .expect("error while building Fluent Battery")
+        .run(|_app, event| {
+            // Closing the last window only releases the web view; monitoring keeps running from the tray.
+            if let tauri::RunEvent::ExitRequested { api, code, .. } = event {
+                if code.is_none() { api.prevent_exit(); }
+            }
+        });
 }

@@ -41,7 +41,7 @@ export default function Home() {
   );
 
   return (
-    <div class="flex h-full">
+    <div class="flex h-full mica-tint">
       <nav class="w-[232px] flex-none flex flex-col p-3 gap-1">
         <div class="flex items-center gap-2.5 px-2 py-3 mb-2">
           <img src="/app-icon.png" alt="" width="26" height="26" class="rounded-md" />

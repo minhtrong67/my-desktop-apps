@@ -172,7 +172,7 @@ export default function Editor() {
   );
 
   return (
-    <div class="flex flex-col h-full">
+    <div class="flex flex-col h-full mica-tint">
       <div class="flex flex-wrap items-center gap-0.5 px-2 pt-2 pb-1">
         <IconBtn icon="image" title={`${t("Open image")} (Ctrl+O)`} onClick={() => void openFile()} />
         <IconBtn icon="save" title={`${t("Save as…")} (Ctrl+S)`} onClick={() => void saveAs()} disabled={!view()} />

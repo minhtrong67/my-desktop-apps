@@ -3,7 +3,7 @@ import { api, errText, type ChangeRow, type StartupEntry, type SysInfo } from ".
 import { useApp } from "../lib/app";
 import { useT } from "../lib/settings";
 import { fmtDate, fmtSize, pct } from "../lib/format";
-import { Badge, Bar, DataList, Empty, PageHead, Spinner, Switch, Tabs, Tile, useConfirm, type Col } from "../components/ui";
+import { Badge, Bar, DataList, Empty, PageHead, Switch, Tabs, Tile, useConfirm, type Col , SkeletonList } from "../components/ui";
 import { AppIcon } from "../components/visual";
 import { Bolt, Clock, Cpu, Disk, Recycle, Rocket, Undo } from "../components/icons";
 
@@ -172,7 +172,7 @@ export default function Optimize() {
             </button>
           </div>
           {startup === null ? (
-            <Empty icon={<Spinner big />} title={t("Loading…")} />
+            <SkeletonList rows={6} />
           ) : (
             <DataList cols={startCols} rows={startup} rowKey={(s) => s.id} rowHeight={52} empty={<Empty icon={<Rocket />} title={t("No startup apps")} />} />
           )}
@@ -217,7 +217,7 @@ export default function Optimize() {
 
       {tab === "system" &&
         (!info ? (
-          <Empty icon={<Spinner big />} title={t("Loading…")} />
+          <SkeletonList rows={6} />
         ) : (
           <div className="stack">
             <div className="card pad" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: 16 }}>
