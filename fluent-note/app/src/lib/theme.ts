@@ -239,50 +239,16 @@ export function buildScheme(seed: string, dark: boolean): Record<string, string>
   return out;
 }
 
-/* ---------------------------------------------------------------- window effects
- * With a native backdrop the window is transparent and Windows paints the material behind the page.
- *   mica     - solid content on the wallpaper-tinted material
- *   micaAlt  - the same material, with a darker title area (tabbed Mica)
- *   acrylic  - translucent, blurred surfaces
- *   smoke    - a dark translucent layer over the desktop, the same in light and dark mode (so it always uses the dark palette) */
-export type WindowEffectId = "mica" | "micaAlt" | "acrylic" | "smoke";
-
-const EFFECT_EXTRAS = ["--fl-header-bg"];
-
-function effectVars(effect: WindowEffectId, dark: boolean): Record<string, string> {
-  switch (effect) {
-    case "micaAlt":
-      return dark
-        ? { "--fl-header-bg": "rgba(0,0,0,0.26)", "--fl-stroke": "#444444" }
-        : { "--fl-header-bg": "rgba(0,0,0,0.045)", "--fl-stroke": "#d9d9d9" };
-    case "acrylic":
-      return dark
-        ? { "--fl-layer": "rgba(39,39,39,0.72)", "--fl-card": "rgba(58,58,58,0.66)", "--fl-dialog": "rgba(43,43,43,0.90)", "--fl-field": "rgba(0,0,0,0.30)", "--fl-field-hover": "rgba(0,0,0,0.22)", "--fl-ctl": "rgba(255,255,255,0.09)", "--fl-ctl-hover": "rgba(255,255,255,0.14)", "--fl-ctl-pressed": "rgba(255,255,255,0.06)", "--fl-stroke": "rgba(255,255,255,0.10)" }
-        : { "--fl-layer": "rgba(255,255,255,0.74)", "--fl-card": "rgba(255,255,255,0.80)", "--fl-dialog": "rgba(250,250,250,0.92)", "--fl-field": "rgba(255,255,255,0.75)", "--fl-field-hover": "rgba(255,255,255,0.9)", "--fl-ctl": "rgba(255,255,255,0.65)", "--fl-ctl-hover": "rgba(255,255,255,0.85)", "--fl-ctl-pressed": "rgba(255,255,255,0.5)", "--fl-stroke": "rgba(0,0,0,0.08)" };
-    case "smoke":
-      return { "--fl-app": "rgba(0,0,0,0.62)", "--fl-layer": "rgba(24,24,24,0.55)", "--fl-card": "rgba(255,255,255,0.07)", "--fl-dialog": "rgba(32,32,32,0.95)", "--fl-flyout": "rgba(32,32,32,0.94)", "--fl-field": "rgba(0,0,0,0.35)", "--fl-field-hover": "rgba(0,0,0,0.28)", "--fl-ctl": "rgba(255,255,255,0.09)", "--fl-ctl-hover": "rgba(255,255,255,0.14)", "--fl-ctl-pressed": "rgba(255,255,255,0.06)", "--fl-stroke": "rgba(255,255,255,0.10)" };
-    default:
-      return {};
-  }
-}
-
+/* With Mica the window is transparent and Windows paints the material behind the page. */
 let mica = false;
-let effect: WindowEffectId = "mica";
 let lastSeed = DEFAULT_SEED;
 let lastDark = false;
 
-/** Tells the page which native backdrop (if any) is active. */
-export function setMica(on: boolean, e: WindowEffectId = "mica") {
+/** Tells the page whether the native Mica backdrop is active. */
+export function setMica(on: boolean) {
   mica = on;
-  effect = e;
   const root = document.documentElement;
-  if (on) {
-    root.dataset.mica = "";
-    root.dataset.effect = e;
-  } else {
-    delete root.dataset.mica;
-    delete root.dataset.effect;
-  }
+  root.toggleAttribute("data-mica", on);
   root.style.background = "";
   applyScheme(lastSeed, lastDark);
 }
@@ -294,15 +260,11 @@ export function applyScheme(seed: string, dark: boolean) {
   const vars = buildScheme(seed, dark);
   if (mica) {
     vars["--fl-app"] = "transparent";
-    Object.assign(vars, effectVars(effect, dark));
   }
-  for (const k of EFFECT_EXTRAS) if (!(k in vars)) root.style.removeProperty(k);
   for (const k of Object.keys(vars)) root.style.setProperty(k, vars[k]);
   root.dataset.scheme = dark ? "dark" : "light";
   if (!mica) root.style.background = "";
 }
 
 export const prefersDark = () => window.matchMedia("(prefers-color-scheme: dark)").matches;
-/** Smoke is always a dark layer, so it always uses the dark palette. */
-export const resolveDark = (mode: "light" | "dark" | "system", effect?: WindowEffectId) =>
-  effect === "smoke" ? true : mode === "system" ? prefersDark() : mode === "dark";
+export const resolveDark = (mode: "light" | "dark" | "system") => (mode === "system" ? prefersDark() : mode === "dark");

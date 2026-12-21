@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { House, Settings as SettingsIcon } from 'lucide-react'
+import { ReadySignal } from '../components/ReadySignal'
 import { WindowControls } from '../components/WindowControls'
 import { IconButton } from '../components/ui'
 import { useApp } from '../lib/settings'
@@ -12,6 +13,7 @@ export default function MainApp() {
 
   return (
     <div className="app">
+      <ReadySignal />
       <header className="titlebar" data-tauri-drag-region>
         <img className="titlebar-icon" src="/icon.png" alt="" width={16} height={16} draggable={false} />
         <span className="titlebar-title">{t('app.name')}</span>

@@ -1,11 +1,10 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { FileDown } from "./components/ui/icons";
 import { AppBar } from "./components/AppBar";
 import { TabStrip } from "./components/TabStrip";
 import { Editor } from "./components/Editor";
 import { StatusBar } from "./components/StatusBar";
-import { SettingsDialog } from "./components/SettingsDialog";
-import { CommandPalette, ConfirmDialog, GotoDialog } from "./components/Dialogs";
+import { ConfirmDialog, GotoDialog, CommandPalette } from "./components/Dialogs";
 import { ToastHost } from "./components/ui/Controls";
 import { TooltipHost } from "./components/ui/Tooltip";
 import { useDocs, docName } from "./store/docs";
@@ -16,11 +15,25 @@ import { checkExternalChanges, confirmAllClosed, newTab, openPaths } from "./lib
 import { markSessionReady, persistSession, restoreSession } from "./lib/session";
 import { scheduleStatus } from "./lib/editorOps";
 import { PhysicalPosition, PhysicalSize, availableMonitors, getCurrentWebview, isTauri, listen, startupFiles, win, windowStateLoad, windowStateSave } from "./lib/tauri";
-import { enableWindowEffect } from "./lib/appearance";
+import { enableMica } from "./lib/appearance";
 import { ZenTitleBar } from "./components/WindowControls";
 import { ContextMenuHost } from "./components/ContextMenu";
 import { useT, t } from "./lib/i18n";
 import { cn, debounce } from "./lib/utils";
+
+// Settings is the heaviest screen: its code is loaded the first time it is opened.
+const SettingsDialog = lazy(() => import("./components/SettingsDialog").then((m) => ({ default: m.SettingsDialog })));
+
+function LazySettings() {
+  const open = useUi((s) => s.settingsOpen);
+  const used = useRef(false);
+  used.current ||= open;
+  return used.current ? (
+    <Suspense fallback={null}>
+      <SettingsDialog />
+    </Suspense>
+  ) : null;
+}
 
 /** True when a window at this place would still be reachable (not left on a monitor that was unplugged). */
 async function isReachable(x: number, y: number, width: number) {
@@ -69,8 +82,7 @@ async function setupWindow() {
   } catch {
     /* the window keeps its default size */
   }
-  // two frames: the first paint is done, so the window never flashes an empty frame
-  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  // no requestAnimationFrame here: WebView2 pauses it while the window is hidden
   await w.show();
   await w.setFocus();
 }
@@ -160,11 +172,10 @@ export default function App() {
     let cancelled = false;
     (async () => {
       let files: string[] = [];
-      if (isTauri) {
-        // Windows 11: the window uses the native Mica backdrop, so the page background must be see-through
-        await enableWindowEffect();
-        files = await startupFiles().catch(() => []);
-      }
+      // show the window first; tabs are restored right after
+      if (isTauri) await enableMica();
+      await setupWindow().catch(() => {});
+      if (isTauri) files = await startupFiles().catch(() => []);
       await restoreSession();
       if (files.length) await openPaths(files);
       const { docs, activeId } = useDocs.getState();
@@ -174,7 +185,6 @@ export default function App() {
       if (cancelled) return;
       setReady(true);
       scheduleStatus();
-      await setupWindow();
     })();
     return () => {
       cancelled = true;
@@ -227,7 +237,7 @@ export default function App() {
   }, [zen]);
 
   return (
-    <div className={cn("flex h-full flex-col bg-app transition-opacity duration-200", ready ? "opacity-100" : "opacity-0")}>
+    <div className={"flex h-full flex-col bg-app"}>
       {!zen && <AppBar />}
       {zen && integrated && <ZenTitleBar />}
       <div className={cn("flex min-h-0 flex-1", vertical && !zen ? "flex-row" : "flex-col")}>
@@ -245,13 +255,13 @@ export default function App() {
                 ),
           )}
         >
-          <Editor />
+          {ready && <Editor />}
         </main>
       </div>
       {statusBar && !zen && <StatusBar />}
       {!statusBar && !zen && <div className="h-2 flex-none" />}
 
-      <SettingsDialog />
+      <LazySettings />
       <GotoDialog />
       <CommandPalette />
       <ConfirmDialog />

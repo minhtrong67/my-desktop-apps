@@ -27,17 +27,17 @@ const ptr = (el: Element, type: string, x: number, y: number) =>
 
 describe("capture overlay (Solid 2 runtime)", () => {
   it("select -> markup tool -> finish sends a binary capture to the backend", async () => {
-    (HTMLImageElement.prototype as any).decode = async () => {};
-    Object.defineProperty(HTMLImageElement.prototype, "naturalWidth", { get: () => 1024 });
-    Object.defineProperty(HTMLImageElement.prototype, "naturalHeight", { get: () => 768 });
     (Element.prototype as any).setPointerCapture = () => {};
-    // jsdom cannot decode the protocol image, so give drawImage a real canvas source
+    // jsdom's canvas backend rejects typed arrays from another realm: stub ImageData + putImageData
+    (globalThis as any).ImageData = class { constructor(public data: Uint8ClampedArray, public width: number, public height: number) {} };
     const CtxProto: any = Object.getPrototypeOf(document.createElement("canvas").getContext("2d")!);
-    const origDraw = CtxProto.drawImage;
-    CtxProto.drawImage = function (src: any, ...a: any[]) {
-      if (src instanceof HTMLImageElement) { const c = document.createElement("canvas"); c.width = 800; c.height = 600; return (origDraw as any).call(this, c, ...a); }
-      return (origDraw as any).call(this, src, ...a);
-    } as any;
+    const origPut = CtxProto.putImageData;
+    CtxProto.putImageData = function () {};
+    const origGet = CtxProto.getImageData;
+    CtxProto.getImageData = function (_x: number, _y: number, w: number, h: number) { return { data: new Uint8ClampedArray(w * h * 4), width: w, height: h }; };
+    // the frozen screen now arrives as raw RGBA through fetch (no image decoder involved)
+    const fetchSpy = vi.fn(async () => ({ arrayBuffer: async () => new Uint8ClampedArray(1024 * 768 * 4).fill(200).buffer }));
+    (globalThis as any).fetch = fetchSpy;
     const errors: unknown[] = []; const oe = console.error; console.error = (...a) => errors.push(a);
     const { default: Overlay } = await import("../src/windows/Overlay");
     document.body.innerHTML = '<div id="root"></div>';
@@ -67,9 +67,12 @@ describe("capture overlay (Solid 2 runtime)", () => {
     expect(fin).toBeTruthy();
     expect(fin.args).toBeInstanceOf(Uint8Array);
     expect(fin.opts.headers["x-action"]).toBe("copy");
-    // PNG signature
-    expect(Array.from((fin.args as Uint8Array).slice(0, 4))).toEqual([0x89, 0x50, 0x4e, 0x47]);
-    dispose(); console.error = oe; CtxProto.drawImage = origDraw;
+    // copy takes the raw RGBA fast path: 200 x 120 selection
+    expect(fin.opts.headers["x-raw"]).toBe("1");
+    expect([fin.opts.headers["x-w"], fin.opts.headers["x-h"]]).toEqual(["200", "120"]);
+    expect((fin.args as Uint8Array).length).toBe(200 * 120 * 4);
+    expect(String((fetchSpy.mock.calls[0] as any[])[0])).toContain("raw/0");
+    dispose(); console.error = oe; CtxProto.putImageData = origPut; CtxProto.getImageData = origGet;
     expect(errors).toEqual([]);
   });
 });

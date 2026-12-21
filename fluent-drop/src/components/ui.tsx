@@ -32,7 +32,7 @@ export function IconButton({
       type="button"
       className={cx('icon-btn', active && 'is-active', className)}
       aria-label={label}
-      title={label}
+      data-tip={label}
       {...rest}
     >
       {children}
@@ -160,7 +160,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const show = useCallback((text: string) => {
     window.clearTimeout(timer.current)
     setMsg({ text, id: Date.now() })
-    timer.current = window.setTimeout(() => setMsg(null), 2200)
+    timer.current = window.setTimeout(() => setMsg(null), 2000)
   }, [])
   return (
     <ToastContext.Provider value={show}>

@@ -53,4 +53,23 @@ describe("Home window (Solid 2 runtime)", () => {
     console.error = orig;
     expect(errors).toEqual([]);
   });
+
+  it("history card shows few actions and a ... menu with the rest", async () => {
+    const errors: unknown[] = [];
+    const orig = console.error; console.error = (...a) => { errors.push(a); };
+    const { default: HistoryPage } = await import("../src/pages/HistoryPage");
+    const root = document.getElementById("root")!;
+    const dispose = render(() => <HistoryPage />, root);
+    await tick();
+    const card = root.querySelector(".hist-card")!;
+    expect(card.querySelectorAll("button.icon-btn").length).toBe(3); // open, copy, more
+    (card.querySelector('button[aria-haspopup="menu"]') as HTMLButtonElement).click(); await tick();
+    const items = [...document.body.querySelectorAll('.menu [role="menuitem"]')].map((b) => b.textContent);
+    expect(items).toEqual(["Open in editor", "Show in folder", "Save as…", "Delete"]);
+    (document.body.querySelector(".menu button.danger") as HTMLButtonElement).click(); await tick();
+    expect(document.body.querySelector(".menu")).toBeNull(); // menu closes
+    expect(root.textContent).toContain("Move to the Recycle Bin?");
+    dispose(); console.error = orig;
+    expect(errors).toEqual([]);
+  });
 });

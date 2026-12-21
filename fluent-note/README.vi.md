@@ -13,7 +13,7 @@
 
 [English](README.md) · Tiếng Việt
 
-<img src="screenshots/editor-light.png" width="860" alt="Fluent Note với chất liệu Mica">
+<img src="screenshots/editor-light.png" width="860" alt="Fluent Note trình soạn thảo">
 
 </div>
 
@@ -21,7 +21,7 @@
 
 |  |  |
 | --- | --- |
-| 🪟 **Giao diện chuẩn Windows** | Điều khiển Fluent 2, font hệ thống, nền Mica, Mica Alt, Acrylic và Smoke. |
+| 🪟 **Giao diện chuẩn Windows** | Điều khiển Fluent 2, chọn font đã cài cho trình soạn thảo, nền Mica. |
 | ✍️ **Dành cho việc viết** | Nhiều thẻ, tìm & thay thế (regex), số dòng, xuống dòng tự động, chế độ tập trung, thu phóng. |
 | 📂 **Mở nhiều loại tệp** | Hơn 60 định dạng văn bản: `.txt` `.md` `.json` `.csv` `.log` `.yaml` `.xml` `.py` `.js` `.html`... |
 | 🛟 **An toàn** | Tự lưu, khôi phục nội dung chưa lưu sau khi khởi động lại, phát hiện tệp bị sửa bên ngoài. |
@@ -30,24 +30,13 @@
 
 ## Ảnh chụp
 
-| Sáng (Mica) | Tối (Acrylic) |
-| :---: | :---: |
-| <img src="screenshots/editor-light.png" alt="Giao diện sáng"> | <img src="screenshots/editor-dark.png" alt="Giao diện tối"> |
-| **Giao diện** | **Hiệu ứng nền** |
-| <img src="screenshots/settings-appearance.png" alt="Cài đặt giao diện"> | <img src="screenshots/settings-effects.png" alt="Chọn hiệu ứng nền"> |
+<img src="screenshots/editor-dark.png" width="860" alt="Giao diện tối">
 
-<sub>Ảnh được dựng trong trình duyệt trên một hình nền mẫu để minh hoạ chất liệu; trên Windows, Mica, Acrylic và Smoke do hệ thống vẽ.</sub>
+<img src="screenshots/settings-appearance.png" width="860" alt="Cài đặt giao diện">
 
-## Hiệu ứng nền
+<img src="screenshots/about.png" width="860" alt="Giới thiệu">
 
-| Hiệu ứng | Diện mạo | Ghi chú |
-| --- | --- | --- |
-| **Mica** (mặc định) | Màu nhẹ lấy từ hình nền. | Tiết kiệm tài nguyên. Windows 11. |
-| **Mica Alt** | Màu đậm hơn, tách rõ thanh tiêu đề. | Windows 11 22H2 trở lên. |
-| **Acrylic** | Kính mờ, làm nhòe nội dung phía sau. | Tốn tài nguyên hơn. |
-| **Smoke** | Lớp phủ đen trong mờ, cho cả giao diện sáng và tối. | Luôn dùng bảng màu tối. |
-
-Nếu hệ thống không hỗ trợ, cửa sổ dùng nền đặc.
+Mica cần Windows 11; Windows 10 dùng nền đặc.
 
 ## Tính năng
 
@@ -127,7 +116,6 @@ fluent-note
 ## Lưu ý
 
 - **Dữ liệu lưu ở đâu** – cài đặt do web view giữ; kích thước cửa sổ, thẻ đang mở và bản nháp lưu thành tệp trong thư mục dữ liệu của app.
-- **Acrylic có thể nặng** trên một số máy khi kéo cửa sổ. Hãy dùng Mica nếu bạn thấy giật.
 
 ## Mã nguồn mở
 

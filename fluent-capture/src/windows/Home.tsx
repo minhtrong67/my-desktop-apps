@@ -34,7 +34,7 @@ export default function Home() {
   });
 
   const NavBtn = (p: { id: Page; label: string; icon: keyof typeof I }) => (
-    <button class={["nav-item", { on: page() === p.id }]} aria-current={page() === p.id ? "page" : undefined} onClick={() => setPage(p.id)}>
+    <button class={["nav-item reveal", { on: page() === p.id }]} aria-current={page() === p.id ? "page" : undefined} onClick={() => setPage(p.id)}>
       <Icon n={p.icon} size={18} />
       <span>{t(p.label)}</span>
     </button>
@@ -44,21 +44,21 @@ export default function Home() {
     <div class="flex h-full mica-tint">
       <nav class="w-[232px] flex-none flex flex-col p-3 gap-1">
         <div class="flex items-center gap-2.5 px-2 py-3 mb-2">
-          <img src="/app-icon.png" alt="" width="26" height="26" class="rounded-md" />
+          <img src="/logo.png" alt="" width="28" height="28" draggable={false} />
           <span class="font-semibold text-[15px]">Fluent Capture</span>
         </div>
         <For each={NAV}>{(n) => <NavBtn id={n.id} label={n.label} icon={n.icon} />}</For>
         <div class="flex-1" />
         <NavBtn id="settings" label="Settings" icon="settings" />
       </nav>
-      <main class="flex-1 min-w-0 overflow-y-auto pr-4 pb-6 pt-4 selectable-none">
+      <main class="flex-1 min-w-0 overflow-y-auto overflow-x-hidden pr-4 pb-6 pt-4">
         <div class="max-w-[920px] mx-auto pl-2">
           <Switch>
-            <Match when={page() === "home"}><HomePage go={(p) => setPage(p as Page)} /></Match>
-            <Match when={page() === "history"}><HistoryPage /></Match>
-            <Match when={page() === "editor"}><EditorPage /></Match>
-            <Match when={page() === "recordings"}><RecordingsPage /></Match>
-            <Match when={page() === "settings"}><SettingsPage /></Match>
+            <Match when={page() === "home"}><div class="page"><HomePage go={(p) => setPage(p as Page)} /></div></Match>
+            <Match when={page() === "history"}><div class="page"><HistoryPage /></div></Match>
+            <Match when={page() === "editor"}><div class="page"><EditorPage /></div></Match>
+            <Match when={page() === "recordings"}><div class="page"><RecordingsPage /></div></Match>
+            <Match when={page() === "settings"}><div class="page"><SettingsPage /></div></Match>
           </Switch>
         </div>
       </main>

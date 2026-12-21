@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useId, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { Search, Command, Settings, FileText } from "./ui/icons";
 import { IconButton } from "./ui/Button";
 import { Popover, MenuList, type MenuEntry } from "./ui/Popover";
@@ -13,37 +13,9 @@ import { baseName, cn } from "../lib/utils";
 import { isTauri } from "../lib/tauri";
 import { WindowControls } from "./WindowControls";
 
-/** App mark (same design as the app icon): accent squircle, soft top light, note page with a folded corner. */
+/** The app icon itself (public/logo.svg), so the mark never changes with the accent color. */
 export function Logo({ size = 32 }: { size?: number }) {
-  const id = useId().replace(/:/g, "");
-  return (
-    <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden>
-      <defs>
-        <linearGradient id={id + "b"} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" style={{ stopColor: "color-mix(in srgb, var(--fl-primary) 72%, #fff)" }} />
-          <stop offset="1" style={{ stopColor: "color-mix(in srgb, var(--fl-primary) 86%, #000)" }} />
-        </linearGradient>
-        <linearGradient id={id + "g"} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#fff" stopOpacity=".16" />
-          <stop offset=".7" stopColor="#fff" stopOpacity="0" />
-        </linearGradient>
-        <linearGradient id={id + "p"} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#fff" />
-          <stop offset="1" style={{ stopColor: "color-mix(in srgb, var(--fl-primary) 10%, #fff)" }} />
-        </linearGradient>
-        <filter id={id + "s"} x="-20%" y="-20%" width="140%" height="150%">
-          <feDropShadow dx="0" dy="2.4" stdDeviation="2.2" floodColor="#001a3d" floodOpacity=".38" />
-        </filter>
-      </defs>
-      <rect x="2" y="2" width="96" height="96" rx="22" fill={`url(#${id}b)`} />
-      <rect x="2" y="2" width="96" height="96" rx="22" fill={`url(#${id}g)`} />
-      <path filter={`url(#${id}s)`} d="M33 27h22l12 12v32a5 5 0 0 1-5 5H33a5 5 0 0 1-5-5V32a5 5 0 0 1 5-5z" fill={`url(#${id}p)`} />
-      <path d="M55 27l12 12H59a4 4 0 0 1-4-4z" style={{ fill: "color-mix(in srgb, var(--fl-primary) 22%, #fff)" }} />
-      <rect x="36" y="48" width="24" height="4.6" rx="2.3" fill="var(--fl-primary)" />
-      <rect x="36" y="58" width="24" height="4.6" rx="2.3" fill="var(--fl-primary)" />
-      <rect x="36" y="68" width="14" height="4.6" rx="2.3" fill="var(--fl-primary)" />
-    </svg>
-  );
+  return <img src="/logo.svg" width={size} height={size} alt="" draggable={false} className="shrink-0" />;
 }
 
 const MenuBar = memo(function MenuBar() {

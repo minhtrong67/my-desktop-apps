@@ -6,11 +6,8 @@ import { onActivity } from "./activity";
 
 export type ThemePref = "system" | "light" | "dark";
 export type ViewMode = "grid" | "list";
-export type TextSize = "s" | "m" | "l";
-/** Backdrop the user picks. */
-export type Backdrop = "mica" | "alt" | "acrylic" | "smoke";
-/** Backdrop actually in use: the pick, or "none" (solid) when Windows can't provide it. */
-export type Material = Backdrop | "none";
+/** Window material: always Mica; "none" (solid background) when Windows can't provide it (e.g. Windows 10). */
+export type Material = "mica" | "none";
 
 export interface Prefs {
   theme: ThemePref;
@@ -21,14 +18,12 @@ export interface Prefs {
   accentAuto: boolean;
   /** Manual accent, used when accentAuto is off. */
   accent: string;
-  size: TextSize;
-  backdrop: Backdrop;
 }
 
 const KEY = "claude-reporter.prefs";
 const FX_KEY = "claude-reporter.fx"; // last effective material (read by index.html before React)
 const SEED_KEY = "claude-reporter.seed"; // last resolved accent (read by index.html before React)
-const DEFAULTS: Prefs = { theme: "system", lang: "system", view: "grid", navOpen: true, accentAuto: true, accent: "#0078D4", size: "m", backdrop: "mica" };
+const DEFAULTS: Prefs = { theme: "system", lang: "system", view: "grid", navOpen: true, accentAuto: true, accent: "#0078D4" };
 
 function loadPrefs(): Prefs {
   try {
@@ -42,11 +37,9 @@ const store = (k: string, v: string) => {
     localStorage.setItem(k, v);
   } catch {}
 };
-const MATERIALS: Material[] = ["mica", "alt", "acrylic", "smoke", "none"];
 const loadMaterial = (): Material => {
   try {
-    const v = localStorage.getItem(FX_KEY) as Material;
-    return MATERIALS.includes(v) ? v : "mica";
+    return localStorage.getItem(FX_KEY) === "none" ? "none" : "mica";
   } catch {
     return "mica";
   }
@@ -69,7 +62,7 @@ export function usePrefs() {
   });
 
   const setMaterial = useCallback((m: string) => {
-    const next = (MATERIALS.includes(m as Material) ? m : "none") as Material;
+    const next: Material = m === "mica" ? "mica" : "none";
     setMaterialState(next);
     store(FX_KEY, next);
   }, []);
@@ -94,9 +87,7 @@ export function usePrefs() {
     });
   }, []);
 
-  const colorMode: "light" | "dark" = prefs.theme === "system" ? (sysDark ? "dark" : "light") : prefs.theme;
-  // Smoke is a dark translucent layer whatever the color mode is.
-  const theme: "light" | "dark" = material === "smoke" ? "dark" : colorMode;
+  const theme: "light" | "dark" = prefs.theme === "system" ? (sysDark ? "dark" : "light") : prefs.theme;
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const lang: Lang = useMemo(() => resolveLang(prefs.lang), [prefs.lang, sysLang]);
 
@@ -122,24 +113,23 @@ export function usePrefs() {
     const r = document.documentElement;
     r.dataset.theme = theme;
     r.dataset.fx = material;
-    r.dataset.size = prefs.size;
     r.lang = lang;
-  }, [theme, material, prefs.size, lang]);
+  }, [theme, material, lang]);
   useEffect(() => {
     applyAccent(seed, theme === "dark");
     store(SEED_KEY, seed);
   }, [seed, theme]);
 
-  // Tell the backend the color mode + backdrop: it applies the material and remembers both for the next launch.
+  // Tell the backend the color mode: it (re)applies Mica only when the mode changed and remembers it for the next launch.
   useEffect(() => {
     let alive = true;
-    invoke<string>("set_appearance", { dark: colorMode === "dark", backdrop: prefs.backdrop })
+    invoke<string>("set_appearance", { dark: theme === "dark" })
       .then((m) => alive && setMaterial(m))
       .catch(() => alive && setMaterial("none")); // plain browser -> solid background
     return () => {
       alive = false;
     };
-  }, [colorMode, prefs.backdrop, setMaterial]);
+  }, [theme, setMaterial]);
 
   // Keep the Windows frame (menus, system dialogs) in sync with the chosen mode.
   useEffect(() => {
@@ -151,10 +141,10 @@ export function usePrefs() {
 
   /** First frame is ready: backend applies the backdrop and reveals the window (no blank flash). */
   const ready = useCallback(() => {
-    invoke<string>("app_ready", { dark: colorMode === "dark", backdrop: prefs.backdrop })
+    invoke<string>("app_ready", { dark: theme === "dark" })
       .then(setMaterial)
       .catch(() => {});
-  }, [colorMode, prefs.backdrop, setMaterial]);
+  }, [theme, setMaterial]);
 
   return { prefs, setPrefs, lang, theme, material, seed, ready };
 }

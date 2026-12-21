@@ -20,6 +20,26 @@ pub fn recycle(path: &str) -> R<()> {
     Ok(())
 }
 
+/// Windows "efficiency mode" (EcoQoS): lets Windows run this process on efficient cores at
+/// low power. Used while the app only sits in the tray; switched off before every capture.
+pub fn set_efficiency(on: bool) {
+    use std::ffi::c_void;
+    use windows::Win32::System::Threading::*;
+    let state = PROCESS_POWER_THROTTLING_STATE {
+        Version: PROCESS_POWER_THROTTLING_CURRENT_VERSION,
+        ControlMask: PROCESS_POWER_THROTTLING_EXECUTION_SPEED,
+        StateMask: if on { PROCESS_POWER_THROTTLING_EXECUTION_SPEED } else { 0 },
+    };
+    unsafe {
+        let _ = SetProcessInformation(
+            GetCurrentProcess(),
+            ProcessPowerThrottling,
+            &state as *const _ as *const c_void,
+            std::mem::size_of::<PROCESS_POWER_THROTTLING_STATE>() as u32,
+        );
+    }
+}
+
 /// Windows accent colour as `#rrggbb`.
 pub fn accent_color() -> Option<String> {
     let ui = UISettings::new().ok()?;
@@ -32,6 +52,17 @@ pub fn user_locale_is_vietnamese() -> bool {
     let mut buf = [0u16; 85];
     let n = unsafe { GetUserDefaultLocaleName(&mut buf) };
     n > 0 && String::from_utf16_lossy(&buf[..n as usize - 1]).to_ascii_lowercase().starts_with("vi")
+}
+
+/// Open a file with the program the user chose as default in Windows (e.g. Photos).
+pub fn open_default(path: &str) -> R<()> {
+    use windows::core::{w, HSTRING};
+    use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+    let r = unsafe { ShellExecuteW(None, w!("open"), &HSTRING::from(path), None, None, SW_SHOWNORMAL) };
+    if (r.0 as isize) <= 32 {
+        return Err(AppError::new("open", "Windows could not open this file"));
+    }
+    Ok(())
 }
 
 pub fn reveal_in_folder(path: &str) {

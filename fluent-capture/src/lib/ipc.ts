@@ -9,6 +9,7 @@ export interface Settings {
   theme: "system" | "light" | "dark";
   language: "system" | "en" | "vi";
   showTray: boolean;
+  idleSaver: boolean;
   closeToTray: boolean;
   startWithWindows: boolean;
   shortcuts: ShortcutCfg[];
@@ -40,7 +41,7 @@ export interface FinishResult { path: string | null; copied: boolean }
 
 export type CaptureKind = "screenshot" | "ocr" | "color";
 export interface ReadyPayload {
-  seq: number; kind: CaptureKind; monitor: MonitorInfo; windows: WinInfo[];
+  seq: number; kind: CaptureKind; monitor: MonitorInfo;
   settings: Settings; focus: boolean; monitorCount: number;
 }
 
@@ -58,6 +59,7 @@ export const api = {
   ocrLanguages: () => invoke<OcrLanguage[]>("get_ocr_languages"),
   copyText: (text: string) => invoke<void>("copy_text", { text }),
   openImageFile: (path: string) => invoke<void>("open_image_file", { path }),
+  openDefault: (path: string) => invoke<void>("open_with_default", { path }),
   openEditor: () => invoke<void>("open_editor_window"),
   showMain: (page?: string) => invoke<void>("show_main_window", { page }),
   history: (limit?: number) => invoke<HistoryItem[]>("get_history", { limit }),

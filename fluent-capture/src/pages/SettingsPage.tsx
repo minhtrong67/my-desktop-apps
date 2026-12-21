@@ -76,6 +76,7 @@ export default function SettingsPage() {
         </Row>
         <Row title={t("Start with Windows")}><Switch checked={settings().startWithWindows} onChange={set("startWithWindows")} /></Row>
         <Row title={t("Show tray icon")}><Switch checked={settings().showTray} onChange={set("showTray")} /></Row>
+        <Row title={t("Save resources in the tray")} desc={t("Trims memory and uses efficiency mode while only the tray icon is active. The first capture after a long idle can take a moment longer.")}><Switch checked={settings().idleSaver} onChange={set("idleSaver")} /></Row>
         <Row title={t("Close to tray")}><Switch checked={settings().closeToTray} disabled={!settings().showTray} onChange={set("closeToTray")} /></Row>
       </div>
 
@@ -119,7 +120,7 @@ export default function SettingsPage() {
             options={[0, 3, 5, 10].map((s) => ({ value: s, label: s === 0 ? t("No delay") : `${s} ${t("seconds")}` }))} />
         </Row>
         <Row title={t("Magnetic border snapping")}><Switch checked={settings().magnetic} onChange={set("magnetic")} /></Row>
-        <Row title={t("Notifications")}><Switch checked={settings().notifications} onChange={set("notifications")} /></Row>
+        <Row title={t("Windows notification after capture")} desc={t("Show a Windows notification when a capture is copied or saved.")}><Switch checked={settings().notifications} onChange={set("notifications")} /></Row>
       </div>
 
       <div class="section-title">{t("Screen recording")}</div>
@@ -144,7 +145,7 @@ export default function SettingsPage() {
       <div class="section-title">{t("Privacy")}</div>
       <div class="card">
         <div class="card-row"><Icon n="shield" size={20} class="text-[var(--ok)]" /><div class="flex-1">{t("Everything is processed locally. There is no telemetry, no cloud upload, no account and no update check.")}</div></div>
-        <Row title={t("Thumbnail cache")} desc={`${cache().files} · ${fmtSize(cache().bytes)}`}>
+        <Row title={t("Thumbnail cache")} desc={`${cache().files} files · ${fmtSize(cache().bytes)}`}>
           <button class="btn" onClick={() => void api.clearCache().then(() => api.cacheInfo().then(setCache))}>{t("Clear cache")}</button>
         </Row>
         <Row title={t("Clear capture history")} desc={t("Moves captures created by this app to the Recycle Bin.")}>
@@ -154,10 +155,19 @@ export default function SettingsPage() {
 
       <div class="section-title">{t("About")}</div>
       <div class="card">
-        <Row title="Fluent Capture" desc={t("Capture anything. Instantly.")}><span class="badge">{t("Version")} 0.1.0</span></Row>
-        <Row title={t("License")}><span>MIT</span></Row>
-        <Row title={t("Credits")}><span>minhtrong67 · Claude (AI support)</span></Row>
-        <Row title={t("Source code")}><span class="subtitle selectable">github.com/minhtrong67/fluent-capture</span></Row>
+        <div class="card-row" style={{ "padding-top": "20px", "padding-bottom": "20px", gap: "18px" }}>
+          <img src="/logo.png" alt="" width="64" height="64" draggable={false} />
+          <div class="flex-1 min-w-[200px]">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-[20px] font-semibold" style={{ "font-family": "var(--font-display)" }}>Fluent Capture</span>
+              <span class="badge">{t("Version")} 0.1.0</span>
+            </div>
+            <div class="subtitle mt-1">{t("A fast, private screenshot tool for Windows 11. Everything runs on your PC: no accounts, no telemetry, no cloud.")}</div>
+          </div>
+        </div>
+        <Row title={t("Author")}><span>minhtrong67</span></Row>
+        <Row title={t("AI support")}><span>Claude Sonnet 5.5 · Anthropic</span></Row>
+        <Row title={t("License")} desc={t("Free and open source")}><span>MIT</span></Row>
       </div>
 
       <Show when={confirmClear()}>

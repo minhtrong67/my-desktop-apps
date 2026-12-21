@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { listen } from '@tauri-apps/api/event'
+import { getCurrentWebview } from '@tauri-apps/api/webview'
 import { Eye, EyeOff, Layers, Maximize2, Palette, Plus, Search, Trash2 } from 'lucide-react'
 import { ColorPicker } from '../components/ColorPicker'
 import { ItemThumb } from '../components/ItemThumb'
 import { ShelfViewDialog } from '../components/ShelfViewDialog'
 import { Button, Dialog, IconButton, Popover, cx, useToast } from '../components/ui'
 import { api } from '../lib/api'
+import { addPathsToShelf } from '../lib/shelfOps'
 import { useApp } from '../lib/settings'
 import type { Lang } from '../lib/i18n'
 import type { Shelf } from '../lib/types'
@@ -23,14 +25,15 @@ function ago(ts: number, lang: Lang): string {
   return new Date(ts).toLocaleDateString(lang)
 }
 
-function ShelfCard({ shelf, onChanged }: { shelf: Shelf; onChanged: () => void }) {
+function ShelfCard({
+  shelf, onChanged, onView, dropActive,
+}: { shelf: Shelf; onChanged: () => void; onView: () => void; dropActive: boolean }) {
   const { t, lang } = useApp()
   const toast = useToast()
   const [name, setName] = useState(shelf.name)
   const [focused, setFocused] = useState(false)
   const [colorOpen, setColorOpen] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
-  const [viewing, setViewing] = useState(false)
   const colorRef = useRef<HTMLDivElement>(null)
   const closeColor = useCallback(() => setColorOpen(false), [])
 
@@ -59,7 +62,8 @@ function ShelfCard({ shelf, onChanged }: { shelf: Shelf; onChanged: () => void }
 
   return (
     <div
-      className={cx('shelf-card', shelf.open && 'is-open')}
+      className={cx('shelf-card', shelf.open && 'is-open', dropActive && 'is-drop')}
+      data-shelf-id={shelf.id}
       style={shelf.color ? ({ '--shelf': shelf.color } as React.CSSProperties) : undefined}
       onDoubleClick={() => !shelf.open && api.openShelf(shelf.id)}
     >
@@ -97,7 +101,7 @@ function ShelfCard({ shelf, onChanged }: { shelf: Shelf; onChanged: () => void }
         {count > preview.length && <span className="more">+{count - preview.length}</span>}
       </div>
       <div className="card-actions">
-        <IconButton label={t('shelves.view')} onClick={() => setViewing(true)}>
+        <IconButton label={t('shelves.view')} onClick={onView}>
           <Maximize2 size={16} />
         </IconButton>
         <IconButton
@@ -122,7 +126,6 @@ function ShelfCard({ shelf, onChanged }: { shelf: Shelf; onChanged: () => void }
           <Trash2 size={16} />
         </IconButton>
       </div>
-      {viewing && <ShelfViewDialog shelf={shelf} onClose={() => setViewing(false)} />}
       {confirmDelete && (
         <Dialog
           title={t('dialog.deleteTitle')}
@@ -145,6 +148,12 @@ export function ShelvesPage() {
   const [shelves, setShelves] = useState<Shelf[] | null>(null)
   const [q, setQ] = useState('')
   const timer = useRef<number>(0)
+  const [viewingId, setViewingId] = useState<string | null>(null)
+  const [dropId, setDropId] = useState<string | null>(null)
+  const viewingRef = useRef<string | null>(null)
+  const shelvesRef = useRef<Shelf[] | null>(null)
+  viewingRef.current = viewingId
+  shelvesRef.current = shelves
 
   const load = useCallback(() => {
     api.listShelves().then(setShelves).catch(() => setShelves([]))
@@ -164,6 +173,30 @@ export function ShelvesPage() {
       window.clearTimeout(timer.current)
     }
   }, [load])
+
+  // Files dropped on a card (or on the open large view) go into that shelf.
+  useEffect(() => {
+    let off = false
+    let un: (() => void) | undefined
+    const targetAt = (x: number, y: number): string | null => {
+      if (viewingRef.current) return viewingRef.current
+      const dpr = window.devicePixelRatio || 1
+      const el = document.elementFromPoint(x / dpr, y / dpr) as HTMLElement | null
+      return el?.closest<HTMLElement>('[data-shelf-id]')?.dataset.shelfId ?? null
+    }
+    getCurrentWebview().onDragDropEvent(async (e) => {
+      const p = e.payload
+      if (p.type === 'leave') return setDropId(null)
+      const id = targetAt(p.position.x, p.position.y)
+      if (p.type !== 'drop') return setDropId(id)
+      setDropId(null)
+      const shelf = id ? shelvesRef.current?.find((s) => s.id === id) : undefined
+      if (shelf && (await addPathsToShelf(shelf, p.paths).catch(() => false))) load()
+    }).then((f) => (off ? f() : (un = f)))
+    return () => { off = true; un?.() }
+  }, [load])
+
+  const viewing = shelves?.find((s) => s.id === viewingId) ?? null
 
   const list = useMemo(() => {
     const needle = q.trim().toLowerCase()
@@ -210,9 +243,17 @@ export function ShelvesPage() {
 
       <div className="shelf-grid">
         {list.map((s) => (
-          <ShelfCard key={s.id} shelf={s} onChanged={load} />
+          <ShelfCard key={s.id} shelf={s} onChanged={load} onView={() => setViewingId(s.id)} dropActive={dropId === s.id && !viewingId} />
         ))}
       </div>
+      {viewing && (
+        <ShelfViewDialog
+          shelf={viewing}
+          onClose={() => setViewingId(null)}
+          onChanged={load}
+          dropActive={dropId === viewing.id}
+        />
+      )}
     </div>
   )
 }

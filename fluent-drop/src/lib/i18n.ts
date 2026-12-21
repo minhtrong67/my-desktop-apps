@@ -7,6 +7,7 @@ const en = {
 
   'nav.settings': 'Settings',
   'nav.back': 'Back',
+  'shelf.reload': 'Reload and remove missing',
   'nav.home': 'Home',
   'shelves.view': 'View shelf',
   'common.cancel': 'Cancel',
@@ -130,7 +131,8 @@ const en = {
   'set.background.desc': 'Needed for shake and Ctrl+Alt+D',
 
   'about.author': 'Author',
-  'about.ai': 'Built with AI',
+  'about.desc': 'A shelf for your files, links and text.',
+  'about.ai': 'AI support',
 } as const
 
 export type Key = keyof typeof en
@@ -144,6 +146,7 @@ const vi: Record<Key, string> = {
 
   'nav.settings': 'Cài đặt',
   'nav.back': 'Quay lại',
+  'shelf.reload': 'Tải lại và bỏ mục không còn',
   'nav.home': 'Trang chủ',
   'shelves.view': 'Xem kệ',
   'common.cancel': 'Hủy',
@@ -267,7 +270,8 @@ const vi: Record<Key, string> = {
   'set.background.desc': 'Cần cho lắc chuột và Ctrl+Alt+D',
 
   'about.author': 'Tác giả',
-  'about.ai': 'Xây dựng cùng AI',
+  'about.desc': 'Kệ tạm cho tệp, liên kết và văn bản.',
+  'about.ai': 'AI hỗ trợ',
 }
 
 export type Lang = 'en' | 'vi'

@@ -10,7 +10,7 @@ const run = (kind: "screenshot" | "ocr" | "color") => api.trigger(kind).catch((e
 export default function HomePage(props: { go: (p: string) => void }) {
   const accel = (id: string) => settings().shortcuts.find((s) => s.id === id);
   const Card = (p: { icon: "camera" | "scanText" | "pipette" | "video"; title: string; desc: string; id: string; onClick?: () => void; disabled?: boolean }) => (
-    <button class="card capture-card" disabled={p.disabled} onClick={p.onClick}>
+    <button class="card capture-card reveal" disabled={p.disabled} onClick={p.onClick}>
       <div class="ico"><Icon n={p.icon} size={22} /></div>
       <div class="font-semibold text-[15px]">{t(p.title)}</div>
       <div class="subtitle flex-1">{t(p.desc)}</div>
@@ -29,7 +29,7 @@ export default function HomePage(props: { go: (p: string) => void }) {
       </div>
 
       <div class="section-title" style={{ "margin-top": "0" }}>{t("Quick capture")}</div>
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="grid gap-3 stagger" style={{ "grid-template-columns": "repeat(auto-fit, minmax(190px, 1fr))" }}>
         <Card icon="camera" title="Screenshot" desc="Capture an area, a window or the screen" id="screenshot" onClick={() => void run("screenshot")} />
         <Card icon="scanText" title="Text extractor" desc="Copy text from anywhere on screen" id="ocr" onClick={() => void run("ocr")} />
         <Card icon="pipette" title="Color picker" desc="Pick any pixel as HEX or RGB" id="color" onClick={() => void run("color")} />
@@ -55,6 +55,10 @@ export default function HomePage(props: { go: (p: string) => void }) {
             <div class="subtitle mt-0.5">{t("Releasing the mouse copies or saves right away, without the toolbar or markup.")}</div>
           </div>
           <Switch checked={!settings().quickMarkup} label={t("Instant capture")} onChange={(v) => void patch({ quickMarkup: !v })} />
+        </div>
+        <div class="card-row">
+          <div class="flex-1">{t("Windows notification after capture")}</div>
+          <Switch checked={settings().notifications} label={t("Windows notification after capture")} onChange={(v) => void patch({ notifications: v })} />
         </div>
         <div class="card-row">
           <div class="flex-1">{t("Delay")}</div>

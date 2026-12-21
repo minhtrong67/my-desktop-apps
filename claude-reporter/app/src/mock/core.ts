@@ -130,7 +130,7 @@ export async function invoke<T = unknown>(cmd: string, args?: Record<string, unk
       return undefined as T;
     case "set_appearance":
     case "app_ready":
-      return ((args as { backdrop?: string } | undefined)?.backdrop ?? "mica") as T; // preview every backdrop in the browser
+      return "mica" as T;
     case "get_system_accent":
       return "#0078D4" as T; // pretend Windows default blue
     case "get_diagnostics": {

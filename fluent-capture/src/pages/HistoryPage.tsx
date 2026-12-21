@@ -4,7 +4,9 @@ import { Icon } from "../lib/icons";
 import { t } from "../lib/i18n";
 import { api, errMsg, thumbUrl, type HistoryItem } from "../lib/ipc";
 import { toast } from "../lib/app";
-import { ConfirmDialog, Segmented, Select, fmtSize } from "../components/ui";
+import { ConfirmDialog, MoreMenu, Segmented, Select, fmtSize } from "../components/ui";
+
+const when = (ms: number) => new Date(ms).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 
 export default function HistoryPage() {
   const [items, setItems] = createSignal<HistoryItem[]>([]);
@@ -51,28 +53,31 @@ export default function HistoryPage() {
         <div class="grid gap-3" style={{ "grid-template-columns": "repeat(auto-fill, minmax(210px, 1fr))" }}>
           <For each={shown()} keyed={(i) => i.path}>
             {(i) => (
-              <div class="card overflow-hidden group">
+              <div class="card overflow-hidden reveal hist-card">
                 <div class="aspect-[16/10] bg-[var(--hover)] grid place-items-center overflow-hidden">
                   <Show when={i().kind === "image"} fallback={<Icon n="film" size={30} class="text-[var(--text3)]" />}>
                     <img src={thumbUrl(i().path)} loading="lazy" decoding="async" alt="" class="w-full h-full object-cover"
-                      onDblClick={() => void guard(api.openImageFile(i().path))} />
+                      onDblClick={() => void guard(api.openDefault(i().path))} />
                   </Show>
                 </div>
                 <div class="p-3">
                   <div class="truncate font-medium" title={i().name}>{i().name}</div>
-                  <div class="subtitle mt-0.5">
-                    {new Date(i().modified).toLocaleString()}
-                    <Show when={i().width}> · {i().width}×{i().height}</Show> · {fmtSize(i().size)}
+                  <div class="subtitle mt-0.5 truncate">{when(i().modified)}</div>
+                  <div class="subtitle truncate">
+                    <Show when={i().width}>{i().width}×{i().height} · </Show>{fmtSize(i().size)}
                   </div>
-                  <div class="flex gap-0.5 mt-2 -ml-1.5">
+                  <div class="flex items-center gap-0.5 mt-2 -ml-1.5">
+                    <button class="icon-btn" title={t("Open")} onClick={() => void guard(api.openDefault(i().path))}><Icon n="eye" size={16} /></button>
                     <Show when={i().kind === "image"}>
-                      <button class="icon-btn" title={t("Open in editor")} onClick={() => void guard(api.openImageFile(i().path))}><Icon n="edit" size={16} /></button>
                       <button class="icon-btn" title={t("Copy")} onClick={() => void guard(api.copyFileImage(i().path), t("Copied"))}><Icon n="copy" size={16} /></button>
                     </Show>
-                    <button class="icon-btn" title={t("Show in folder")} onClick={() => void api.reveal(i().path)}><Icon n="folder" size={16} /></button>
-                    <button class="icon-btn" title={t("Save as…")} onClick={() => void saveAs(i())}><Icon n="save" size={16} /></button>
                     <div class="flex-1" />
-                    <button class="icon-btn" title={t("Delete")} onClick={() => setDel(i())}><Icon n="trash" size={16} /></button>
+                    <MoreMenu label={t("More")} items={[
+                      ...(i().kind === "image" ? [{ icon: "edit" as const, label: t("Open in editor"), onClick: () => void guard(api.openImageFile(i().path)) }] : []),
+                      { icon: "folder", label: t("Show in folder"), onClick: () => void api.reveal(i().path) },
+                      { icon: "save", label: t("Save as…"), onClick: () => void saveAs(i()) },
+                      { icon: "trash", label: t("Delete"), onClick: () => setDel(i()), danger: true, separatorBefore: true },
+                    ]} />
                   </div>
                 </div>
               </div>

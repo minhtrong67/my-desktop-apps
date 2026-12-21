@@ -86,28 +86,38 @@ pub fn start(app: AppHandle) {
         fn GetCursorPos(p: *mut Pt) -> i32;
         fn GetAsyncKeyState(vk: i32) -> i16;
     }
+    use tauri::Manager;
     const VK_LBUTTON: i32 = 0x01;
 
     std::thread::spawn(move || {
         let mut det = Detector::new();
+        let mut pause_ms = 12u64;
         loop {
-            std::thread::sleep(Duration::from_millis(12));
-            let s = crate::state::current(&app);
-            if !s.shake_enabled {
+            std::thread::sleep(Duration::from_millis(pause_ms));
+            pause_ms = 12;
+            // Read the few values we need without cloning the whole settings.
+            let (enabled, only_drag, swing, need) = match app.state::<crate::state::AppState>().settings.read() {
+                Ok(s) => {
+                    let (sw, n) = params(&s.shake_sensitivity);
+                    (s.shake_enabled, s.shake_only_while_dragging, sw, n)
+                }
+                Err(_) => (false, true, 55, 4),
+            };
+            if !enabled {
                 det.reset();
-                std::thread::sleep(Duration::from_millis(400));
+                pause_ms = 400;
+                continue;
+            }
+            let down = unsafe { GetAsyncKeyState(VK_LBUTTON) } as u16 & 0x8000 != 0;
+            if only_drag && !down {
+                det.reset();
+                pause_ms = 30;
                 continue;
             }
             let mut p = Pt { x: 0, y: 0 };
             if unsafe { GetCursorPos(&mut p) } == 0 {
                 continue;
             }
-            let down = unsafe { GetAsyncKeyState(VK_LBUTTON) } as u16 & 0x8000 != 0;
-            if s.shake_only_while_dragging && !down {
-                det.reset();
-                continue;
-            }
-            let (swing, need) = params(&s.shake_sensitivity);
             if det.feed(p.x, Instant::now(), swing, need, Duration::from_millis(1000)) {
                 // Dragging items out of a shelf must never open another shelf.
                 if !crate::shelves::cursor_over_shelf(&app, p.x, p.y) {

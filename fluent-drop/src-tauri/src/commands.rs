@@ -6,7 +6,7 @@ use crate::{
 };
 use serde::Serialize;
 use serde_json::{json, Value};
-use std::{fs, path::Path, sync::atomic::Ordering, time::UNIX_EPOCH};
+use std::{fs, path::Path, time::UNIX_EPOCH};
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 use tauri_plugin_opener::OpenerExt;
 
@@ -22,6 +22,7 @@ pub async fn set_settings(app: AppHandle, settings: Settings) -> Result<(), Stri
         *s = settings.clone();
     }
     look::apply_all(&app, &settings);
+    tray::refresh(&app, &settings);
     let _ = app.emit("settings-changed", settings);
     Ok(())
 }
@@ -36,24 +37,11 @@ pub fn get_accent() -> Option<String> {
     look::system_accent()
 }
 
-/// The page calls this after its first paint, so windows never flash white.
+/// The page calls this after its first paint, so windows never flash empty.
 #[tauri::command]
 pub fn window_ready(window: WebviewWindow) {
-    let app = window.app_handle();
-    if window.label() == "main" && app.state::<AppState>().start_hidden.swap(false, Ordering::SeqCst) {
-        return;
-    }
     let _ = window.show();
     let _ = window.set_focus();
-}
-
-#[tauri::command]
-pub fn set_tray_language(app: AppHandle, lang: String) {
-    if let Some(t) = app.tray_by_id("main") {
-        if let Ok(menu) = tray::build_menu(&app, &lang) {
-            let _ = t.set_menu(Some(menu));
-        }
-    }
 }
 
 #[tauri::command]

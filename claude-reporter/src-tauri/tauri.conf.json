@@ -4,15 +4,16 @@
   "version": "1.0.0",
   "identifier": "com.minhtrong67.claude-reporter",
   "build": {
-    "beforeDevCommand": "npm run dev:web",
+    "beforeDevCommand": "pnpm dev:web",
     "devUrl": "http://localhost:1420",
-    "beforeBuildCommand": "npm run build:web",
+    "beforeBuildCommand": "pnpm build:web",
     "frontendDist": "../dist"
   },
   "app": {
     "windows": [
       {
         "label": "main",
+        "create": false,
         "title": "Claude Reporter",
         "width": 1200,
         "height": 780,
@@ -23,7 +24,8 @@
         "decorations": false,
         "transparent": true,
         "shadow": true,
-        "dragDropEnabled": false
+        "dragDropEnabled": false,
+        "additionalBrowserArgs": "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,Translate,OptimizationHints,MediaRouter,AutofillServerCommunication --disable-background-networking --disable-component-update --disable-sync --disable-breakpad --no-first-run --js-flags=--max-old-space-size=128"
       }
     ],
     "security": {

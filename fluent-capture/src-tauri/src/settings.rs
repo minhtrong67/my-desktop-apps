@@ -17,6 +17,8 @@ pub struct Settings {
     pub theme: String,    // system | light | dark
     pub language: String, // system | en | vi
     pub show_tray: bool,
+    /// Trim memory and lower CPU priority while only the tray icon is active.
+    pub idle_saver: bool,
     pub close_to_tray: bool,
     pub start_with_windows: bool,
     // shortcuts
@@ -60,6 +62,7 @@ impl Default for Settings {
             theme: "system".into(),
             language: "system".into(),
             show_tray: true,
+            idle_saver: true,
             close_to_tray: true,
             start_with_windows: false,
             shortcuts: default_shortcuts(),

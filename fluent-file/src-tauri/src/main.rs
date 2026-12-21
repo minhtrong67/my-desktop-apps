@@ -734,6 +734,23 @@ async fn tools_available() -> Tools {
     }
 }
 
+/// Opens a command line (`exe`) in `dir`. Windows Terminal when it is installed (`wt -d <dir> <exe>`), otherwise the program in its own console
+/// window. No intermediate `cmd`, no CREATE_NO_WINDOW and no process-group flag: the shell gets the same Ctrl+C handling as one opened by hand.
+fn open_shell(exe: &str, dir: &str) -> Result<(), String> {
+    let local = std::env::var("LOCALAPPDATA").unwrap_or_default();
+    let wt = format!(r"{local}\Microsoft\WindowsApps\wt.exe");
+    if std::path::Path::new(&wt).exists() && Command::new(&wt).args(["-d", dir, exe]).spawn().is_ok() {
+        return Ok(());
+    }
+    let mut c = Command::new(exe);
+    c.current_dir(dir);
+    #[cfg(windows)]
+    {
+        c.creation_flags(0x0000_0010); // CREATE_NEW_CONSOLE
+    }
+    c.spawn().map(|_| ()).map_err(|e| e.to_string())
+}
+
 /// PowerShell 7 (Microsoft Store alias or the MSI install), when it is installed.
 fn find_pwsh() -> Option<String> {
     let local = std::env::var("LOCALAPPDATA").unwrap_or_default();
@@ -795,33 +812,15 @@ async fn open_with(tool: String, path: String) -> Result<(), String> {
     let dir_s = dir.to_string_lossy().into_owned();
     match tool.as_str() {
         "terminal" => {
-            if quiet(Command::new("wt")).args(["-d", &dir_s]).spawn().is_ok() {
+            if Command::new("wt").args(["-d", &dir_s]).spawn().is_ok() {
                 return Ok(());
             }
-            quiet(Command::new("cmd"))
-                .args(["/C", "start", "", "/D", &dir_s, "cmd.exe"])
-                .spawn()
-                .map(|_| ())
-                .map_err(|e| e.to_string())
+            open_shell("cmd.exe", &dir_s)
         }
         "powershell" => {
             // PowerShell 7 (Microsoft Store alias or MSI install); Windows PowerShell 5.1 only when 7 is not installed
-            let local = std::env::var("LOCALAPPDATA").unwrap_or_default();
-            let pf = std::env::var("ProgramFiles").unwrap_or_default();
-            let candidates = [
-                format!(r"{local}\Microsoft\WindowsApps\pwsh.exe"),
-                format!(r"{pf}\PowerShell\7\pwsh.exe"),
-            ];
-            let exe = candidates
-                .iter()
-                .find(|c| std::path::Path::new(c.as_str()).exists())
-                .cloned()
-                .unwrap_or_else(|| "powershell.exe".to_string());
-            quiet(Command::new("cmd"))
-                .args(["/C", "start", "", "/D", &dir_s, &exe])
-                .spawn()
-                .map(|_| ())
-                .map_err(|e| e.to_string())
+            let exe = find_pwsh().unwrap_or_else(|| "powershell.exe".to_string());
+            open_shell(&exe, &dir_s)
         }
         "pwsh" | "winps" | "cmd" => {
             let exe = match tool.as_str() {
@@ -829,11 +828,7 @@ async fn open_with(tool: String, path: String) -> Result<(), String> {
                 "winps" => "powershell.exe".to_string(),
                 _ => "cmd.exe".to_string(),
             };
-            quiet(Command::new("cmd"))
-                .args(["/C", "start", "", "/D", &dir_s, &exe])
-                .spawn()
-                .map(|_| ())
-                .map_err(|e| e.to_string())
+            open_shell(&exe, &dir_s)
         }
         "code" => {
             let mut c = quiet(Command::new("cmd"));

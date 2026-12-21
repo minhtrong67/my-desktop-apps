@@ -5,8 +5,9 @@ import { listen } from '@tauri-apps/api/event'
 import { startDrag } from '@crabnebula/tauri-plugin-drag'
 import {
   ArrowDownToLine, Copy, ExternalLink, FolderOpen, GripVertical, LayoutGrid, List, Pin, PinOff,
-  Plus, Trash2, X,
+  Plus, RefreshCw, Trash2, X,
 } from 'lucide-react'
+import { ReadySignal } from '../components/ReadySignal'
 import { ColorPicker } from '../components/ColorPicker'
 import { ItemThumb } from '../components/ItemThumb'
 import { ContextMenu, Dialog, IconButton, Button, Popover, cx, useToast, type MenuEntry } from '../components/ui'
@@ -120,6 +121,14 @@ export default function ShelfWindow({ id }: { id: string }) {
     const un = win.onFocusChanged(({ payload }) => payload && refreshMissing())
     return () => { un.then((f) => f()) }
   }, [win, refreshMissing])
+
+  const reload = async () => {
+    const items = (shelfRef.current?.items ?? []).filter((i) => i.path)
+    const infos = await api.statPaths(items.map((i) => i.path!)).catch(() => [])
+    const gone = items.filter((_, idx) => infos[idx] && !infos[idx].exists).map((i) => i.id)
+    if (gone.length) removeItems(gone)
+    else refreshMissing()
+  }
 
   /* ---------- adding items ---------- */
 
@@ -413,10 +422,11 @@ export default function ShelfWindow({ id }: { id: string }) {
 
   return (
     <div className="shelf" style={shelf.color ? ({ '--shelf': shelf.color } as CSSProperties) : undefined}>
+      <ReadySignal />
       {shelf.color && <span className="shelf-strip" />}
       <header className={cx('shelf-head', shelf.color && 'tinted')} data-tauri-drag-region>
         <div className="anchor" ref={colorRef}>
-          <button type="button" className="color-dot-btn" aria-label={t('shelf.color')} title={t('shelf.color')} onClick={() => setColorOpen((o) => !o)}>
+          <button type="button" className="color-dot-btn" aria-label={t('shelf.color')} data-tip={t('shelf.color')} onClick={() => setColorOpen((o) => !o)}>
             <span className={cx('color-dot', !shelf.color && 'none')} style={shelf.color ? { background: shelf.color } : undefined} />
           </button>
           {colorOpen && (
@@ -466,7 +476,7 @@ export default function ShelfWindow({ id }: { id: string }) {
                   if (!selected.has(it.id)) setSelected(new Set([it.id]))
                   setMenu({ x: e.clientX, y: e.clientY, item: it })
                 }}
-                title={it.path ?? it.value ?? it.name}
+                data-tip={it.path ?? it.value ?? it.name}
               >
                 <ItemThumb item={it} size={view === 'grid' ? 56 : 34} fit={view === 'grid' ? 'contain' : 'cover'} />
                 <div className="item-text">
@@ -477,7 +487,7 @@ export default function ShelfWindow({ id }: { id: string }) {
                   type="button"
                   className="item-remove"
                   aria-label={t('shelf.remove')}
-                  title={t('shelf.remove')}
+                  data-tip={t('shelf.remove')}
                   onPointerDown={(e) => e.stopPropagation()}
                   onClick={() => removeItems([it.id])}
                 >
@@ -507,6 +517,11 @@ export default function ShelfWindow({ id }: { id: string }) {
           {count === 0 ? t('shelves.empty0') : count === 1 ? t('count.one') : t('count.many', { n: count })}
         </span>
         <span className="spacer drag-fill" data-tauri-drag-region />
+        {missing.size > 0 && (
+          <IconButton label={t('shelf.reload')} onClick={reload}>
+            <RefreshCw size={16} />
+          </IconButton>
+        )}
         <div className="anchor" ref={textRef}>
           <IconButton label={t('shelf.add')} active={textOpen} onClick={() => setTextOpen((o) => !o)}>
             <Plus size={16} />
@@ -549,7 +564,7 @@ export default function ShelfWindow({ id }: { id: string }) {
             <button
               type="button"
               className="btn btn-subtle drag-all"
-              title={t('shelf.dragAll')}
+              data-tip={t('shelf.dragAll')}
               onPointerDown={(e) => gesture(e, () => shelfRef.current?.items ?? [])}
             >
               <GripVertical size={16} />

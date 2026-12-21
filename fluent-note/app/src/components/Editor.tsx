@@ -8,6 +8,7 @@ import { onEdit, zoomBy } from "../lib/actions";
 import { scheduleStatus, insertText } from "../lib/editorOps";
 import { allMatches, buildRegex } from "../lib/find";
 import { useT } from "../lib/i18n";
+import { createLineLayout, lineAtY } from "../lib/lineLayout";
 import { cn } from "../lib/utils";
 import { FindBar } from "./FindBar";
 import { openContextMenu, editorMenu } from "../lib/contextMenus";
@@ -80,6 +81,9 @@ function HighlightLayer({ activeId, wrap }: { activeId: number | null; wrap: boo
   const rev = useUi((u) => u.editRev);
   const zoom = useSettings((s) => s.zoom);
   const size = useSettings((s) => s.textSize);
+  const font = useSettings((s) => s.font);
+
+  const layout = useRef(createLineLayout());
 
   useEffect(() => {
     const inner = innerRef.current;
@@ -89,43 +93,100 @@ function HighlightLayer({ activeId, wrap }: { activeId: number | null; wrap: boo
     if (!open || !query || !ta) return;
     const re = buildRegex({ query, matchCase, wholeWord, regex });
     if (!re || re === "invalid") return;
-    const text = ta.value;
-    const ms = allMatches(text, re);
-    inner.style.width = ta.clientWidth + "px";
-    const frag = document.createDocumentFragment();
-    let pos = 0;
-    const s = ta.selectionStart;
-    const e = ta.selectionEnd;
-    for (const [a, b] of ms) {
-      if (a > pos) frag.appendChild(document.createTextNode(text.slice(pos, a)));
-      const mark = document.createElement("mark");
-      if (a === s && b === e) mark.className = "cur";
-      mark.textContent = text.slice(a, b);
-      frag.appendChild(mark);
-      pos = b;
-    }
-    frag.appendChild(document.createTextNode(text.slice(pos) + "\n "));
-    inner.appendChild(frag);
-    inner.style.transform = `translate(${-ta.scrollLeft}px, ${-ta.scrollTop}px)`;
-  }, [open, query, matchCase, wholeWord, regex, rev, activeId, wrap, zoom, size]);
 
-  useEffect(() => {
-    const ta = activeId === null ? undefined : editors.get(activeId);
-    const inner = innerRef.current;
-    if (!ta || !inner) return;
-    const sync = () => {
-      inner.style.transform = `translate(${-ta.scrollLeft}px, ${-ta.scrollTop}px)`;
+    let raf = 0;
+    let draw = () => {};
+    let visible = () => false;
+    let offset = 0; // height of the text above the drawn part
+    const place = () => {
+      inner.style.transform = `translate(${-ta.scrollLeft}px, ${offset - ta.scrollTop}px)`;
     };
+    const build = () => {
+      const text = ta.value;
+      const ms = allMatches(text, re);
+      // large documents: only the lines around the viewport are put in the DOM
+      const big = text.length > 100_000;
+      const L = big ? layout.current(ta, wrap) : null;
+      let starts: number[] = [];
+      if (L) {
+        let at = 0;
+        starts = L.lines.map((line) => {
+          const start = at;
+          at += line.length + 1;
+          return start;
+        });
+      }
+      const view = (): [number, number] => {
+        const n = L!.lines.length;
+        const y = ta.scrollTop - L!.pad;
+        return [lineAtY(y, n, L!.lh, L!.tops), lineAtY(y + ta.clientHeight, n, L!.lh, L!.tops)];
+      };
+      let from = 0;
+      let to = 0;
+      draw = () => {
+        let begin = 0;
+        let end = text.length;
+        offset = 0;
+        if (L) {
+          const [a, b] = view();
+          from = Math.max(0, a - 40);
+          to = Math.min(L.lines.length - 1, b + 40);
+          begin = starts[from];
+          end = starts[to] + L.lines[to].length;
+          offset = L.tops ? L.tops[from] : from * L.lh;
+        }
+        inner.style.width = ta.clientWidth + "px";
+        const frag = document.createDocumentFragment();
+        let pos = begin;
+        // first match that ends inside the drawn part
+        let lo = 0;
+        let hi = ms.length;
+        while (lo < hi) {
+          const mid = (lo + hi) >> 1;
+          if (ms[mid][1] <= begin) lo = mid + 1;
+          else hi = mid;
+        }
+        for (let i = lo; i < ms.length && ms[i][0] < end; i++) {
+          const [a, b] = ms[i];
+          if (a > pos) frag.appendChild(document.createTextNode(text.slice(pos, a)));
+          const mark = document.createElement("mark");
+          if (a === ta.selectionStart && b === ta.selectionEnd) mark.className = "cur";
+          mark.textContent = text.slice(Math.max(a, begin), Math.min(b, end));
+          frag.appendChild(mark);
+          pos = Math.min(b, end);
+        }
+        frag.appendChild(document.createTextNode(text.slice(pos, end) + "\n "));
+        inner.replaceChildren(frag);
+        place();
+      };
+      visible = () => {
+        if (!L) return true;
+        const [a, b] = view();
+        return a >= from && b <= to;
+      };
+      draw();
+    };
+    const onScroll = () => {
+      place();
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => !visible() && draw());
+    };
+    build();
+    let width = ta.clientWidth;
     const ro = new ResizeObserver(() => {
-      inner.style.width = ta.clientWidth + "px";
+      if (ta.clientWidth !== width) {
+        width = ta.clientWidth;
+        build();
+      }
     });
     ro.observe(ta);
-    ta.addEventListener("scroll", sync, { passive: true });
+    ta.addEventListener("scroll", onScroll, { passive: true });
     return () => {
-      ta.removeEventListener("scroll", sync);
+      cancelAnimationFrame(raf);
       ro.disconnect();
+      ta.removeEventListener("scroll", onScroll);
     };
-  }, [activeId]);
+  }, [open, query, matchCase, wholeWord, regex, rev, activeId, wrap, zoom, size, font]);
 
   return (
     <div className="hl-layer" aria-hidden>
@@ -143,6 +204,7 @@ function Gutter({ activeId, wrap }: { activeId: number | null; wrap: boolean }) 
   const rev = useUi((u) => u.editRev);
   const zoom = useSettings((s) => s.zoom);
   const size = useSettings((s) => s.textSize);
+  const font = useSettings((s) => s.font);
   const cur = useCursor((c) => c.ln);
   // tops === null -> every line has the same height (no wrapping)
   const lay = useRef<{ n: number; lh: number; top: number; tops: number[] | null; hidden: boolean }>({ n: 1, lh: 24, top: 12, tops: null, hidden: false });
@@ -189,40 +251,17 @@ function Gutter({ activeId, wrap }: { activeId: number | null; wrap: boolean }) 
       raf = requestAnimationFrame(syncScroll);
     };
 
+    const measure = createLineLayout();
     const compute = () => {
-      const cs = getComputedStyle(ta);
-      const lh = parseFloat(cs.lineHeight) || 24;
-      const top = parseFloat(cs.paddingTop) || 0;
       const text = ta.value;
       let n = 1;
       for (let i = text.indexOf("\n"); i !== -1; i = text.indexOf("\n", i + 1)) n++;
       ta.parentElement?.style.setProperty("--gd", String(Math.max(2, String(n).length)));
-      let tops: number[] | null = null;
       // very large documents: skip the numbers rather than slow typing down
-      let hidden = text.length > 4_000_000;
-      if (wrap && !hidden) {
-        if (n > MAX_WRAPPED_LINES) hidden = true;
-        else {
-          const m = document.createElement("div");
-          m.className = "editor-text";
-          const w = ta.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
-          m.style.cssText = `position:absolute;left:0;top:0;visibility:hidden;pointer-events:none;padding:0;width:${Math.max(0, w)}px;white-space:pre-wrap;overflow-wrap:break-word;`;
-          const frag = document.createDocumentFragment();
-          for (const line of text.split("\n")) {
-            const d = document.createElement("div");
-            d.textContent = line === "" ? " " : line;
-            frag.appendChild(d);
-          }
-          m.appendChild(frag);
-          ta.parentElement?.appendChild(m);
-          const kids = m.children;
-          tops = new Array<number>(kids.length);
-          for (let i = 0; i < kids.length; i++) tops[i] = (kids[i] as HTMLElement).offsetTop;
-          m.remove();
-        }
-      }
-      lay.current = { n, lh, top, tops, hidden };
-      inner.style.top = top + "px";
+      const hidden = text.length > 4_000_000 || (wrap && n > MAX_WRAPPED_LINES);
+      const L = measure(ta, wrap && !hidden);
+      lay.current = { n, lh: L.lh, top: L.pad, tops: L.tops, hidden };
+      inner.style.top = L.pad + "px";
       bump((x) => x + 1);
       syncScroll();
     };
@@ -251,7 +290,7 @@ function Gutter({ activeId, wrap }: { activeId: number | null; wrap: boolean }) 
   // text, font or size changed: remeasure (debounced)
   useEffect(() => {
     remeasure.current();
-  }, [rev, zoom, size]);
+  }, [rev, zoom, size, font]);
 
   const { n, lh, tops, hidden } = lay.current;
   const items: ReactNode[] = [];
@@ -323,6 +362,10 @@ export const Editor = memo(function Editor() {
   const box = useRef<HTMLDivElement>(null);
   const [scrolled, setScrolled] = useState(false);
 
+  // A textarea is created the first time its tab is shown, then kept (undo history). Restored tabs cost no layout until opened.
+  const opened = useRef(new Set<number>());
+  if (activeId !== null) opened.current.add(activeId);
+
   // Ctrl + mouse wheel zooms the text (needs a non-passive listener)
   useEffect(() => {
     const el = box.current;
@@ -345,7 +388,7 @@ export const Editor = memo(function Editor() {
     <div ref={box} className={cn("relative min-h-0 min-w-0 flex-1 overflow-hidden bg-layer", zen && "zen-mode", lineNumbers && "has-gutter")}>
       <HighlightLayer activeId={activeId} wrap={wrap} />
       {lineNumbers && <Gutter activeId={activeId} wrap={wrap} />}
-      {docs.map((d) => (
+      {docs.filter((d) => opened.current.has(d.id)).map((d) => (
         <EditorPane key={d.id} doc={d} active={d.id === activeId} wrap={wrap} spellcheck={spellcheck} onScrolled={setScrolled} />
       ))}
       <EmptyState />

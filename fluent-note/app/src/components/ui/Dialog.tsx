@@ -58,6 +58,7 @@ export function Dialog({
     });
     const key = (e: KeyboardEvent) => {
       if (stack[stack.length - 1] !== me) return;
+      if (e.key === "Escape" && document.querySelector("[data-combo]")) return;
       if (e.key === "Escape" && dismissable) {
         e.preventDefault();
         e.stopPropagation();

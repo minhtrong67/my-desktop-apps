@@ -1,21 +1,21 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Settings, Palette, PenLine, AppWindow, Sun, Moon, Monitor, Languages, PanelTop, PanelLeft, WrapText,
-  PanelBottom, SpellCheck, History, Save, Check, RotateCcw, Pipette, Move, LineNumbers, Blur, Maximize2, Brush, LayoutPanelTop, CaseSensitive,
-  TriangleAlert, FolderOpen, FolderCog, Search, Download, Upload, Person, Sparkles, Github, Info, type IconType,
+  PanelBottom, SpellCheck, History, Save, Check, RotateCcw, Pipette, Move, LineNumbers, Maximize2, Brush, LayoutPanelTop, CaseSensitive,
+  TriangleAlert, FolderOpen, FolderCog, Search, Download, Upload, Person, Sparkles, Info, type IconType,
 } from "./ui/icons";
 import { Dialog } from "./ui/Dialog";
 import { Button } from "./ui/Button";
 import { Segmented, Switch, ScrollArea } from "./ui/Controls";
 import { useSettings, sanitize, type Settings as S } from "../store/settings";
 import { useUi, confirmDialog, toast, type SettingsTab } from "../store/ui";
-import { isTauri, openUrl, pickFiles, pickFolder, pickSavePath, readTextFile, writeTextFile } from "../lib/tauri";
+import { isTauri, pickFiles, pickFolder, pickSavePath, readTextFile, writeTextFile } from "../lib/tauri";
 import { PRESETS, isHex } from "../lib/theme";
 import { useT } from "../lib/i18n";
 import { cn } from "../lib/utils";
 import { Logo } from "./AppBar";
-import { EffectPicker } from "./EffectPicker";
-import { AUTHOR, AUTHOR_URL, AI_NAME } from "../lib/links";
+import { FontPicker } from "./FontPicker";
+import { AUTHOR, AI_NAME } from "../lib/links";
 import { X } from "./ui/icons";
 
 /* ---- search: while a query is typed, every page is shown and only matching cards stay visible ---- */
@@ -284,6 +284,10 @@ export function SettingsDialog() {
                 />
               </Row>
 
+              <Row icon={CaseSensitive} title={t("settings.font")} desc={t("settings.d.font")} stack>
+                <FontPicker value={st.font} onChange={(v) => set({ font: v })} />
+              </Row>
+
               <Row icon={CaseSensitive} title={t("settings.textSize")} desc={t("settings.d.size")} stack>
                 <Segmented
                   ariaLabel={t("settings.textSize")}
@@ -296,10 +300,7 @@ export function SettingsDialog() {
                   ]}
                 />
               </Row>
-              <Row icon={Blur} title={t("settings.effect")} desc={t("settings.d.effect")} stack>
-                <EffectPicker value={st.windowEffect} onChange={(v) => set({ windowEffect: v })} />
-              </Row>
-            </>
+                          </>
           )}
 
           {show("editor") && (
@@ -385,25 +386,36 @@ export function SettingsDialog() {
             </>
           )}
 
-          {show("about") && (
+          {show("about") && (q ? (
             <>
-              {!q && (
-                <div className="flex items-center gap-4 px-1 pb-2 pt-1">
-                  <Logo size={56} />
-                  <div className="min-w-0">
-                    <div className="text-xl font-semibold leading-7">{t("app.name")}</div>
-                    <div className="text-sm text-fg2">{t("about.version")} {__APP_VERSION__}</div>
-                  </div>
-                </div>
-              )}
-              <Row icon={Person} title={t("about.author")} desc={AUTHOR}>
-                <Button tone="neutral" icon={Github} small onClick={() => void openUrl(AUTHOR_URL)}>GitHub</Button>
-              </Row>
-              <Row icon={Sparkles} title={t("about.ai")} desc={AI_NAME}>
-                {null}
-              </Row>
+              <Row icon={Person} title={t("about.author")} desc={AUTHOR}>{null}</Row>
+              <Row icon={Sparkles} title={t("about.ai")} desc={AI_NAME}>{null}</Row>
             </>
-          )}
+          ) : (
+            <div className="fl-card overflow-hidden text-center">
+              <div
+                className="flex flex-col items-center px-6 pb-6 pt-8"
+                style={{ background: "linear-gradient(180deg, color-mix(in srgb, var(--fl-primary) 16%, transparent), transparent)" }}
+              >
+                <Logo size={88} />
+                <div className="mt-4 text-2xl font-semibold leading-8">{t("app.name")}</div>
+                <div className="mt-1 text-xs text-fg2">{t("about.version")} {__APP_VERSION__}</div>
+                <p className="mt-4 max-w-sm text-sm leading-6 text-fg2">{t("about.desc")}</p>
+              </div>
+              <dl className="grid grid-cols-2 border-t border-current/10">
+                {[
+                  { icon: Person, label: t("about.author"), value: AUTHOR },
+                  { icon: Sparkles, label: t("about.ai"), value: AI_NAME },
+                ].map(({ icon: Icon, label, value }) => (
+                  <div key={label} className="flex flex-col items-center gap-1 px-3 py-4">
+                    <Icon />
+                    <dt className="text-xs text-fg2">{label}</dt>
+                    <dd className="text-sm font-semibold">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          ))}
         </div>
         {noMatch && <p className="px-2 py-10 text-center text-sm text-fg2">{t("settings.noResults")}</p>}
         </SearchCtx.Provider>

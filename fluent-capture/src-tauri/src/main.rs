@@ -47,6 +47,21 @@ fn serve(app: &tauri::AppHandle, path: &str, query: Option<&str>) -> Response<Ve
                 _ => respond(404, "text/plain", vec![]),
             }
         }
+        (Some("raw"), Some(i)) => {
+            // RGBA straight from memory: the overlay paints it with putImageData, which skips
+            // the (slow) browser image decoder entirely.
+            let frozen = state.frozen.lock().unwrap().clone();
+            match (frozen, i.parse::<usize>().ok()) {
+                (Some(f), Some(i)) if i < f.shots.len() => {
+                    let mut px = f.shots[i].pixels().to_vec();
+                    for p in px.chunks_exact_mut(4) {
+                        p.swap(0, 2);
+                    }
+                    respond(200, "application/octet-stream", px)
+                }
+                _ => respond(404, "text/plain", vec![]),
+            }
+        }
         (Some("doc"), Some(id)) => {
             let doc = id.parse::<u64>().ok().and_then(|id| state.docs.lock().unwrap().get(&id).cloned());
             match doc {
@@ -115,6 +130,7 @@ fn main() {
             commands::open_image_file,
             commands::open_editor_window,
             commands::open_doc_in_editor,
+            commands::open_with_default,
             commands::show_main_window,
             commands::get_history,
             commands::delete_capture,
@@ -172,6 +188,8 @@ fn main() {
                     }
                 }
                 WindowEvent::Destroyed => {
+                    let a = app.clone();
+                    std::thread::spawn(move || { std::thread::sleep(std::time::Duration::from_millis(150)); wnd::refresh_idle(&a) });
                     if let Some(id) = window.label().strip_prefix("pin-").and_then(|i| i.parse::<u64>().ok()) {
                         app.state::<AppState>().docs.lock().unwrap().remove(&id);
                     }

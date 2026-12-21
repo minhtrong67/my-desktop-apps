@@ -2,6 +2,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod files;
+mod fonts;
 
 use serde::Serialize;
 use std::{
@@ -242,41 +243,29 @@ fn system_accent() -> Option<String> {
     }
 }
 
-/// Applies a backdrop material behind the (transparent) window:
-///   mica / micaAlt -> the Windows 11 Mica and Mica Alt (tabbed) materials
-///   acrylic        -> acrylic blur (the system material on Windows 11 22H2+, the older blur-behind before that)
-///   smoke          -> no material: the page paints a dark translucent layer over the desktop
-/// Returns false when the system cannot do it (Windows 10 for Mica, other platforms): the page keeps a solid background.
-#[cfg(windows)]
+/// Mica needs Windows 11 (build 22000+). The material itself is set in tauri.conf.json.
 #[tauri::command]
-fn set_window_effect(window: tauri::WebviewWindow, effect: String, dark: bool) -> bool {
-    use window_vibrancy::{
-        apply_acrylic, apply_mica, apply_tabbed, clear_acrylic, clear_blur, clear_mica,
-        clear_tabbed,
-    };
-    let _ = clear_mica(&window);
-    let _ = clear_acrylic(&window);
-    let _ = clear_tabbed(&window);
-    let _ = clear_blur(&window);
-    match effect.as_str() {
-        "smoke" => true,
-        "acrylic" => {
-            let tint = if dark {
-                (32, 32, 32, 165)
-            } else {
-                (243, 243, 243, 165)
-            };
-            apply_acrylic(&window, Some(tint)).is_ok()
-        }
-        "micaAlt" => apply_tabbed(&window, Some(dark)).is_ok(),
-        _ => apply_mica(&window, Some(dark)).is_ok(),
+fn mica_supported() -> bool {
+    #[cfg(windows)]
+    {
+        use winreg::{enums::HKEY_LOCAL_MACHINE, RegKey};
+        RegKey::predef(HKEY_LOCAL_MACHINE)
+            .open_subkey("SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion")
+            .and_then(|k| k.get_value::<String, _>("CurrentBuildNumber"))
+            .ok()
+            .and_then(|b| b.parse::<u32>().ok())
+            .is_some_and(|b| b >= 22000)
+    }
+    #[cfg(not(windows))]
+    {
+        false
     }
 }
 
-#[cfg(not(windows))]
-#[tauri::command]
-fn set_window_effect(_effect: String, _dark: bool) -> bool {
-    false
+/// Font families installed on this computer (system and per-user), sorted.
+#[tauri::command(async)]
+fn list_fonts() -> Vec<String> {
+    fonts::list()
 }
 
 fn main() {
@@ -314,7 +303,8 @@ fn main() {
             startup_files,
             open_url,
             reveal_cursor,
-            set_window_effect,
+            mica_supported,
+            list_fonts,
             session_load,
             session_save,
             session_clear,

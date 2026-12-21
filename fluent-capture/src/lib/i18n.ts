@@ -41,6 +41,10 @@ const vi: Record<string, string> = {
   "Shortcut conflict": "Xung đột phím tắt", "Shortcuts are paused": "Phím tắt đang tạm dừng", "Key": "Phím", "Screenshot (Win+Shift+S)": "Chụp màn hình",
   "Screenshot (PrtScn)": "Chụp màn hình (PrtScn)", "Screen recording ": "Quay màn hình", "Active window (Alt+PrtScn)": "Cửa sổ đang hoạt động (Alt+PrtScn)",
   "Instant capture": "Chụp tức thì", "Releasing the mouse copies or saves right away, without the toolbar or markup.": "Thả chuột là sao chép/lưu ngay, không hiện thanh công cụ hay chú thích.", "Record the screen to MP4": "Quay màn hình ra MP4",
+  "Author": "Tác giả", "AI support": "Hỗ trợ AI", "Free and open source": "Miễn phí và mã nguồn mở",
+  "A fast, private screenshot tool for Windows 11. Everything runs on your PC: no accounts, no telemetry, no cloud.": "Công cụ chụp màn hình nhanh, riêng tư cho Windows 11. Mọi thứ chạy trên máy bạn: không tài khoản, không telemetry, không đám mây.",
+  "More": "Thêm", "Windows notification after capture": "Thông báo Windows sau khi chụp", "Show a Windows notification when a capture is copied or saved.": "Hiện thông báo Windows khi ảnh chụp được sao chép hoặc lưu.",
+  "Save resources in the tray": "Tiết kiệm tài nguyên khi thu xuống khay", "Trims memory and uses efficiency mode while only the tray icon is active. The first capture after a long idle can take a moment longer.": "Giảm bộ nhớ và dùng chế độ tiết kiệm khi chỉ còn biểu tượng khay. Lần chụp đầu sau thời gian dài không dùng có thể chậm hơn một chút.",
   "Open image": "Mở ảnh", "Save as": "Lưu thành", "Image size": "Kích thước ảnh", "No image loaded": "Chưa có ảnh", "Pick a color": "Chọn màu",
 };
 

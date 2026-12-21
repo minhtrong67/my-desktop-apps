@@ -7,7 +7,6 @@ export const api = {
   platform: () => invoke<{ win11: boolean }>('get_platform_info'),
   accent: () => invoke<string | null>('get_accent'),
   ready: () => invoke<void>('window_ready'),
-  trayLanguage: (lang: string) => invoke<void>('set_tray_language', { lang }),
   openLibrary: () => invoke<void>('open_library'),
   quit: () => invoke<void>('quit_app'),
 

@@ -45,7 +45,7 @@ Everything stays on your computer. Nothing is sent to any server.
 - **One click** to open the right Chrome profile, or the best available account
 - **Notifications** for low limits and resets, with quiet hours
 - **Fluent look**: Windows 11 Mica, custom title bar, smooth motion that respects *reduce motion*
-- **Personal**: language, color mode, accent color, text size and background effect
+- **Personal**: language, color mode and accent color
 - **Lightweight**: native Rust backend, no bundled browser engine, timers pause while hidden in the tray, window shown only when ready
 - Tray icon, optional start with Windows, single instance, CSV export
 
@@ -61,17 +61,8 @@ Everything stays on your computer. Nothing is sent to any server.
 | Language | English · Tiếng Việt · System |
 | Color mode | Light · Dark · System |
 | Accent color | **Match Windows accent (default)** or any color of the Windows palette |
-| Text size | Small · Medium · Large (font is always the system font) |
-| Background effect | **Mica (default)** · Mica Alt · Acrylic · Smoke |
 
-**Background effects**
-
-- **Mica** is a soft tint sampled from your wallpaper. It is cheap on resources and made for long-lived windows.
-- **Mica Alt** is a deeper variant with stronger contrast, made for apps with a tabbed title bar so the title area stands apart from the content.
-- **Acrylic** is real-time frosted glass that blurs what is behind the window. It costs more performance and is normally used for transient surfaces such as flyouts and menus.
-- **Smoke** is a translucent black layer that does not depend on light or dark mode. It darkens the UI beneath modal dialogs, so the app switches to dark colors while it is on.
-
-Mica Alt needs Windows 11 22H2 or later and Acrylic needs Windows 10 1809 or later. When an effect is not supported the app falls back to a solid background that matches the theme and tells you so.
+**Background.** The window always uses Windows 11 **Mica**. On systems without Mica (Windows 10) the app falls back to a solid background that matches the theme.
 
 **Window.** *On launch* can reopen the window at its last size and position, or always start maximized. Geometry is saved a moment after you stop moving or resizing, and again on close.
 
@@ -79,7 +70,7 @@ Mica Alt needs Windows 11 22H2 or later and Acrylic needs Windows 10 1809 or lat
 
 ### From source
 
-Requirements: [Node.js 18+](https://nodejs.org), [pnpm](https://pnpm.io) or npm, [Rust](https://rustup.rs) and the [Tauri prerequisites](https://tauri.app/start/prerequisites/) for Windows (WebView2, MSVC build tools).
+Requirements: [Node.js 18+](https://nodejs.org), [pnpm](https://pnpm.io), [Rust](https://rustup.rs) and the [Tauri prerequisites](https://tauri.app/start/prerequisites/) for Windows (WebView2, MSVC build tools).
 
 ```bash
 pnpm install

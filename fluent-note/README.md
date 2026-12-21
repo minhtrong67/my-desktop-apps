@@ -13,7 +13,7 @@
 
 English · [Tiếng Việt](README.vi.md)
 
-<img src="screenshots/editor-light.png" width="860" alt="Fluent Note with the Mica material">
+<img src="screenshots/editor-light.png" width="860" alt="Fluent Note editor">
 
 </div>
 
@@ -21,7 +21,7 @@ English · [Tiếng Việt](README.vi.md)
 
 |  |  |
 | --- | --- |
-| 🪟 **Native look** | Fluent 2 controls, system font, Mica, Mica Alt, Acrylic and Smoke backgrounds. |
+| 🪟 **Native look** | Fluent 2 controls, any installed font in the editor, Mica background. |
 | ✍️ **Made for writing** | Tabs, find & replace (regex), line numbers, word wrap, focus mode, zoom. |
 | 📂 **Opens what you throw at it** | 60+ text formats: `.txt` `.md` `.json` `.csv` `.log` `.yaml` `.xml` `.py` `.js` `.html` and more. |
 | 🛟 **Safe by default** | Autosave, unsaved text restored after a restart, detects outside changes. |
@@ -30,24 +30,13 @@ English · [Tiếng Việt](README.vi.md)
 
 ## Screenshots
 
-| Light (Mica) | Dark (Acrylic) |
-| :---: | :---: |
-| <img src="screenshots/editor-light.png" alt="Light theme"> | <img src="screenshots/editor-dark.png" alt="Dark theme"> |
-| **Appearance** | **Window effects** |
-| <img src="screenshots/settings-appearance.png" alt="Appearance settings"> | <img src="screenshots/settings-effects.png" alt="Window effect picker"> |
+<img src="screenshots/editor-dark.png" width="860" alt="Dark theme">
 
-<sub>Screenshots are rendered in a browser over a sample wallpaper to show the materials; on Windows the real Mica, Acrylic and Smoke come from the system.</sub>
+<img src="screenshots/settings-appearance.png" width="860" alt="Appearance settings">
 
-## Window effects
+<img src="screenshots/about.png" width="860" alt="About">
 
-| Effect | Look | Notes |
-| --- | --- | --- |
-| **Mica** (default) | Soft tint from your wallpaper. | Light on resources. Windows 11. |
-| **Mica Alt** | Deeper tint that sets the title bar apart. | Windows 11 22H2+. |
-| **Acrylic** | Frosted glass that blurs what is behind it. | Uses more resources. |
-| **Smoke** | Dark translucent layer, in light or dark mode. | Always uses the dark palette. |
-
-Where a material is not available, the window falls back to a solid background.
+Mica needs Windows 11; Windows 10 gets a solid background.
 
 ## Features
 
@@ -58,7 +47,7 @@ Where a material is not available, the window falls back to a solid background.
 | **Files** | Encoding detection (UTF-8, UTF-16, Windows code pages), CRLF / LF, drag & drop, recent files. Binary files and files over 200 MB are refused with a clear message. |
 | **Sessions** | Open tabs and unsaved drafts are restored on launch. |
 | **Window** | Remembers size and position, or always opens maximized. Built-in title bar. |
-| **Settings** | Language, theme, accent color (automatic by default), text size, window effect. Searchable, with export and import. `Ctrl+,` |
+| **Settings** | Language, theme, accent color (automatic by default), text size, editor font (from installed fonts). Mica backdrop on Windows 11. Searchable, with export and import. `Ctrl+,` |
 | **Command palette** | Every command in one place: `Ctrl+Shift+P`. |
 
 ## Keyboard shortcuts
@@ -115,9 +104,9 @@ fluent-note
 ├─ app/                React frontend
 │  └─ src/
 │     ├─ components/   Editor, tabs, settings, dialogs, UI primitives
-│     ├─ lib/          Theme, window effects, commands, i18n, session
+│     ├─ lib/          Theme, commands, i18n, session
 │     └─ store/        Settings, documents and UI state
-├─ src-tauri/          Rust core: files, encodings, window effects, session
+├─ src-tauri/          Rust core: files, encodings, session
 │  └─ icons/           App, file-type, installer and MSIX icons
 ├─ tools/              Icon and file-association generator
 ├─ docs/               MSIX / Microsoft Store guide
@@ -127,7 +116,6 @@ fluent-note
 ## Good to know
 
 - **Where data lives** – settings are kept by the web view; window size, open tabs and drafts are saved as files in the app data folder.
-- **Acrylic can feel heavy** on some PCs while dragging the window. Use Mica if you notice it.
 
 ## Open source
 

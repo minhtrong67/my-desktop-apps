@@ -742,6 +742,7 @@ dependencies = [
  "tiny_http",
  "uuid",
  "window-vibrancy 0.8.1",
+ "winreg 0.55.0",
 ]
 
 [[package]]
@@ -1685,6 +1686,7 @@ dependencies = [
  "tauri-plugin-dialog",
  "tauri-plugin-notification",
  "tauri-plugin-single-instance",
+ "webview2-com",
  "windows 0.62.2",
 ]
 
@@ -1938,7 +1940,6 @@ dependencies = [
  "tauri-build",
  "tauri-plugin-dialog",
  "tauri-plugin-single-instance",
- "window-vibrancy 0.6.0",
  "winreg 0.55.0",
 ]
 

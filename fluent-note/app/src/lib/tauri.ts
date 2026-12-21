@@ -36,9 +36,8 @@ export async function fileMtime(path: string): Promise<number | null> {
 
 export const openUrl = (url: string) => (isTauri ? invoke("open_url", { url }) : Promise.resolve(void window.open(url, "_blank")));
 export const startupFiles = () => invoke<string[]>("startup_files");
-/** Applies a window backdrop ("mica" | "micaAlt" | "acrylic" | "smoke"); true when the system supports it. */
-export const setWindowEffect = (effect: string, dark: boolean) =>
-  isTauri ? invoke<boolean>("set_window_effect", { effect, dark }).catch(() => false) : Promise.resolve(false);
+export const micaSupported = () => (isTauri ? invoke<boolean>("mica_supported").catch(() => false) : Promise.resolve(false));
+export const listFonts = () => (isTauri ? invoke<string[]>("list_fonts").catch(() => []) : Promise.resolve([] as string[]));
 export const sessionLoad = () => (isTauri ? invoke<string | null>("session_load").catch(() => null) : Promise.resolve(null));
 export const sessionSave = (data: string) => invoke<void>("session_save", { data });
 export const sessionClear = () => (isTauri ? invoke("session_clear").catch(() => {}) : Promise.resolve());

@@ -1,5 +1,5 @@
-import { For, Show } from "solid-js";
-import type { JSX } from "@solidjs/web";
+import { For, Show, createSignal } from "solid-js";
+import { Portal, type JSX } from "@solidjs/web";
 import { Icon, I } from "../lib/icons";
 import { t } from "../lib/i18n";
 import { toasts } from "../lib/app";
@@ -51,11 +51,11 @@ export function Row(props: { title: string; desc?: string; children?: JSX.Elemen
   return (
     <div class="card-row">
       <Show when={props.icon}><Icon n={props.icon!} size={20} class="text-[var(--text2)]" /></Show>
-      <div class="flex-1 min-w-0">
+      <div class="flex-1 min-w-[150px]">
         <div>{props.title}</div>
-        <Show when={props.desc}><div class="subtitle mt-0.5">{props.desc}</div></Show>
+        <Show when={props.desc}><div class="subtitle mt-0.5 wrap-any">{props.desc}</div></Show>
       </div>
-      <div class="flex items-center gap-2 flex-none">{props.children}</div>
+      <div class="flex items-center gap-2 flex-wrap justify-end">{props.children}</div>
     </div>
   );
 }
@@ -71,7 +71,14 @@ export function Kbd(props: { accel: string }) {
 export function ToastHost() {
   return (
     <div class="toast-host" role="status" aria-live="polite">
-      <For each={toasts()}>{(x) => <div class={["toast", { error: x.kind === "error" }]}>{x.message}</div>}</For>
+      <For each={toasts()}>
+        {(x) => (
+          <div class={["toast", { error: x.kind === "error", leaving: x.leaving }]}>
+            <Icon n={x.kind === "error" ? "info" : "check"} size={16} class={x.kind === "error" ? "text-[var(--danger)]" : "text-[var(--ok)]"} />
+            <span>{x.message}</span>
+          </div>
+        )}
+      </For>
     </div>
   );
 }
@@ -88,6 +95,71 @@ export function ConfirmDialog(props: { title: string; body: string; confirm: str
         </div>
       </div>
     </div>
+  );
+}
+
+export interface MenuItem { icon: IconName; label: string; onClick: () => void; danger?: boolean; separatorBefore?: boolean }
+
+/** "…" button with a Fluent flyout. Rendered in a portal, clamped to the window and flipped upward near the bottom edge. */
+export function MoreMenu(props: { items: MenuItem[]; label: string }) {
+  const [pos, setPos] = createSignal<{ x: number; y: number } | null>(null);
+  let btn!: HTMLButtonElement;
+  let menu: HTMLDivElement | undefined;
+
+  const close = () => {
+    setPos(null);
+    document.removeEventListener("pointerdown", away, true);
+    document.removeEventListener("keydown", key, true);
+    document.removeEventListener("scroll", close, true);
+    window.removeEventListener("blur", close);
+    window.removeEventListener("resize", close);
+  };
+  const away = (e: PointerEvent) => {
+    const t = e.target as Node;
+    if (!menu?.contains(t) && !btn.contains(t)) close();
+  };
+  const key = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); close(); btn.focus(); } };
+
+  const toggle = () => {
+    if (pos()) return close();
+    const r = btn.getBoundingClientRect();
+    const w = 210, h = props.items.length * 34 + props.items.filter((i) => i.separatorBefore).length * 9 + 10;
+    const x = Math.max(8, Math.min(innerWidth - w - 8, r.right - w));
+    let y = r.bottom + 4;
+    if (y + h > innerHeight - 8) y = Math.max(8, r.top - h - 4);
+    setPos({ x, y });
+    document.addEventListener("pointerdown", away, true);
+    document.addEventListener("keydown", key, true);
+    document.addEventListener("scroll", close, true);
+    window.addEventListener("blur", close);
+    window.addEventListener("resize", close);
+  };
+
+  return (
+    <>
+      <button ref={btn} class={["icon-btn", { active: !!pos() }]} title={props.label} aria-haspopup="menu" aria-expanded={pos() ? "true" : "false"} onClick={toggle}>
+        <Icon n="more" size={17} />
+      </button>
+      <Show when={pos()}>
+        {(p) => (
+          <Portal>
+            <div ref={menu} class="menu" role="menu" style={{ left: `${p().x}px`, top: `${p().y}px` }}>
+              <For each={props.items}>
+                {(it) => (
+                  <>
+                    <Show when={it.separatorBefore}><div class="menu-sep" /></Show>
+                    <button role="menuitem" class={{ danger: it.danger }} onClick={() => { close(); it.onClick(); }}>
+                      <Icon n={it.icon} size={16} />
+                      <span>{it.label}</span>
+                    </button>
+                  </>
+                )}
+              </For>
+            </div>
+          </Portal>
+        )}
+      </Show>
+    </>
   );
 }
 

@@ -5,7 +5,9 @@
 //! * a loopback HTTP server receives usage reports from the Chrome extension,
 //! * a watcher thread raises Windows notifications,
 //! * Tauri commands feed the React UI,
-//! * the main window uses the Mica material and remembers its size/position.
+//! * the main window uses the Mica material and remembers its size/position,
+//! * while the app sits in the tray the WebView is destroyed after a short delay (the tray itself is native and
+//!   costs a few MB); it is rebuilt on demand.
 
 use chrono::{DateTime, Local, Timelike, Utc};
 use serde::{Deserialize, Serialize};
@@ -39,6 +41,8 @@ const DEFAULT_W: f64 = 1200.0;
 const DEFAULT_H: f64 = 780.0;
 /// Show the window anyway if the UI has not reported ready after this long.
 const READY_TIMEOUT_MS: u64 = 3000;
+/// A window hidden in the tray is destroyed after this long, freeing the whole WebView2 process tree.
+const TRAY_FREE_AFTER_SECS: u64 = 60;
 
 /// Port binding error (if any), surfaced in the UI instead of failing silently.
 static SERVER_ERR: Mutex<Option<String>> = Mutex::new(None);
@@ -46,8 +50,14 @@ static SERVER_ERR: Mutex<Option<String>> = Mutex::new(None);
 static INGEST_SEQ: AtomicU64 = AtomicU64::new(0);
 /// Last time a valid extension called the app (epoch ms). 0 = never.
 static EXT_SEEN: AtomicI64 = AtomicI64::new(0);
-/// Whether the main window has been shown at least once.
+/// Whether the current main window has been revealed.
 static SHOWN: AtomicBool = AtomicBool::new(false);
+/// Bumped every time the window is shown or hidden; the delayed "free the WebView" job only runs if it is unchanged.
+static WIN_GEN: AtomicU64 = AtomicU64::new(0);
+/// Dark flag the Mica material was last applied with (None = not applied to the current window yet).
+static MICA_DARK: Mutex<Option<bool>> = Mutex::new(None);
+/// Last tray tooltip, so the tray icon is only touched when the text really changes.
+static TRAY_TIP: Mutex<String> = Mutex::new(String::new());
 
 // ---------- Data model ----------
 
@@ -150,14 +160,12 @@ struct WindowPrefs {
     x: Option<i32>,
     y: Option<i32>,
     maximized: bool,
-    /// Last applied dark mode, so the backdrop has the right tint before the UI loads.
+    /// Last applied dark mode, so Mica has the right tint before the UI loads.
     dark: Option<bool>,
-    /// Window backdrop: "mica" (default), "alt" (Mica Alt), "acrylic" or "smoke".
-    backdrop: String,
 }
 impl Default for WindowPrefs {
     fn default() -> Self {
-        Self { mode: "remember".into(), width: None, height: None, x: None, y: None, maximized: false, dark: None, backdrop: "mica".into() }
+        Self { mode: "remember".into(), width: None, height: None, x: None, y: None, maximized: false, dark: None }
     }
 }
 
@@ -227,8 +235,6 @@ struct AppState {
     tray: Mutex<Option<TrayHandles>>,
     /// Pokes the debounced window-state saver.
     win_tx: Mutex<mpsc::Sender<()>>,
-    /// False for `--minimized` launches (start hidden in the tray).
-    show_on_ready: AtomicBool,
 }
 
 /// Never panics: if a thread once panicked while holding the lock, recover the data anyway.
@@ -749,6 +755,13 @@ fn refresh_tray(app: &AppHandle) {
     if let Some(a) = at {
         tip.push_str(&format!("\n{}: {a}", if lang == "vi" { "Sớm nhất" } else { "Next" }));
     }
+    {
+        let mut last = TRAY_TIP.lock().unwrap_or_else(|e| e.into_inner());
+        if *last == tip {
+            return;
+        }
+        *last = tip.clone();
+    }
     // Bind the guard so the lock is released before `st` is dropped.
     let guard = st.tray.lock();
     if let Ok(g) = guard {
@@ -772,6 +785,7 @@ fn find_chrome() -> Option<PathBuf> {
         .find(|p| p.exists())
 }
 
+#[derive(Clone)]
 struct Prof {
     dir: String,
     name: String,
@@ -791,17 +805,33 @@ fn read_avatar(user_data: &Path, dir: &str, info: &Value) -> String {
         .filter(|x| !x.is_empty() && !x.contains('/') && !x.contains('\\'))
         .unwrap_or("Google Profile Picture.png");
     let Ok(bytes) = fs::read(user_data.join(dir).join(file)) else { return String::new() };
-    if bytes.is_empty() || bytes.len() > 600_000 {
+    // Avatars travel to the UI as data URLs and stay in WebView memory: skip unusually large pictures (initials are shown instead).
+    if bytes.is_empty() || bytes.len() > 150_000 {
         return String::new();
     }
     let mime = if bytes.starts_with(&[0xFF, 0xD8]) { "image/jpeg" } else { "image/png" };
     format!("data:{mime};base64,{}", STANDARD.encode(bytes))
 }
 
+/// Profile list without avatars, cached by the modification time of Chrome's `Local State` (often several hundred KB;
+/// every ingest used to parse it again).
+static PROF_CACHE: Mutex<Option<(std::time::SystemTime, Vec<Prof>)>> = Mutex::new(None);
+
 /// `avatars = false` skips reading the picture files (used on every ingest, where they are not needed).
 fn read_profiles(avatars: bool) -> Vec<Prof> {
     let Some(dir) = chrome_user_data() else { return vec![] };
-    let Ok(txt) = fs::read_to_string(dir.join("Local State")) else { return vec![] };
+    let state = dir.join("Local State");
+    let mtime = fs::metadata(&state).and_then(|m| m.modified()).ok();
+    if !avatars {
+        if let (Some(t), Ok(g)) = (mtime, PROF_CACHE.lock()) {
+            if let Some((ct, list)) = g.as_ref() {
+                if *ct == t {
+                    return list.clone();
+                }
+            }
+        }
+    }
+    let Ok(txt) = fs::read_to_string(&state) else { return vec![] };
     let Ok(v) = serde_json::from_str::<Value>(&txt) else { return vec![] };
     let mut out = vec![];
     if let Some(map) = v.pointer("/profile/info_cache").and_then(|x| x.as_object()) {
@@ -820,6 +850,11 @@ fn read_profiles(avatars: bool) -> Vec<Prof> {
         }
     }
     out.sort_by(|a, b| a.dir.cmp(&b.dir));
+    if !avatars {
+        if let (Some(t), Ok(mut g)) = (mtime, PROF_CACHE.lock()) {
+            *g = Some((t, out.clone()));
+        }
+    }
     out
 }
 
@@ -1161,55 +1196,25 @@ fn open_profiles(profile_dirs: Vec<String>, url: Option<String>) -> Result<usize
     spawn_profiles(profile_dirs, url.unwrap_or_else(|| "https://claude.ai/".into()))
 }
 
-// ---------- Window: backdrop material ----------
+// ---------- Window: Mica ----------
 
-/// Applies a backdrop and returns the one actually in use:
-///  - "mica"    Mica (Windows 11)
-///  - "alt"     Mica Alt, the stronger variant (Windows 11 22H2+; falls back to Mica)
-///  - "acrylic" real-time frosted glass (Windows 10 1809+ / 11)
-///  - "smoke"   no system material: the UI paints a translucent black layer over the transparent window
-///  - "none"    the system has no such material: the UI paints a solid background
-fn apply_backdrop(app: &AppHandle, kind: &str, dark: bool) -> &'static str {
+/// Applies Mica and returns the material in use: "mica", or "none" when the system has none (Windows 10) and the
+/// UI paints a solid background. Mica is applied once per window and color mode; repeated calls are free.
+fn apply_mica_once(app: &AppHandle, dark: bool) -> &'static str {
     let Some(win) = app.get_webview_window("main") else { return "none" };
     #[cfg(windows)]
     {
-        use window_vibrancy::{apply_acrylic, apply_mica, apply_tabbed, clear_acrylic, clear_mica, clear_tabbed};
-        // Start from a clean slate so switching never stacks two materials.
-        let _ = clear_acrylic(&win);
-        let _ = clear_tabbed(&win);
-        let _ = clear_mica(&win);
-        match kind {
-            "smoke" => return "smoke",
-            "acrylic" => {
-                // apply_mica also sets the immersive-dark flag, which tints the acrylic correctly on Windows 11.
-                let _ = apply_mica(&win, Some(dark));
-                let tint = if dark { (32, 32, 32, 150) } else { (243, 243, 243, 150) };
-                if apply_acrylic(&win, Some(tint)).is_ok() {
-                    return "acrylic";
-                }
-            }
-            "alt" => {
-                if apply_tabbed(&win, Some(dark)).is_ok() {
-                    return "alt";
-                }
-                if apply_mica(&win, Some(dark)).is_ok() {
-                    return "mica";
-                }
-            }
-            _ => {
-                if apply_mica(&win, Some(dark)).is_ok() {
-                    return "mica";
-                }
-            }
+        let mut last = MICA_DARK.lock().unwrap_or_else(|e| e.into_inner());
+        if *last == Some(dark) {
+            return "mica";
+        }
+        if window_vibrancy::apply_mica(&win, Some(dark)).is_ok() {
+            *last = Some(dark);
+            return "mica";
         }
     }
     #[cfg(not(windows))]
-    {
-        let _ = (&win, dark);
-        if kind == "smoke" {
-            return "smoke";
-        }
-    }
+    let _ = (&win, dark);
     "none"
 }
 
@@ -1217,56 +1222,38 @@ fn system_dark(app: &AppHandle) -> bool {
     app.get_webview_window("main").and_then(|w| w.theme().ok()).map(|t| t == Theme::Dark).unwrap_or(false)
 }
 
-fn norm_backdrop(k: &str) -> &'static str {
-    match k {
-        "alt" => "alt",
-        "acrylic" => "acrylic",
-        "smoke" => "smoke",
-        _ => "mica",
-    }
-}
-
-/// The UI reports the resolved color mode and chosen backdrop; the material is re-applied and both are
-/// remembered so the next launch starts with the right look. Returns the backdrop actually in use.
+/// The UI reports the resolved color mode; Mica is re-applied only when it changed and the mode is remembered so
+/// the next launch starts with the right tint. Returns the material actually in use.
 #[tauri::command]
-fn set_appearance(app: AppHandle, st: State<AppState>, dark: bool, backdrop: String) -> String {
-    let kind = norm_backdrop(&backdrop);
+fn set_appearance(app: AppHandle, st: State<AppState>, dark: bool) -> String {
     {
         let mut s = lock(&st.store);
-        if s.window.dark != Some(dark) || s.window.backdrop != kind {
+        if s.window.dark != Some(dark) {
             s.window.dark = Some(dark);
-            s.window.backdrop = kind.into();
             persist(&st.path, &s);
         }
     }
-    apply_backdrop(&app, kind, dark).into()
+    apply_mica_once(&app, dark).into()
 }
 
-/// The UI has rendered its first frame: apply the backdrop and reveal the window (no blank flash).
+/// The UI has rendered its first frame: make sure Mica is on and reveal the window (no blank flash).
 #[tauri::command]
-fn app_ready(app: AppHandle, st: State<AppState>, dark: bool, backdrop: String) -> String {
-    let fx = apply_backdrop(&app, norm_backdrop(&backdrop), dark);
-    if st.show_on_ready.load(Ordering::Relaxed) {
-        reveal(&app);
-    }
+fn app_ready(app: AppHandle, dark: bool) -> String {
+    let fx = apply_mica_once(&app, dark);
+    reveal(&app);
     fx.into()
 }
 
-/// Windows accent color as "#RRGGBB" (None when unavailable, e.g. not on Windows).
+/// Windows accent color as "#RRGGBB" (None when unavailable, e.g. not on Windows). Read straight from the registry:
+/// no child process is spawned.
 #[tauri::command]
 fn get_system_accent() -> Option<String> {
     #[cfg(windows)]
     {
-        use std::os::windows::process::CommandExt;
+        use winreg::{enums::HKEY_CURRENT_USER, RegKey};
+        let key = RegKey::predef(HKEY_CURRENT_USER).open_subkey(r"Software\Microsoft\Windows\DWM").ok()?;
         for name in ["AccentColor", "ColorizationColor"] {
-            let out = std::process::Command::new("reg")
-                .args(["query", r"HKCU\Software\Microsoft\Windows\DWM", "/v", name])
-                .creation_flags(0x0800_0000) // CREATE_NO_WINDOW
-                .output();
-            let Ok(out) = out else { continue };
-            let text = String::from_utf8_lossy(&out.stdout);
-            let Some(hex) = text.split("0x").nth(1).map(|h| h.trim().chars().take_while(|c| c.is_ascii_hexdigit()).collect::<String>()) else { continue };
-            let Ok(v) = u32::from_str_radix(&hex, 16) else { continue };
+            let Ok(v) = key.get_value::<u32, _>(name) else { continue };
             // AccentColor is 0xAABBGGRR, ColorizationColor is 0xAARRGGBB.
             let (r, g, b) = if name == "AccentColor" { (v & 0xff, (v >> 8) & 0xff, (v >> 16) & 0xff) } else { ((v >> 16) & 0xff, (v >> 8) & 0xff, v & 0xff) };
             return Some(format!("#{:02X}{:02X}{:02X}", r, g, b));
@@ -1409,14 +1396,67 @@ fn reveal(app: &AppHandle) {
     let _ = app.emit("app-visible", true);
 }
 
+static OPENING: AtomicBool = AtomicBool::new(false);
+
+/// Builds the main window from tauri.conf.json (it is declared with `create: false`), hidden. Mica and the saved
+/// geometry are applied before the UI reveals it (`app_ready`); a timer is the safety net if the UI never answers.
+fn open_main(app: &AppHandle) {
+    if app.get_webview_window("main").is_some() || OPENING.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    SHOWN.store(false, Ordering::SeqCst);
+    *MICA_DARK.lock().unwrap_or_else(|e| e.into_inner()) = None;
+    let cfg = app.config().app.windows.iter().find(|w| w.label == "main").cloned();
+    let built = cfg.map(|c| tauri::WebviewWindowBuilder::from_config(app, &c).and_then(|b| b.build()));
+    if matches!(built, Some(Ok(_))) {
+        let prefs = app.try_state::<AppState>().map(|st| lock(&st.store).window.clone());
+        if let Some(w) = prefs {
+            let dark = w.dark.unwrap_or_else(|| system_dark(app));
+            apply_mica_once(app, dark);
+            place_window(app, &w);
+        }
+        let handle = app.clone();
+        thread::spawn(move || {
+            thread::sleep(Duration::from_millis(READY_TIMEOUT_MS));
+            reveal(&handle);
+        });
+    }
+    OPENING.store(false, Ordering::SeqCst);
+}
+
+/// Brings the window forward, building it first if the WebView was freed while the app sat in the tray.
 fn show_main(app: &AppHandle) {
+    WIN_GEN.fetch_add(1, Ordering::SeqCst);
     if let Some(w) = app.get_webview_window("main") {
         let _ = w.unminimize();
         let _ = w.show();
         let _ = w.set_focus();
         SHOWN.store(true, Ordering::SeqCst);
         let _ = app.emit("app-visible", true);
+    } else {
+        // Off the event-loop thread, so building the WebView can never block the tray / single-instance callback.
+        let app = app.clone();
+        thread::spawn(move || open_main(&app));
     }
+}
+
+/// After the window has been hidden in the tray for a while, destroy it: the WebView2 processes (the bulk of the
+/// app's memory) go away and only the native tray + Rust backend remain. The next `show_main` rebuilds it.
+fn free_webview_later(app: &AppHandle) {
+    let gen = WIN_GEN.fetch_add(1, Ordering::SeqCst) + 1;
+    let app = app.clone();
+    thread::spawn(move || {
+        thread::sleep(Duration::from_secs(TRAY_FREE_AFTER_SECS));
+        if WIN_GEN.load(Ordering::SeqCst) != gen {
+            return;
+        }
+        if let Some(w) = app.get_webview_window("main") {
+            if !w.is_visible().unwrap_or(true) {
+                flush_window(&app);
+                let _ = w.destroy();
+            }
+        }
+    });
 }
 
 /// Closing the window: hide to the tray (default, with a one-time hint) or quit, depending on the setting.
@@ -1442,6 +1482,7 @@ fn on_close(window: &tauri::Window) {
     }
     let _ = window.hide();
     let _ = app.emit("app-visible", false);
+    free_webview_later(&app);
 }
 
 #[tauri::command]
@@ -1496,12 +1537,11 @@ fn main() {
                 refresh: refresh.clone(),
                 tray: Mutex::new(None),
                 win_tx: Mutex::new(win_tx),
-                show_on_ready: AtomicBool::new(!minimized),
             });
 
-            let (lang, win_prefs, port) = {
+            let (lang, port) = {
                 let s = lock(&store);
-                (s.lang.clone(), s.window.clone(), s.port)
+                (s.lang.clone(), s.port)
             };
             start_server(app.handle().clone(), store.clone(), path.clone(), refresh, port);
             start_watcher(app.handle().clone(), store.clone(), path);
@@ -1546,17 +1586,9 @@ fn main() {
             *app.state::<AppState>().tray.lock().unwrap_or_else(|e| e.into_inner()) = Some(TrayHandles { show, refresh: refresh_i, open_all, quit, icon });
             refresh_tray(app.handle());
 
-            // Material and geometry are applied while the window is still hidden; the UI reveals it once its
-            // first frame is ready (`app_ready`). A timer is the safety net if the UI never answers.
-            let dark = win_prefs.dark.unwrap_or_else(|| system_dark(app.handle()));
-            apply_backdrop(app.handle(), norm_backdrop(&win_prefs.backdrop), dark);
-            place_window(app.handle(), &win_prefs);
+            // `--minimized` (start with Windows): no window, no WebView: only the tray, until the user opens it.
             if !minimized {
-                let handle = app.handle().clone();
-                thread::spawn(move || {
-                    thread::sleep(Duration::from_millis(READY_TIMEOUT_MS));
-                    reveal(&handle);
-                });
+                open_main(app.handle());
             }
             Ok(())
         })
@@ -1599,6 +1631,14 @@ fn main() {
             open_profile,
             open_profiles
         ])
-        .run(tauri::generate_context!())
-        .expect("failed to run Claude Reporter");
+        .build(tauri::generate_context!())
+        .expect("failed to build Claude Reporter")
+        .run(|_app, event| {
+            // Destroying the last window (WebView freed in the tray) must not quit the app; only `app.exit()` does.
+            if let tauri::RunEvent::ExitRequested { api, code, .. } = event {
+                if code.is_none() {
+                    api.prevent_exit();
+                }
+            }
+        });
 }

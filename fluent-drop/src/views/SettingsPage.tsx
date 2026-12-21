@@ -111,7 +111,7 @@ export function SettingsPage() {
                         type="button"
                         role="radio"
                         aria-checked={on}
-                        title={c}
+                        data-tip={c}
                         tabIndex={s.accentAuto ? -1 : 0}
                         className={cx('swatch', on && 'on')}
                         style={{ background: c, color: onAccent(c) }}
@@ -185,10 +185,10 @@ export function SettingsPage() {
 
       <Section title={t('sec.about')}>
         <div className="about">
-          <img src="/icon.png" alt="" width={40} height={40} draggable={false} />
+          <img src="/icon.png" alt="" width={56} height={56} draggable={false} />
           <div className="about-text">
-            <div className="row-title">Fluent Drop</div>
-            <div className="row-desc">v{__APP_VERSION__}</div>
+            <div className="about-name">Fluent Drop <span className="about-ver">v{__APP_VERSION__}</span></div>
+            <div className="row-desc">{t('about.desc')}</div>
           </div>
         </div>
         <Row icon={<UserRound size={20} />} title={t('about.author')}><span className="value">minhtrong67</span></Row>

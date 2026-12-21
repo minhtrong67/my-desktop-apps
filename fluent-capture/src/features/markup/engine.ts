@@ -513,19 +513,26 @@ export class Markup {
     g.restore();
   }
 
-  /** Flattened result. JPEG has no alpha, so it gets a white backdrop. */
-  async toBlob(type: "image/png" | "image/jpeg", quality = 0.9): Promise<Blob> {
+  private flatten(white: boolean): HTMLCanvasElement {
     const c = document.createElement("canvas");
     c.width = this.base.width; c.height = this.base.height;
-    const g = c.getContext("2d")!;
-    if (type === "image/jpeg") { g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); }
-    const keep = this.selected;
-    this.selected = null;
-    // paint annotations over the (possibly transparent) base
-    g.drawImage(this.base, 0, 0);
+    const g = c.getContext("2d", { willReadFrequently: !white })!;
+    if (white) { g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); }
+    g.drawImage(this.base, 0, 0); // annotations are painted over the (possibly transparent) base
     for (const a of this.anns) this.draw(g, a);
-    this.selected = keep;
+    return c;
+  }
+
+  /** Flattened result. JPEG has no alpha, so it gets a white backdrop. */
+  async toBlob(type: "image/png" | "image/jpeg", quality = 0.9): Promise<Blob> {
+    const c = this.flatten(type === "image/jpeg");
     return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error("encode failed"))), type, quality));
+  }
+
+  /** Raw RGBA of the flattened result: the fastest path to the clipboard (no PNG round trip). */
+  toImageData(): ImageData {
+    const c = this.flatten(false);
+    return c.getContext("2d")!.getImageData(0, 0, c.width, c.height);
   }
 }
 

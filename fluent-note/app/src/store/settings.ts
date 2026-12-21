@@ -8,12 +8,9 @@ export type TextSize = "small" | "medium" | "large";
 export type Lang = "system" | "en" | "vi";
 export type WindowMode = "remember" | "maximized";
 export type TabLayout = "horizontal" | "vertical";
-/** Windows 11 backdrop material behind the window */
 export const SIDEBAR_MIN = 160;
 export const SIDEBAR_MAX = 420;
 export const SIDEBAR_DEFAULT = 224;
-export const WINDOW_EFFECTS = ["mica", "micaAlt", "acrylic", "smoke"] as const;
-export type WindowEffect = (typeof WINDOW_EFFECTS)[number];
 
 export interface WinState {
   /** inner size in physical pixels, and the display scale it was measured at (so it can be re-scaled on another screen) */
@@ -35,7 +32,8 @@ export interface Settings {
   textSize: TextSize;
   wrap: boolean;
   lineNumbers: boolean;
-  windowEffect: WindowEffect;
+  /** installed font used by the editor (null = the Windows UI font) */
+  font: string | null;
   /** width of the side tab list, in px */
   sidebarWidth: number;
   /** follow the Windows accent colour (the chosen colour is used when Windows does not report one) */
@@ -67,7 +65,7 @@ export const defaults = (): Settings => ({
   textSize: "medium",
   wrap: true,
   lineNumbers: false,
-  windowEffect: "mica",
+  font: null,
   sidebarWidth: SIDEBAR_DEFAULT,
   systemAccent: true,
   statusBar: true,
@@ -100,7 +98,7 @@ export function sanitize(s: Record<string, unknown>): Settings {
     textSize: pick(s.textSize, ["small", "medium", "large"] as const, d.textSize),
     wrap: bool(s.wrap, d.wrap),
     lineNumbers: bool(s.lineNumbers, d.lineNumbers),
-    windowEffect: pick(s.windowEffect, WINDOW_EFFECTS, d.windowEffect),
+    font: typeof s.font === "string" && /^[^"\\;{}]{1,64}$/.test(s.font) ? s.font : null,
     sidebarWidth: typeof s.sidebarWidth === "number" && isFinite(s.sidebarWidth) ? Math.round(Math.min(SIDEBAR_MAX, Math.max(SIDEBAR_MIN, s.sidebarWidth))) : d.sidebarWidth,
     systemAccent: bool(s.systemAccent, d.systemAccent),
     statusBar: bool(s.statusBar, d.statusBar),

@@ -2,7 +2,7 @@ import {
   Camera, House, History, Pencil, Video, Settings, ScanText, Pipette, SquareDashed, AppWindow, Monitor, Lasso, Copy, Save, Pin,
   Undo2, Redo2, X, Check, Trash2, FolderOpen, ExternalLink, Pen, Highlighter, Eraser, Circle, Minus, ArrowUpRight, Type, Droplet,
   Grid3x3, EyeOff, MousePointer2, Crop, RotateCw, RotateCcw, FlipHorizontal2, FlipVertical2, ZoomIn, ZoomOut, Search, Image, Film,
-  Sun, Moon, Laptop, Keyboard, Shield, Info, QrCode, Square, FileText, Timer, Download, Maximize, Plus, Eye, Zap, Images,
+  Sun, Moon, Laptop, Keyboard, Shield, Info, QrCode, Square, FileText, Timer, Download, Maximize, Plus, Eye, Zap, Images, Ellipsis,
 } from "lucide";
 
 type IconNode = ReadonlyArray<readonly [string, Record<string, string | number | undefined>]>;
@@ -15,7 +15,7 @@ export const I = {
   pixelate: Grid3x3, redact: EyeOff, select: MousePointer2, crop: Crop, rotateR: RotateCw, rotateL: RotateCcw,
   flipH: FlipHorizontal2, flipV: FlipVertical2, zoomIn: ZoomIn, zoomOut: ZoomOut, search: Search, image: Image, film: Film,
   sun: Sun, moon: Moon, laptop: Laptop, keyboard: Keyboard, shield: Shield, info: Info, qr: QrCode, square: Square,
-  file: FileText, images: Images, timer: Timer, download: Download, fit: Maximize, plus: Plus, eye: Eye, zap: Zap,
+  file: FileText, images: Images, more: Ellipsis, timer: Timer, download: Download, fit: Maximize, plus: Plus, eye: Eye, zap: Zap,
 } as unknown as Record<string, IconNode>;
 
 export function Icon(props: { n: keyof typeof I; size?: number; class?: string; stroke?: number }) {

@@ -21,6 +21,7 @@ uuid = { version = "1", features = ["v4"] }
 chrono = "0.4"
 base64 = "0.22"
 
-# Mica window material (Windows only)
+# Mica window material + accent color from the registry (Windows only)
 [target.'cfg(windows)'.dependencies]
 window-vibrancy = "0.8"
+winreg = "0.55"

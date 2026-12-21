@@ -103,12 +103,11 @@ const en: Dict = {
   "settings.d.wrap": "Wrap long lines instead of scrolling",
   "settings.lineNumbers": "Line numbers",
   "settings.d.lineNumbers": "Show a number beside each line",
-  "settings.effect": "Window effect",
-  "settings.d.effect": "Material behind the window. Mica needs Windows 11.",
+  "settings.font": "Font",
+  "settings.d.font": "Editor text, using a font installed on this computer.",
+  "settings.fontSearch": "Search fonts",
+  "settings.fontDefault": "System",
 
-  "effect.mica": "Mica",
-  "effect.acrylic": "Acrylic",
-  "effect.micaAlt": "Mica Alt",
 
 
 
@@ -164,10 +163,10 @@ const en: Dict = {
   "common.scrollTop": "Back to top",
   "common.ok": "OK",
 
-  "about.desc": "A fast, simple notepad in Fluent Design.",
+  "about.desc": "A lightweight notepad for Windows with tabs, find and replace, and your own fonts, designed in Fluent style.",
   "about.version": "Version",
   "about.author": "Author",
-  "about.ai": "Built with AI",
+  "about.ai": "AI support",
 
   "find.placeholder": "Find",
 
@@ -264,18 +263,12 @@ const en: Dict = {
   "settings.autoColor": "Automatic",
   "settings.d.autoColor": "Use the system accent color",
 
-  "effect.smoke": "Smoke",
-  "effect.d.smoke": "Dark translucent layer, in light or dark mode.",
-  "effect.default": "Default",
   "color.navy": "Navy",
   "color.mint": "Mint",
   "color.sage": "Sage",
   "color.rust": "Rust",
   "color.rose": "Rose",
   "color.plum": "Plum",
-  "effect.d.mica": "Soft tint from your wallpaper.",
-  "effect.d.micaAlt": "Deeper tint that sets the title bar apart.",
-  "effect.d.acrylic": "Frosted glass that blurs what is behind it. Uses more resources.",
 
   "settings.about": "About",
 
@@ -385,12 +378,11 @@ const vi: Dict = {
   "settings.d.wrap": "Xuống dòng thay vì cuộn ngang",
   "settings.lineNumbers": "Số dòng",
   "settings.d.lineNumbers": "Hiện số thứ tự ở mỗi dòng",
-  "settings.effect": "Hiệu ứng cửa sổ",
-  "settings.d.effect": "Chất liệu nền sau cửa sổ. Mica cần Windows 11.",
+  "settings.font": "Font chữ",
+  "settings.d.font": "Chữ trong trình soạn thảo, dùng font đã cài trên máy.",
+  "settings.fontSearch": "Tìm font",
+  "settings.fontDefault": "Hệ thống",
 
-  "effect.mica": "Mica",
-  "effect.acrylic": "Acrylic",
-  "effect.micaAlt": "Mica Alt",
 
 
 
@@ -446,7 +438,7 @@ const vi: Dict = {
   "common.scrollTop": "Lên đầu trang",
   "common.ok": "OK",
 
-  "about.desc": "Ứng dụng ghi chú nhanh, gọn theo phong cách Fluent Design.",
+  "about.desc": "Trình ghi chú gọn nhẹ cho Windows, có nhiều tab, tìm và thay thế, dùng font của bạn, thiết kế theo phong cách Fluent.",
   "about.version": "Phiên bản",
   "about.author": "Tác giả",
   "about.ai": "AI hỗ trợ",
@@ -546,18 +538,12 @@ const vi: Dict = {
   "settings.autoColor": "Tự động",
   "settings.d.autoColor": "Dùng màu nhấn của hệ thống",
 
-  "effect.smoke": "Smoke",
-  "effect.d.smoke": "Lớp phủ đen trong mờ, dùng cho cả giao diện sáng và tối.",
-  "effect.default": "Mặc định",
   "color.navy": "Xanh hải quân",
   "color.mint": "Bạc hà",
   "color.sage": "Xanh sage",
   "color.rust": "Gỉ sắt",
   "color.rose": "Hồng đậm",
   "color.plum": "Mận",
-  "effect.d.mica": "Sắc màu nhẹ từ hình nền.",
-  "effect.d.micaAlt": "Màu đậm hơn, tách rõ thanh tiêu đề.",
-  "effect.d.acrylic": "Kính mờ, làm nhòe nội dung phía sau. Tốn tài nguyên hơn.",
 
   "settings.about": "Giới thiệu",
 

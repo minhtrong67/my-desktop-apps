@@ -3,6 +3,7 @@ name = "fluent-drop"
 version = "1.0.0"
 description = "Fluent Drop - a shelf for files, links and text"
 authors = ["minhtrong67"]
+license = "MIT"
 edition = "2021"
 
 # NOTE: [profile.*] lives in the workspace root Cargo.toml, not here.

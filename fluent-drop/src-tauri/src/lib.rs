@@ -9,7 +9,7 @@ mod winstate;
 
 use state::{current, show_main, AppState};
 use std::{
-    sync::{atomic::AtomicBool, Mutex, RwLock},
+    sync::{Mutex, RwLock},
     time::Duration,
 };
 use tauri::{Emitter, Manager, RunEvent, WindowEvent};
@@ -47,7 +47,6 @@ pub fn run() {
             app.manage(AppState {
                 settings: RwLock::new(loaded.clone()),
                 data_dir,
-                start_hidden: AtomicBool::new(start_hidden),
                 win_tx: Mutex::new(None),
                 shelf_pos: Mutex::new(std::collections::HashMap::new()),
             });
@@ -55,19 +54,9 @@ pub fn run() {
             shelves::prune_empty(&handle);
             let _ = std::fs::remove_dir_all(handle.state::<AppState>().data_dir.join("exports"));
 
-            // Library window: material + saved size, then the page shows it.
-            if let Some(main) = handle.get_webview_window("main") {
-                look::apply(&main, &loaded);
-                winstate::restore(&handle, &main, &loaded.window_mode);
-                if !start_hidden {
-                    let m = main.clone();
-                    std::thread::spawn(move || {
-                        std::thread::sleep(Duration::from_secs(4));
-                        if !m.is_visible().unwrap_or(true) {
-                            let _ = m.show();
-                        }
-                    });
-                }
+            // Library window: created now, or later from the tray when started hidden.
+            if !start_hidden {
+                state::create_main(&handle)?;
             }
             let tx = winstate::spawn_saver(handle.clone());
             if let Ok(mut slot) = handle.state::<AppState>().win_tx.lock() {
@@ -101,12 +90,10 @@ pub fn run() {
             let label = window.label().to_string();
             let app = window.app_handle();
             match event {
-                WindowEvent::CloseRequested { api, .. } if label == "main" => {
+                WindowEvent::CloseRequested { .. } if label == "main" => {
+                    // Closing destroys the window (frees its memory); the app stays in the tray.
                     winstate::save_now(app);
-                    if current(app).run_in_background {
-                        api.prevent_close();
-                        let _ = window.hide();
-                    } else {
+                    if !current(app).run_in_background {
                         app.exit(0);
                     }
                 }
@@ -136,7 +123,6 @@ pub fn run() {
             commands::get_platform_info,
             commands::get_accent,
             commands::window_ready,
-            commands::set_tray_language,
             commands::open_library,
             commands::quit_app,
             commands::stat_paths,

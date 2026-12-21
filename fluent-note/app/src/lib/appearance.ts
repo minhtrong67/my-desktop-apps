@@ -1,35 +1,21 @@
 import { useSettings, TEXT_SIZE_PX, type Settings } from "../store/settings";
 import { applyScheme, resolveDark, setMica } from "./theme";
-import { isTauri, setWindowEffect, systemAccent, win } from "./tauri";
+import { isTauri, micaSupported, systemAccent, win } from "./tauri";
 import { useUi } from "../store/ui";
 import { resolveLang } from "./i18n";
 
 let lastScheme = "";
-let lastEffect = "";
-let effectReady = false;
 
-/** Applies the chosen backdrop (Mica, Mica Alt, Acrylic or Smoke) to the window and tells the page whether it worked. */
-export async function syncWindowEffect() {
-  if (!isTauri) return;
-  const s = useSettings.getState();
-  const dark = resolveDark(s.theme, s.windowEffect);
-  const key = `${s.windowEffect}|${dark}`;
-  if (key === lastEffect) return;
-  lastEffect = key;
-  setMica(await setWindowEffect(s.windowEffect, dark), s.windowEffect);
-}
-
-/** Called once the first effect has been applied at start-up; later setting changes are then applied live. */
-export async function enableWindowEffect() {
-  await syncWindowEffect();
-  effectReady = true;
+/** Mica is the only backdrop; on Windows 10 the page keeps a solid background. */
+export async function enableMica() {
+  setMica(await micaSupported());
 }
 let fadeTimer = 0;
 
 /** Writes the colour scheme, font, text size and zoom to CSS variables. Runs synchronously on every change. */
 export function applyAppearance(s: Settings) {
   const root = document.documentElement;
-  const dark = resolveDark(s.theme, s.windowEffect);
+  const dark = resolveDark(s.theme);
   const seed = s.systemAccent && useUi.getState().systemAccent ? (useUi.getState().systemAccent as string) : s.seed;
   const key = `${seed}|${dark}`;
   if (key !== lastScheme) {
@@ -49,7 +35,8 @@ export function applyAppearance(s: Settings) {
   root.style.setProperty("--editor-size", ((base * s.zoom) / 100).toFixed(2) + "px");
   const lang = resolveLang(s.lang);
   if (root.lang !== lang) root.lang = lang;
-  if (effectReady) void syncWindowEffect();
+  if (s.font) root.style.setProperty("--editor-font", `"${s.font}", var(--app-font)`);
+  else root.style.removeProperty("--editor-font");
 }
 
 /** Reads the Windows accent colour; re-applies the theme when it changed (e.g. the user picked a new colour in Windows). */

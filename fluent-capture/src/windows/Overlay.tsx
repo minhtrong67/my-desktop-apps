@@ -1,9 +1,10 @@
 import { For, Show, createMemo, createSignal, onSettled } from "solid-js";
 import { emit, listen } from "@tauri-apps/api/event";
+import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { Icon } from "../lib/icons";
 import { t } from "../lib/i18n";
-import { api, capUrl, errMsg, sendBytes, type OcrOutput, type ReadyPayload } from "../lib/ipc";
+import { api, capUrl, errMsg, sendBytes, type OcrOutput, type ReadyPayload, type WinInfo } from "../lib/ipc";
 import { useAppChrome } from "../lib/app";
 import { Markup, canvasFromImage, type Style, type Tool } from "../features/markup/engine";
 import { StyleRow, ToolButtons } from "../features/markup/ToolStrip";
@@ -25,11 +26,12 @@ const hex = (r: number, g: number, b: number) => "#" + [r, g, b].map((v) => v.to
 export default function Overlay() {
   useAppChrome(false);
   const label = getCurrentWindow().label;
-  let img!: HTMLImageElement;
+  let shot!: HTMLCanvasElement; // the frozen screen, painted from raw RGBA (no image decoder)
   let mag!: HTMLCanvasElement;
-  let sample: CanvasRenderingContext2D | null = null;
+  let pixels: Uint8ClampedArray<ArrayBuffer> | null = null;
 
   const [ctx, setCtx] = createSignal<ReadyPayload | null>(null);
+  const [wins, setWins] = createSignal<WinInfo[]>([]);
   const [ready, setReady] = createSignal(false);
   const [phase, setPhase] = createSignal<Phase>("inactive");
   const [mode, setMode] = createSignal<Mode>("rectangle");
@@ -53,7 +55,7 @@ export default function Overlay() {
 
   const W = () => window.innerWidth;
   const H = () => window.innerHeight;
-  const k = () => (img?.naturalWidth || W()) / W(); // physical px per CSS px
+  const k = () => (shot?.width || W()) / W(); // physical px per CSS px
   const monitor = () => ctx()!.monitor;
 
   const flash = (m: string, ms = 1800) => { setNote(m); setTimeout(() => setNote((n) => (n === m ? "" : n)), ms); };
@@ -62,8 +64,8 @@ export default function Overlay() {
   const reset = () => {
     setReady(false); setPhase("inactive"); setSel(null); setHoverWin(null); setPath([]); setDragging(false);
     setTextEdit(null); setOcr(null); setOcrBusy(false); setPickedWords([]); setNote("");
-    markup = null; sample = null; drag = null;
-    if (img) img.removeAttribute("src"); // release the decoded frozen image
+    markup = null; pixels = null; drag = null; setWins([]);
+    if (shot) { shot.width = 1; shot.height = 1; } // release the frozen screen
     bump();
   };
 
@@ -71,9 +73,12 @@ export default function Overlay() {
     reset();
     setCtx(p);
     setMode(p.kind === "screenshot" ? p.settings.defaultMode : "rectangle");
-    img.crossOrigin = "anonymous";
-    img.src = capUrl(`shot/${p.monitor.index}?v=${p.seq}`);
-    try { await img.decode(); } catch { return; }
+    try {
+      const buf = await (await fetch(capUrl(`raw/${p.monitor.index}?v=${p.seq}`))).arrayBuffer();
+      shot.width = p.monitor.w; shot.height = p.monitor.h;
+      pixels = new Uint8ClampedArray(buf);
+      shot.getContext("2d")!.putImageData(new ImageData(pixels, p.monitor.w, p.monitor.h), 0, 0);
+    } catch (e) { flash(errMsg(e), 3000); return; }
     setPhase(p.kind === "color" ? "color" : "select");
     setReady(true);
     await api.overlayReady(label, p.focus);
@@ -88,6 +93,7 @@ export default function Overlay() {
     void (async () => {
       unsubs.push(await listen<ReadyPayload>("capture-ready", (e) => void onReady(e.payload)));
       unsubs.push(await listen("capture-reset", reset));
+      unsubs.push(await listen<WinInfo[]>("capture-windows", (e) => setWins(e.payload)));
       unsubs.push(await listen<string>("overlay-claim", (e) => { if (e.payload !== label && phase() === "select") setPhase("inactive"); }));
       await api.overlayLoaded(label);
     })();
@@ -99,7 +105,7 @@ export default function Overlay() {
     const c = ctx();
     if (!c) return [];
     const kk = k();
-    return c.windows.map((w) => ({ x: (w.x - c.monitor.x) / kk, y: (w.y - c.monitor.y) / kk, w: w.w / kk, h: w.h / kk, title: w.title }));
+    return wins().map((w) => ({ x: (w.x - c.monitor.x) / kk, y: (w.y - c.monitor.y) / kk, w: w.w / kk, h: w.h / kk, title: w.title }));
   });
   const snapEdges = createMemo(() => {
     const xs: number[] = [], ys: number[] = [];
@@ -116,16 +122,16 @@ export default function Overlay() {
   const phys = (r: Rect) => {
     const kk = k();
     const x = Math.max(0, Math.round(r.x * kk)), y = Math.max(0, Math.round(r.y * kk));
-    return { x, y, w: Math.max(1, Math.min(img.naturalWidth - x, Math.round(r.w * kk))), h: Math.max(1, Math.min(img.naturalHeight - y, Math.round(r.h * kk))) };
+    return { x, y, w: Math.max(1, Math.min(shot.width - x, Math.round(r.w * kk))), h: Math.max(1, Math.min(shot.height - y, Math.round(r.h * kk))) };
   };
 
   const drawMagnifier = (x: number, y: number) => {
-    if (!mag || !img.naturalWidth) return;
+    if (!mag || !shot.width) return;
     const g = mag.getContext("2d")!, kk = k();
     const px = Math.round(x * kk), py = Math.round(y * kk), n = 15, half = 7;
     g.imageSmoothingEnabled = false;
     g.clearRect(0, 0, mag.width, mag.height);
-    g.drawImage(img, px - half, py - half, n, n, 0, 0, mag.width, mag.height);
+    g.drawImage(shot, px - half, py - half, n, n, 0, 0, mag.width, mag.height);
     const cell = mag.width / n;
     g.strokeStyle = "rgba(255,255,255,.95)"; g.lineWidth = 2;
     g.strokeRect(half * cell, half * cell, cell, cell);
@@ -134,15 +140,11 @@ export default function Overlay() {
   };
 
   const pixelAt = (x: number, y: number) => {
-    if (!sample) {
-      const c = document.createElement("canvas");
-      c.width = img.naturalWidth; c.height = img.naturalHeight;
-      sample = c.getContext("2d", { willReadFrequently: true })!;
-      sample.drawImage(img, 0, 0);
-    }
+    if (!pixels) return { r: 0, g: 0, b: 0 };
     const kk = k();
-    const d = sample.getImageData(Math.min(img.naturalWidth - 1, Math.floor(x * kk)), Math.min(img.naturalHeight - 1, Math.floor(y * kk)), 1, 1).data;
-    return { r: d[0], g: d[1], b: d[2] };
+    const px = Math.min(shot.width - 1, Math.floor(x * kk)), py = Math.min(shot.height - 1, Math.floor(y * kk));
+    const i = (py * shot.width + px) * 4;
+    return { r: pixels[i], g: pixels[i + 1], b: pixels[i + 2] };
   };
 
   // ------------------------------------------------------------ pointer: selection
@@ -284,7 +286,7 @@ export default function Overlay() {
   // ------------------------------------------------------------ image + markup
   const baseCanvas = () => {
     const r = phys(sel()!);
-    const c = canvasFromImage(img, r.x, r.y, r.w, r.h);
+    const c = canvasFromImage(shot, r.x, r.y, r.w, r.h);
     if (mode() === "freeform" && path().length > 4 && ctx()!.kind !== "ocr") {
       const kk = k(), s = sel()!;
       const out = document.createElement("canvas");
@@ -366,6 +368,15 @@ export default function Overlay() {
     try {
       commitText();
       const c = ctx()!, kk = k(), r = sel()!;
+      const s = c.settings;
+      const plainCopy = action === "copy" || (action === "auto" && !s.autoSave);
+      if (plainCopy) {
+        // raw RGBA straight to the clipboard: no PNG encode, no PNG decode
+        const m = markup ?? new Markup(baseCanvas());
+        const data = m.toImageData();
+        await invoke("finish_capture", new Uint8Array(data.data.buffer), { headers: { "x-action": "copy", "x-raw": "1", "x-w": String(data.width), "x-h": String(data.height) } });
+        return;
+      }
       const blob = await exportBlob();
       await sendBytes("finish_capture", blob, {
         "x-action": action, "x-format": c.settings.format,
@@ -448,7 +459,7 @@ export default function Overlay() {
   return (
     <div class="fixed inset-0 overflow-hidden" style={{ background: "#000", cursor: phase() === "color" ? "crosshair" : phase() === "select" ? "crosshair" : "default", "touch-action": "none" }}
       onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onContextMenu={(e) => { e.preventDefault(); if (phase() === "adjust" || phase() === "select") close(); }}>
-      <img ref={img} alt="" draggable={false} class="absolute inset-0 w-full h-full" style={{ "image-rendering": "auto", visibility: ready() ? "visible" : "hidden" }} />
+      <canvas ref={shot} class="absolute inset-0 w-full h-full" style={{ visibility: ready() ? "visible" : "hidden" }} />
 
       <Show when={ready()}>
         {/* dimming */}
@@ -539,7 +550,7 @@ export default function Overlay() {
 
         {/* top bar: modes */}
         <Show when={ctx()!.focus && (phase() === "select" || phase() === "adjust") && !dragging()}>
-          <div data-ui class="acrylic absolute left-1/2 top-4 -translate-x-1/2 flex items-center gap-1 p-1">
+          <div data-ui class="acrylic pop-in absolute left-1/2 top-4 -translate-x-1/2 flex items-center gap-1 p-1">
             <Show when={ctx()!.kind === "screenshot"} fallback={<span class="px-3 text-[13px]">{ctx()!.kind === "ocr" ? t("Text extractor") : t("Color picker")}</span>}>
               {modeBtn("rectangle", "rect", "Rectangle")}
               {modeBtn("window", "window", "Window")}
@@ -553,7 +564,7 @@ export default function Overlay() {
 
         {/* action bar */}
         <Show when={(phase() === "adjust" || phase() === "edit") && sel() && !dragging() && ctx()!.kind !== "color"}>
-          <div data-ui class="acrylic absolute p-1" style={barStyle()}>
+          <div data-ui class="acrylic pop-in absolute p-1" style={barStyle()}>
             {(() => { rev(); return null; })()}
             <div class="flex items-center gap-0.5 flex-wrap">
               <ToolButtons tool={phase() === "edit" ? tool() : ("" as Tool)} onTool={chooseTool} style={style()} onStyle={changeStyle}

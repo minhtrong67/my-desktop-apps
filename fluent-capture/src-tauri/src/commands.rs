@@ -58,6 +58,14 @@ fn decode_rgba(bytes: &[u8]) -> R<(u32, u32, Vec<u8>)> {
     Ok((img.width(), img.height(), img.into_raw()))
 }
 
+fn set_clipboard_rgba(w: usize, h: usize, rgba: Vec<u8>) -> R<()> {
+    if rgba.len() != w * h * 4 {
+        return Err(AppError::new("bad_request", "bad image size"));
+    }
+    arboard::Clipboard::new()?.set_image(arboard::ImageData { width: w, height: h, bytes: rgba.into() })?;
+    Ok(())
+}
+
 fn set_clipboard_image(bytes: &[u8]) -> R<()> {
     let (w, h, rgba) = decode_rgba(bytes)?;
     let mut cb = arboard::Clipboard::new()?;
@@ -113,6 +121,7 @@ pub fn update_settings(app: AppHandle, state: State<'_, AppState>, mut settings:
     settings::save(&app, &settings)?;
     *state.settings.write().unwrap() = settings.clone();
     tray::rebuild_labels(&app);
+    wnd::refresh_idle(&app);
     let _ = app.emit("settings-changed", &settings);
     Ok(settings)
 }
@@ -204,6 +213,15 @@ pub async fn finish_capture(app: AppHandle, state: State<'_, AppState>, request:
         (Some(x), Some(y)) => x.parse::<i32>().ok().zip(y.parse::<i32>().ok()),
         _ => None,
     };
+    // Fast path: a plain copy arrives as raw RGBA (no PNG encode/decode round trip).
+    if header(&request, "x-raw").is_some() {
+        let w = header(&request, "x-w").and_then(|v| v.parse::<usize>().ok()).unwrap_or(0);
+        let h = header(&request, "x-h").and_then(|v| v.parse::<usize>().ok()).unwrap_or(0);
+        wnd::hide_overlays(&app);
+        set_clipboard_rgba(w, h, bytes)?;
+        notify(&app, "Fluent Capture", "Copied to clipboard");
+        return Ok(FinishResult { path: None, copied: true });
+    }
     let s = state.settings();
     let (mut copy, mut save, mut pin, mut editor) = (false, false, false, false);
     match action.as_str() {
@@ -216,6 +234,7 @@ pub async fn finish_capture(app: AppHandle, state: State<'_, AppState>, request:
             save = s.auto_save;
         }
     }
+    wnd::hide_overlays(&app); // feels instant; errors are reported by notification below
     let mut res = FinishResult { path: None, copied: false };
     if copy {
         set_clipboard_image(&bytes)?;
@@ -235,11 +254,10 @@ pub async fn finish_capture(app: AppHandle, state: State<'_, AppState>, request:
             wnd::open_editor(&app, id);
         }
     }
-    wnd::hide_overlays(&app);
     match (res.copied, &res.path) {
-        (true, Some(_)) => notify(&app, "Fluent Capture", "Screenshot copied and saved"),
-        (true, None) if !pin && !editor => notify(&app, "Fluent Capture", "Screenshot copied to the clipboard"),
-        (false, Some(_)) => notify(&app, "Fluent Capture", "Screenshot saved"),
+        (true, Some(_)) => notify(&app, "Fluent Capture", "Copied and saved"),
+        (true, None) if !pin && !editor => notify(&app, "Fluent Capture", "Copied to clipboard"),
+        (false, Some(_)) => notify(&app, "Fluent Capture", "Saved"),
         _ => {}
     }
     Ok(res)
@@ -252,7 +270,7 @@ pub async fn editor_output(app: AppHandle, request: Request<'_>) -> R<FinishResu
     match header(&request, "x-action").as_deref() {
         Some("copy") => {
             set_clipboard_image(&bytes)?;
-            notify(&app, "Fluent Capture", "Image copied to the clipboard");
+            notify(&app, "Fluent Capture", "Copied to clipboard");
             Ok(FinishResult { path: None, copied: true })
         }
         Some("save_as") => {
@@ -261,7 +279,7 @@ pub async fn editor_output(app: AppHandle, request: Request<'_>) -> R<FinishResu
                 return Err(AppError::new("bad_request", "missing path"));
             }
             std::fs::write(&path, &bytes)?;
-            notify(&app, "Fluent Capture", "Image saved");
+            notify(&app, "Fluent Capture", "Saved");
             Ok(FinishResult { path: Some(path), copied: false })
         }
         Some("pin") => {
@@ -331,7 +349,14 @@ pub fn copy_text(app: AppHandle, text: String) -> R<()> {
 // ------------------------------------------------------------------ files, history, editor
 
 #[tauri::command]
-pub fn open_image_file(app: AppHandle, path: String) -> R<()> {
+pub fn open_with_default(path: String) -> R<()> {
+    sys::open_default(&path)
+}
+
+// Window-creating commands are async on purpose: a sync command runs on the main thread,
+// and building a WebView window from there deadlocks on Windows.
+#[tauri::command]
+pub async fn open_image_file(app: AppHandle, path: String) -> R<()> {
     let bytes = std::fs::read(&path)?;
     image::ImageReader::new(std::io::Cursor::new(&bytes)).with_guessed_format()?.into_dimensions()?;
     let id = wnd::store_doc(&app, bytes);
@@ -340,17 +365,17 @@ pub fn open_image_file(app: AppHandle, path: String) -> R<()> {
 }
 
 #[tauri::command]
-pub fn open_doc_in_editor(app: AppHandle, id: u64) {
+pub async fn open_doc_in_editor(app: AppHandle, id: u64) {
     wnd::open_editor(&app, id);
 }
 
 #[tauri::command]
-pub fn open_editor_window(app: AppHandle) {
+pub async fn open_editor_window(app: AppHandle) {
     wnd::open_editor(&app, 0);
 }
 
 #[tauri::command]
-pub fn show_main_window(app: AppHandle, page: Option<String>) {
+pub async fn show_main_window(app: AppHandle, page: Option<String>) {
     wnd::show_main(&app, page.as_deref());
 }
 

@@ -5,7 +5,13 @@ import { clamp } from "./utils";
 
 /* ---------- status bar statistics ---------- */
 let raf = 0;
+let slow = 0;
 export function scheduleStatus() {
+  clearTimeout(slow);
+  if ((activeEditor()?.value.length ?? 0) > 200_000) {
+    slow = window.setTimeout(computeStatus, 200);
+    return;
+  }
   if (raf) return;
   raf = requestAnimationFrame(() => {
     raf = 0;

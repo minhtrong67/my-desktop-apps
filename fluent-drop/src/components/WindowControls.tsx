@@ -21,14 +21,14 @@ export function WindowControls({ canMaximize = true }: { canMaximize?: boolean }
 
   return (
     <div className="win-controls">
-      <button className="win-btn" aria-label={t('win.minimize')} title={t('win.minimize')} onClick={() => win.minimize()}>
+      <button className="win-btn" aria-label={t('win.minimize')} data-tip={t('win.minimize')} onClick={() => win.minimize()}>
         <svg width="10" height="10" viewBox="0 0 10 10"><path d="M0 5.5h10" stroke="currentColor" /></svg>
       </button>
       {canMaximize && (
         <button
           className="win-btn"
           aria-label={maxed ? t('win.restore') : t('win.maximize')}
-          title={maxed ? t('win.restore') : t('win.maximize')}
+          data-tip={maxed ? t('win.restore') : t('win.maximize')}
           onClick={() => win.toggleMaximize()}
         >
           {maxed ? (
@@ -43,7 +43,7 @@ export function WindowControls({ canMaximize = true }: { canMaximize?: boolean }
           )}
         </button>
       )}
-      <button className="win-btn close" aria-label={t('win.close')} title={t('win.close')} onClick={() => win.close()}>
+      <button className="win-btn close" aria-label={t('win.close')} data-tip={t('win.close')} onClick={() => win.close()}>
         <svg width="10" height="10" viewBox="0 0 10 10" stroke="currentColor"><path d="M0 0l10 10M10 0L0 10" /></svg>
       </button>
     </div>

@@ -1,15 +1,18 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Copy, ExternalLink, FolderOpen, X } from 'lucide-react'
+import { ArrowDownToLine, Copy, ExternalLink, FolderOpen, RefreshCw, X } from 'lucide-react'
 import { api } from '../lib/api'
 import { formatSize, hostOf } from '../lib/files'
+import { removeMissing } from '../lib/shelfOps'
 import { useApp } from '../lib/settings'
 import type { Shelf, ShelfItem } from '../lib/types'
 import { ItemThumb } from './ItemThumb'
 import { IconButton, cx, useToast } from './ui'
 
 /** Large read-only view of a shelf: every item as a tile. */
-export function ShelfViewDialog({ shelf, onClose }: { shelf: Shelf; onClose: () => void }) {
+export function ShelfViewDialog({
+  shelf, onClose, onChanged, dropActive,
+}: { shelf: Shelf; onClose: () => void; onChanged: () => void; dropActive: boolean }) {
   const { t } = useApp()
   const toast = useToast()
   const [missing, setMissing] = useState<Set<string>>(new Set())
@@ -49,15 +52,30 @@ export function ShelfViewDialog({ shelf, onClose }: { shelf: Shelf; onClose: () 
 
   const count = shelf.items.length
 
+  const reload = async () => {
+    const removed = await removeMissing(shelf).catch(() => 0)
+    if (removed) onChanged()
+    else {
+      const withPath = shelf.items.filter((i) => i.path)
+      const infos = await api.statPaths(withPath.map((i) => i.path!)).catch(() => [])
+      const gone = new Set<string>()
+      withPath.forEach((it, idx) => { if (infos[idx] && !infos[idx].exists) gone.add(it.id) })
+      setMissing(gone)
+    }
+  }
+
   return createPortal(
     <div className="scrim" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="viewer" role="dialog" aria-modal="true" aria-label={shelf.name || t('shelves.untitled')}>
+      <div className={cx('viewer', dropActive && 'is-drop')} data-shelf-id={shelf.id} role="dialog" aria-modal="true" aria-label={shelf.name || t('shelves.untitled')}>
         <header className="viewer-head">
           <span className={cx('color-dot', !shelf.color && 'none')} style={shelf.color ? { background: shelf.color } : undefined} />
           <div className="viewer-title ellipsis">{shelf.name || t('shelves.untitled')}</div>
           <span className="viewer-count">
             {count === 0 ? t('shelves.empty0') : count === 1 ? t('count.one') : t('count.many', { n: count })}
           </span>
+          <IconButton label={t('shelf.reload')} onClick={reload}>
+            <RefreshCw size={16} />
+          </IconButton>
           <IconButton label={t('shelf.close')} onClick={onClose}>
             <X size={16} />
           </IconButton>
@@ -71,7 +89,7 @@ export function ShelfViewDialog({ shelf, onClose }: { shelf: Shelf; onClose: () 
                 <div
                   key={it.id}
                   className={cx('tile', missing.has(it.id) && 'missing')}
-                  title={it.path ?? it.value ?? it.name}
+                  data-tip={it.path ?? it.value ?? it.name}
                   onDoubleClick={() => open(it)}
                 >
                   <div className="tile-actions">
@@ -96,6 +114,12 @@ export function ShelfViewDialog({ shelf, onClose }: { shelf: Shelf; onClose: () 
             </div>
           )}
         </div>
+        {dropActive && (
+          <div className="drop-overlay">
+            <ArrowDownToLine size={30} />
+            <span>{t('shelf.dropOver')}</span>
+          </div>
+        )}
       </div>
     </div>,
     document.body,

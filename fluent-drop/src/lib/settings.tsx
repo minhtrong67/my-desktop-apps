@@ -3,7 +3,6 @@ import {
   type ReactNode,
 } from 'react'
 import { listen } from '@tauri-apps/api/event'
-import { getCurrentWindow } from '@tauri-apps/api/window'
 import { api } from './api'
 import { onAccent } from './colors'
 import { dictionaries, resolveLanguage, translate, type Key, type Lang } from './i18n'
@@ -37,7 +36,6 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   )
   const [systemAccent, setSystemAccent] = useState('#0078D7')
   const [win11, setWin11] = useState(true)
-  const shown = useRef(false)
 
   // Load once, then follow changes made in any window.
   useEffect(() => {
@@ -73,16 +71,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     root.style.fontSize = `${FONT_PX[s.textSize]}px`
     root.lang = lang
     document.title = dictionaries[lang]['app.name']
-    // Show the window only after the first styled paint (no white flash).
-    if (!shown.current) {
-      shown.current = true
-      requestAnimationFrame(() => requestAnimationFrame(() => api.ready().catch(() => {})))
-    }
   }, [settings, dark, accent, win11, s.textSize, lang])
-
-  useEffect(() => {
-    if (settings && getCurrentWindow().label === 'main') api.trayLanguage(lang).catch(() => {})
-  }, [settings, lang])
 
   const latest = useRef<Settings>(DEFAULT_SETTINGS)
   if (settings) latest.current = settings
