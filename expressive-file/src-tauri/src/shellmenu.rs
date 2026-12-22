@@ -237,7 +237,7 @@ pub fn open_shell(shell: String, path: String) -> Result<(), String> {
     match shell.as_str() {
         "wt" => quiet(Command::new(&exe)).args(["-d", &dir_s]).spawn().map(|_| ()).map_err(|e| e.to_string()),
         "gitbash" => Command::new(&exe).arg(format!("--cd={dir_s}")).spawn().map(|_| ()).map_err(|e| e.to_string()),
-        _ => quiet(Command::new("cmd")).args(["/C", "start", "", "/D", &dir_s, &exe]).spawn().map(|_| ()).map_err(|e| e.to_string()),
+        _ => crate::new_console(&exe, &dir_s),
     }
 }
 

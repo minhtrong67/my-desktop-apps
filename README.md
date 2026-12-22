@@ -8,7 +8,7 @@
 [![Rust](https://img.shields.io/badge/Rust-1.77%2B-DEA584?logo=rust&logoColor=white)](https://www.rust-lang.org)
 [![React](https://img.shields.io/badge/React-TypeScript-61DAFB?logo=react&logoColor=black)](https://react.dev)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind-v4-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
-[![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011-0078D4?logo=windows&logoColor=white)](https://github.com/minhtrong67/my-tauri-apps/releases)
+[![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011-0078D4?logo=windows&logoColor=white)](https://github.com/minhtrong67/my-desktop-apps/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
 [![Download on MEGA](https://img.shields.io/badge/Download-Installers%20on%20MEGA-D9272E?logo=mega&logoColor=white)](https://mega.nz/folder/gQhygbSR#U1sZ5eMceyMRiswi_D58-A)
 
@@ -43,60 +43,42 @@ The apps come in two design families:
 
 ## 📱 Apps
 
-### Material Design 3
-
-| App | Folder | Description |
-| --- | ------ | ----------- |
-| 🧮 **Material Calculator** | [`material-calculator`](./material-calculator) | Standard, scientific and 64-bit programmer modes, unit converter and date calculator. |
-| 📅 **Material Calendar** | [`material-calendar`](./material-calendar) | Desktop calendar with events, schedules, reminders and theme presets. |
-| 📝 **Material Note** | [`material-note`](./material-note) | Tabbed notepad with autosave and Markdown support. |
-| 📁 **Material File** | [`material-file`](./material-file) | Tabbed file explorer inspired by Windows 11, with quick search. |
-| 📄 **Material Docx** | [`material-docx`](./material-docx) | Word-style rich text editor with real `.docx` import and export. |
-| 📊 **Material Xlsx** | [`material-xlsx`](./material-xlsx) | Spreadsheet editor for `.xlsx` workbooks with formulas and formatting. |
-| 🗃️ **Material CSV** | [`material-csv`](./material-csv) | CSV/TSV editor with sort, filter and export to Excel, JSON, Markdown and HTML. |
-| 🧾 **Material JSON** | [`material-json`](./material-json) | JSON viewer and editor. |
-| 📕 **Material PDF** | [`material-pdf`](./material-pdf) | PDF viewer and tools. |
-| 📘 **Material Readme** | [`material-readme`](./material-readme) | Markdown editor with live split preview, made for writing READMEs. |
-| 🎵 **Material Music** | [`material-music`](./material-music) | Local audio player with playlists, synced lyrics, album art and equalizer. |
-| 🎬 **Material Video** | [`material-video`](./material-video) | Media player with subtitle support and playlists. |
-| ✂️ **Material Edit** | [`material-edit`](./material-edit) | Lightweight video editor with timeline, trimming, transitions and audio. |
-| 🖼️ **Material Photo** | [`material-photo`](./material-photo) | Photo viewer and editor with gallery scanning, filters, crop and adjustments. |
-| 📸 **Material Screenshot** | [`material-screenshot`](./material-screenshot) | Turn screenshots into styled mockups with gradients, rounded corners, shadows and frames. |
-| 🌤️ **Material Weather** | [`material-weather`](./material-weather) | Weather forecast with hourly and daily views, animated visuals and multiple cities. |
-| 🎨 **Material Theme Builder** | [`material-theme-builder`](./material-theme-builder) | Build Material 3 color themes. |
-| 🔷 **Material ICO** | [`material-ico`](./material-ico) | Create and convert `.ico` icons. |
-| 📋 **Material Menu** | [`material-menu`](./material-menu) | Menu / launcher utility. |
-
-### Fluent Design
-
-| App | Folder | Description |
-| --- | ------ | ----------- |
-| 📝 **Fluent Note** | [`fluent-note`](./fluent-note) | Notepad in Fluent style. |
-| 📁 **Fluent File** | [`fluent-file`](./fluent-file) | File explorer in Fluent style. |
-| 🗃️ **Fluent CSV** | [`fluent-csv`](./fluent-csv) | CSV editor in Fluent style. |
-| 🧾 **Fluent JSON** | [`fluent-json`](./fluent-json) | JSON viewer and editor in Fluent style. |
-| 📘 **Fluent MD** | [`fluent-md`](./fluent-md) | Markdown editor in Fluent style. |
-| 🎵 **Fluent Music** | [`fluent-music`](./fluent-music) | Music player in Fluent style. |
-| 🎧 **Fluent MP3** | [`fluent-mp3`](./fluent-mp3) | MP3 tool in Fluent style. |
-| 🎬 **Fluent Video** | [`fluent-video`](./fluent-video) | Video player in Fluent style. |
-| 🖼️ **Fluent Photos** | [`fluent-photos`](./fluent-photos) | Photo viewer in Fluent style. |
-| ✂️ **Fluent Edits** | [`fluent-edits`](./fluent-edits) | Editing tool in Fluent style. |
-| 🗂️ **Fluent Folder Icon** | [`fluent-folder-icon`](./fluent-folder-icon) | Folder icon customizer in Fluent style. |
-| 🤖 **Fluent Claude** | [`fluent-claude`](./fluent-claude) | Claude desktop client in Fluent style. |
-
-### Utilities
-
-| App | Folder | Description |
-| --- | ------ | ----------- |
-| 🔤 **Case Converter** | [`case-converter`](./case-converter) | Convert text between 19 letter cases with sorting and cleanup tools. |
-| 🌐 **Chrome Launcher** | [`chrome-launcher`](./chrome-launcher) | Open and close Chrome profiles with preset sets of tabs. |
-| 🔗 **Site Launcher** | [`site-launcher`](./site-launcher) | Quickly open favorite websites. |
-| 🎧 **MP3 Downloader** | [`mp3-downloader`](./mp3-downloader) | Extract audio from supported links with ID3 tagging. |
-| 🖼️ **Code Image** | [`code-image`](./code-image) | Turn code snippets into shareable images. |
-| 📂 **Custom Folder Icon** | [`custom-folder-icon`](./custom-folder-icon) | Change Windows folder icons. |
-| 📈 **Claude Tracker** | [`claude-tracker`](./claude-tracker) | Track Claude usage. |
-
-> 📝 Rows describing an app only by name or style (for example the Fluent apps, Material JSON/PDF/Theme Builder/ICO/Menu, Code Image, Site Launcher and Claude Tracker) are short placeholders. Replace them with accurate descriptions.
+| App | Description |
+| --- | --- |
+| [`claude-reporter`](./claude-reporter) | Track Claude usage limits across Chrome profiles. |
+| [`code-image`](./code-image) | Turn your code into beautiful images |
+| [`custom-folder-icon`](./custom-folder-icon) | Change folder icons and colors on Windows 11 and 10 |
+| [`expressive-file`](./expressive-file) | Expressive File - a simple, fast file manager with Material 3 Expressive, built with Tauri. |
+| [`fluent-battery`](./fluent-battery) | Laptop battery health monitor |
+| [`fluent-capture`](./fluent-capture) | Fluent Capture - fast screenshot and screen recording utility for Windows 11 |
+| [`fluent-cleaner`](./fluent-cleaner) | Disk analyzer, local file search and cleanup for Windows |
+| [`fluent-converter`](./fluent-converter) | Fluent Converter - offline-first file converter |
+| [`fluent-cover`](./fluent-cover) | Instant screen privacy for Windows |
+| [`fluent-csv`](./fluent-csv) | Fluent CSV |
+| [`fluent-drop`](./fluent-drop) | Fluent Drop - a shelf for files, links and text |
+| [`fluent-edits`](./fluent-edits) | A simple video editor with a Microsoft Fluent Design interface. |
+| [`fluent-file`](./fluent-file) | Fluent File - a simple, fast file manager with Microsoft Fluent Design, built with Tauri. |
+| [`fluent-json`](./fluent-json) | Fluent JSON - a full-featured JSON editor and toolbox built with Tauri and Microsoft Fluent Design |
+| [`fluent-launcher`](./fluent-launcher) | - |
+| [`fluent-md`](./fluent-md) | Fluent Design Markdown editor and viewer |
+| [`fluent-media`](./fluent-media) | Fluent Media - Fluent Design video player for Windows |
+| [`fluent-mp3-downloader`](./fluent-mp3-downloader) | Fluent MP3 Downloader - download MP3 from YouTube, TikTok and Spotify (Microsoft Fluent Design) |
+| [`fluent-music`](./fluent-music) | Fluent Music - Fluent Design music player for Windows |
+| [`fluent-note`](./fluent-note) | Fluent Note - a fast, tabbed notepad in Microsoft Fluent Design, built with Tauri. |
+| [`fluent-photos`](./fluent-photos) | Fluent Photos |
+| [`fluent-port`](./fluent-port) | Windows port monitor with Microsoft Fluent Design |
+| [`fluent-recorder`](./fluent-recorder) | Fluent Recorder - a simple screen recorder for Windows 10 and 11 |
+| [`fluent-switcher`](./fluent-switcher) | Switch your wallpaper automatically with Windows light and dark mode |
+| [`m3e-theme-builder`](./m3e-theme-builder) | Design, preview and export Material Design 3 color themes. |
+| [`material-calculator`](./material-calculator) | A fast, full-featured Material 3 Expressive calculator built with Tauri 2 |
+| [`material-calendar`](./material-calendar) | Material Calendar — a Material 3 Expressive desktop calendar built with Tauri 2 |
+| [`material-docx`](./material-docx) | A Word-style word processor with Material Design 3 Expressive and real .docx support. |
+| [`material-music`](./material-music) | Material Music - offline music player (Material 3 Expressive) |
+| [`material-pdf`](./material-pdf) | Material PDF - a fast, beautiful PDF reader and editor |
+| [`material-screenshot`](./material-screenshot) | Material Screenshot |
+| [`material-weather`](./material-weather) | A fast, beautiful Material 3 Expressive weather app built with Tauri 2. |
+| [`material-xlsx`](./material-xlsx) | Material Xlsx - a simple, modern spreadsheet editor for .xlsx files |
+| [`site-launcher`](./site-launcher) | Open browser profiles with the websites you choose, in one click |
 
 ---
 
@@ -157,8 +139,8 @@ my-tauri-apps/
 ### Clone
 
 ```bash
-git clone https://github.com/minhtrong67/my-tauri-apps.git
-cd my-tauri-apps
+git clone https://github.com/minhtrong67/my-desktop-apps.git
+cd my-desktop-apps
 ```
 
 ### Run an app in development
@@ -196,7 +178,7 @@ Prebuilt Windows installers for all apps are available on MEGA:
 2. Run the installer (`.exe` or `.msi`).
 3. If Windows SmartScreen shows a warning, click **More info → Run anyway**. The installers are not code-signed.
 
-Installers may also be published on the [Releases](https://github.com/minhtrong67/my-tauri-apps/releases) page.
+Installers may also be published on the [Releases](https://github.com/minhtrong67/my-desktop-apps/releases) page.
 
 ---
 

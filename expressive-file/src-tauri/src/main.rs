@@ -142,6 +142,23 @@ fn interrupted() -> std::io::Error {
 
 /* ----------------------------------------------------------------- helpers */
 
+/// Code.exe next to the `bin\code.cmd` found on PATH (avoids going through cmd.exe).
+fn find_code() -> Option<PathBuf> {
+    std::env::split_paths(&std::env::var_os("PATH")?)
+        .map(|d| d.join("code.cmd"))
+        .filter(|p| p.is_file())
+        .filter_map(|p| Some(p.parent()?.parent()?.join("Code.exe")))
+        .find(|p| p.is_file())
+}
+pub(crate) fn new_console(exe: &str, dir: &str) -> Result<(), String> {
+    let mut c = Command::new(exe);
+    c.current_dir(dir);
+    #[cfg(windows)]
+    {
+        c.creation_flags(0x0000_0010); // CREATE_NEW_CONSOLE
+    }
+    c.spawn().map(|_| ()).map_err(|e| e.to_string())
+}
 /// Run helper processes without flashing a console window on Windows.
 fn quiet(mut c: Command) -> Command {
     #[cfg(windows)]
@@ -750,21 +767,12 @@ async fn open_with(tool: String, path: String) -> Result<(), String> {
             if quiet(Command::new("wt")).args(["-d", &dir_s]).spawn().is_ok() {
                 return Ok(());
             }
-            quiet(Command::new("cmd"))
-                .args(["/C", "start", "", "/D", &dir_s, "cmd.exe"])
-                .spawn()
-                .map(|_| ())
-                .map_err(|e| e.to_string())
+            new_console("cmd.exe", &dir_s)
         }
-        "powershell" => quiet(Command::new("cmd"))
-            .args(["/C", "start", "", "/D", &dir_s, "powershell.exe"])
-            .spawn()
-            .map(|_| ())
-            .map_err(|e| e.to_string()),
+        "powershell" => new_console("powershell.exe", &dir_s),
         "code" => {
-            let mut c = quiet(Command::new("cmd"));
-            c.args(["/C", "code", &path]);
-            if run_ok(c, &[0]) { Ok(()) } else { Err("not-found".into()) }
+            let code = find_code().ok_or_else(|| "not-found".to_string())?;
+            Command::new(code).arg(&path).spawn().map(|_| ()).map_err(|e| e.to_string())
         }
         "notepad" => Command::new("notepad.exe")
             .arg(&path)
