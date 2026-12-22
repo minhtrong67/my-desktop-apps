@@ -1,218 +1,158 @@
 <div align="center">
 
-# 🚀 My Tauri Apps
+# 🚀 My Desktop Apps
 
-**A monorepo of lightweight desktop apps built with Tauri 2, Rust and React, styled with Material Design 3 and Fluent Design.**
+**34 lightweight Windows apps · Tauri 2 + Rust + React**
 
-[![Tauri 2](https://img.shields.io/badge/Tauri-2.x-24C8DB?logo=tauri&logoColor=white)](https://tauri.app)
-[![Rust](https://img.shields.io/badge/Rust-1.77%2B-DEA584?logo=rust&logoColor=white)](https://www.rust-lang.org)
-[![React](https://img.shields.io/badge/React-TypeScript-61DAFB?logo=react&logoColor=black)](https://react.dev)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind-v4-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
-[![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011-0078D4?logo=windows&logoColor=white)](https://github.com/minhtrong67/my-desktop-apps/releases)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
-[![Download on MEGA](https://img.shields.io/badge/Download-Installers%20on%20MEGA-D9272E?logo=mega&logoColor=white)](https://mega.nz/folder/gQhygbSR#U1sZ5eMceyMRiswi_D58-A)
+<img alt="Tauri 2" src="https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white">
+<img alt="Rust" src="https://img.shields.io/badge/Rust-DEA584?logo=rust&logoColor=black">
+<img alt="React" src="https://img.shields.io/badge/React-TypeScript-61DAFB?logo=react&logoColor=black">
+<img alt="Windows 10 and 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4">
+<a href="./LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/License-MIT-green"></a>
 
-[Website](https://minhtrong67.github.io/my-tauri-apps/) •
-[Apps](#-apps) •
-[Architecture](#-architecture) •
-[Getting Started](#%EF%B8%8F-getting-started) •
-[Download](#-download) •
-[Tiếng Việt](#-tiếng-việt)
+<a href="https://github.com/minhtrong67/my-desktop-apps/releases"><img alt="Download from Releases" src="https://img.shields.io/badge/⬇_Download-Releases-2ea44f?style=for-the-badge"></a>
+
+<a href="#g0">📁 Files & System</a> · <a href="#g1">📝 Documents & Data</a> · <a href="#g2">🎬 Media & Creative</a> · <a href="#g3">🧰 Everyday Tools</a>
 
 </div>
 
----
+<a id="g0"></a>
 
-## 🌟 Overview
+## 📁 Files & System (12)
 
-**My Tauri Apps** is a collection of small, fast desktop applications. Each app is a separate [Tauri 2](https://tauri.app) project with a Rust backend and a web frontend rendered by the system **WebView2**, so installers are small and memory use stays low compared with Electron-based apps.
+<div align="center">
 
-The apps come in two design families:
+<table>
+<tr>
+<td align="center" width="200"><a href="./expressive-file"><img src="./expressive-file/src-tauri/icons/128x128.png" width="56" alt=""><br><b>Expressive File</b></a><br><sub>File manager, Material 3</sub></td>
+<td align="center" width="200"><a href="./fluent-file"><img src="./fluent-file/src-tauri/icons/128x128.png" width="56" alt=""><br><b>Fluent File</b></a><br><sub>File manager, Fluent</sub></td>
+<td align="center" width="200"><a href="./fluent-cleaner"><img src="./fluent-cleaner/src-tauri/icons/128x128.png" width="56" alt=""><br><b>Fluent Cleaner</b></a><br><sub>Disk analyzer & cleanup</sub></td>
+<td align="center" width="200"><a href="./fluent-drop"><img src="./fluent-drop/src-tauri/icons/128x128.png" width="56" alt=""><br><b>Fluent Drop</b></a><br><sub>Shelf for files & links</sub></td>
+</tr>
+<tr>
+<td align="center" width="200"><a href="./fluent-battery"><img src="./fluent-battery/src-tauri/icons/128x128.png" width="56" alt=""><br><b>Fluent Battery</b></a><br><sub>Battery health</sub></td>
+<td align="center" width="200"><a href="./fluent-port"><img src="./fluent-port/src-tauri/icons/128x128.png" width="56" alt=""><br><b>Fluent Port</b></a><br><sub>Port monitor</sub></td>
+<td align="center" width="200"><a href="./fluent-cover"><img src="./fluent-cover/src-tauri/icons/128x128.png" width="56" alt=""><br><b>Fluent Cover</b></a><br><sub>Screen privacy</sub></td>
+<td align="center" width="200"><a href="./fluent-switcher"><img src="./fluent-switcher/src-tauri/icons/128x128.png" width="56" alt=""><br><b>Fluent Switcher</b></a><br><sub>Light/dark wallpaper</sub></td>
+</tr>
+<tr>
+<td align="center" width="200"><a href="./custom-folder-icon"><img src="./custom-folder-icon/src-tauri/icons/128x128.png" width="56" alt=""><br><b>Custom Folder Icon</b></a><br><sub>Folder icons & colors</sub></td>
+<td align="center" width="200"><a href="./fluent-launcher"><img src="./fluent-launcher/src-tauri/icons/128x128.png" width="56" alt=""><br><b>Fluent Launcher</b></a><br><sub>Quick launcher</sub></td>
+<td align="center" width="200"><a href="./site-launcher"><img src="./site-launcher/src-tauri/icons/128x128.png" width="56" alt=""><br><b>Site Launcher</b></a><br><sub>Open site presets</sub></td>
+<td align="center" width="200"><a href="./claude-reporter"><img src="./claude-reporter/src-tauri/icons/128x128.png" width="56" alt=""><br><b>Claude Reporter</b></a><br><sub>Claude usage limits</sub></td>
+</tr>
+</table>
 
-- 🎨 **Material** apps follow [Material Design 3](https://m3.material.io/) with dynamic color and light/dark themes.
-- 🪟 **Fluent** apps follow Windows Fluent Design for a native Windows 11 look.
+</div>
 
-### Highlights
+<a id="g1"></a>
 
-- ⚡ **Lightweight**: Rust backend, system WebView, size-optimized release builds.
-- 🧩 **Single-purpose apps**: calculator, notes, file explorer, document and data editors, media players and more.
-- 🌐 **Bilingual**: most apps support English and Vietnamese.
-- 📦 **One workspace**: all apps share one Cargo workspace and one build cache.
+## 📝 Documents & Data (8)
 
----
+<div align="center">
 
-## 📱 Apps
+<table>
+<tr>
+<td align="center" width="200"><a href="./fluent-note"><img src="./fluent-note/src-tauri/icons/128x128.png" width="56" alt=""><br><b>Fluent Note</b></a><br><sub>Tabbed notepad</sub></td>
+<td align="center" width="200"><a href="./fluent-md"><img src="./fluent-md/src-tauri/icons/128x128.png" width="56" alt=""><br><b>Fluent MD</b></a><br><sub>Markdown editor</sub></td>
+<td align="center" width="200"><a href="./material-docx"><img src="./material-docx/src-tauri/icons/128x128.png" width="56" alt=""><br><b>Material Docx</b></a><br><sub>.docx editor</sub></td>
+<td align="center" width="200"><a href="./material-xlsx"><img src="./material-xlsx/src-tauri/icons/128x128.png" width="56" alt=""><br><b>Material Xlsx</b></a><br><sub>.xlsx editor</sub></td>
+</tr>
+<tr>
+<td align="center" width="200"><a href="./material-pdf"><img src="./material-pdf/src-tauri/icons/128x128.png" width="56" alt=""><br><b>Material PDF</b></a><br><sub>PDF reader & editor</sub></td>
+<td align="center" width="200"><a href="./fluent-csv"><img src="./fluent-csv/src-tauri/icons/128x128.png" width="56" alt=""><br><b>Fluent CSV</b></a><br><sub>CSV editor</sub></td>
+<td align="center" width="200"><a href="./fluent-json"><img src="./fluent-json/src-tauri/icons/128x128.png" width="56" alt=""><br><b>Fluent JSON</b></a><br><sub>JSON toolbox</sub></td>
+<td align="center" width="200"><a href="./fluent-converter"><img src="./fluent-converter/src-tauri/icons/128x128.png" width="56" alt=""><br><b>Fluent Converter</b></a><br><sub>Offline file converter</sub></td>
+</tr>
+</table>
 
-| App | Description |
-| --- | --- |
-| [`claude-reporter`](./claude-reporter) | Track Claude usage limits across Chrome profiles. |
-| [`code-image`](./code-image) | Turn your code into beautiful images |
-| [`custom-folder-icon`](./custom-folder-icon) | Change folder icons and colors on Windows 11 and 10 |
-| [`expressive-file`](./expressive-file) | Expressive File - a simple, fast file manager with Material 3 Expressive, built with Tauri. |
-| [`fluent-battery`](./fluent-battery) | Laptop battery health monitor |
-| [`fluent-capture`](./fluent-capture) | Fluent Capture - fast screenshot and screen recording utility for Windows 11 |
-| [`fluent-cleaner`](./fluent-cleaner) | Disk analyzer, local file search and cleanup for Windows |
-| [`fluent-converter`](./fluent-converter) | Fluent Converter - offline-first file converter |
-| [`fluent-cover`](./fluent-cover) | Instant screen privacy for Windows |
-| [`fluent-csv`](./fluent-csv) | Fluent CSV |
-| [`fluent-drop`](./fluent-drop) | Fluent Drop - a shelf for files, links and text |
-| [`fluent-edits`](./fluent-edits) | A simple video editor with a Microsoft Fluent Design interface. |
-| [`fluent-file`](./fluent-file) | Fluent File - a simple, fast file manager with Microsoft Fluent Design, built with Tauri. |
-| [`fluent-json`](./fluent-json) | Fluent JSON - a full-featured JSON editor and toolbox built with Tauri and Microsoft Fluent Design |
-| [`fluent-launcher`](./fluent-launcher) | - |
-| [`fluent-md`](./fluent-md) | Fluent Design Markdown editor and viewer |
-| [`fluent-media`](./fluent-media) | Fluent Media - Fluent Design video player for Windows |
-| [`fluent-mp3-downloader`](./fluent-mp3-downloader) | Fluent MP3 Downloader - download MP3 from YouTube, TikTok and Spotify (Microsoft Fluent Design) |
-| [`fluent-music`](./fluent-music) | Fluent Music - Fluent Design music player for Windows |
-| [`fluent-note`](./fluent-note) | Fluent Note - a fast, tabbed notepad in Microsoft Fluent Design, built with Tauri. |
-| [`fluent-photos`](./fluent-photos) | Fluent Photos |
-| [`fluent-port`](./fluent-port) | Windows port monitor with Microsoft Fluent Design |
-| [`fluent-recorder`](./fluent-recorder) | Fluent Recorder - a simple screen recorder for Windows 10 and 11 |
-| [`fluent-switcher`](./fluent-switcher) | Switch your wallpaper automatically with Windows light and dark mode |
-| [`m3e-theme-builder`](./m3e-theme-builder) | Design, preview and export Material Design 3 color themes. |
-| [`material-calculator`](./material-calculator) | A fast, full-featured Material 3 Expressive calculator built with Tauri 2 |
-| [`material-calendar`](./material-calendar) | Material Calendar — a Material 3 Expressive desktop calendar built with Tauri 2 |
-| [`material-docx`](./material-docx) | A Word-style word processor with Material Design 3 Expressive and real .docx support. |
-| [`material-music`](./material-music) | Material Music - offline music player (Material 3 Expressive) |
-| [`material-pdf`](./material-pdf) | Material PDF - a fast, beautiful PDF reader and editor |
-| [`material-screenshot`](./material-screenshot) | Material Screenshot |
-| [`material-weather`](./material-weather) | A fast, beautiful Material 3 Expressive weather app built with Tauri 2. |
-| [`material-xlsx`](./material-xlsx) | Material Xlsx - a simple, modern spreadsheet editor for .xlsx files |
-| [`site-launcher`](./site-launcher) | Open browser profiles with the websites you choose, in one click |
+</div>
 
----
+<a id="g2"></a>
 
-## ⚡ Architecture
+## 🎬 Media & Creative (10)
 
-All apps are members of one **Cargo workspace** defined in the root [`Cargo.toml`](./Cargo.toml):
+<div align="center">
 
-```toml
-[workspace]
-resolver = "2"
-members = ["*/src-tauri"]
+<table>
+<tr>
+<td align="center" width="200"><a href="./fluent-music"><img src="./fluent-music/src-tauri/icons/128x128.png" width="56" alt=""><br><b>Fluent Music</b></a><br><sub>Music player</sub></td>
+<td align="center" width="200"><a href="./material-music"><img src="./material-music/src-tauri/icons/128x128.png" width="56" alt=""><br><b>Material Music</b></a><br><sub>Offline music</sub></td>
+<td align="center" width="200"><a href="./fluent-media"><img src="./fluent-media/src-tauri/icons/128x128.png" width="56" alt=""><br><b>Fluent Media</b></a><br><sub>Video player</sub></td>
+<td align="center" width="200"><a href="./fluent-edits"><img src="./fluent-edits/src-tauri/icons/128x128.png" width="56" alt=""><br><b>Fluent Edit</b></a><br><sub>Video editor</sub></td>
+</tr>
+<tr>
+<td align="center" width="200"><a href="./fluent-photos"><img src="./fluent-photos/src-tauri/icons/128x128.png" width="56" alt=""><br><b>Fluent Photos</b></a><br><sub>Photo viewer</sub></td>
+<td align="center" width="200"><a href="./fluent-mp3-downloader"><img src="./fluent-mp3-downloader/src-tauri/icons/128x128.png" width="56" alt=""><br><b>MP3 Downloader</b></a><br><sub>Download MP3</sub></td>
+<td align="center" width="200"><a href="./fluent-capture"><img src="./fluent-capture/src-tauri/icons/128x128.png" width="56" alt=""><br><b>Fluent Capture</b></a><br><sub>Screenshot & record</sub></td>
+<td align="center" width="200"><a href="./fluent-recorder"><img src="./fluent-recorder/src-tauri/icons/128x128.png" width="56" alt=""><br><b>Fluent Recorder</b></a><br><sub>Screen recorder</sub></td>
+</tr>
+<tr>
+<td align="center" width="200"><a href="./material-screenshot"><img src="./material-screenshot/src-tauri/icons/128x128.png" width="56" alt=""><br><b>Material Screenshot</b></a><br><sub>Screenshot mockups</sub></td>
+<td align="center" width="200"><a href="./code-image"><img src="./code-image/src-tauri/icons/128x128.png" width="56" alt=""><br><b>Code Image</b></a><br><sub>Code to image</sub></td>
+</tr>
+</table>
 
-[profile.dev]
-debug = 0
+</div>
 
-[profile.release]
-opt-level = "s"       # optimize for size
-lto = true            # link-time optimization
-codegen-units = 1     # better LTO results
-strip = true          # strip debug symbols
-panic = "abort"       # remove unwinding overhead
+<a id="g3"></a>
+
+## 🧰 Everyday Tools (4)
+
+<div align="center">
+
+<table>
+<tr>
+<td align="center" width="200"><a href="./material-calculator"><img src="./material-calculator/src-tauri/icons/128x128.png" width="56" alt=""><br><b>Material Calculator</b></a><br><sub>Calculator</sub></td>
+<td align="center" width="200"><a href="./material-calendar"><img src="./material-calendar/src-tauri/icons/128x128.png" width="56" alt=""><br><b>Material Calendar</b></a><br><sub>Calendar & events</sub></td>
+<td align="center" width="200"><a href="./material-weather"><img src="./material-weather/src-tauri/icons/128x128.png" width="56" alt=""><br><b>Material Weather</b></a><br><sub>Weather forecast</sub></td>
+<td align="center" width="200"><a href="./m3e-theme-builder"><img src="./m3e-theme-builder/src-tauri/icons/128x128.png" width="56" alt=""><br><b>M3E Theme Builder</b></a><br><sub>Material 3 themes</sub></td>
+</tr>
+</table>
+
+</div>
+
+## 📥 Install
+
+```mermaid
+flowchart LR
+    A["📦 Open Releases"] --> B["⬇️ Download the .exe / .msi"] --> C["▶️ Run installer"] --> D["✅ Done"]
 ```
 
-### Why a workspace?
+> [!NOTE]
+> Installers are not code-signed. If SmartScreen appears, choose **More info → Run anyway**.
 
-A separate `target/` folder per Tauri app can take several GB each. With a workspace:
+## 🏗️ Architecture
 
-- **Shared build cache**: every app compiles into one root `target/` folder.
-- **Dependency reuse**: common crates such as `tauri`, `serde` and `tokio` are built once.
-- **Consistent release profile**: every app gets the same size and performance settings.
-
-### Project layout
-
-```text
-my-tauri-apps/
-├── Cargo.toml              # workspace configuration
-├── Cargo.lock              # shared lockfile
-├── index.html              # project website
-├── <app-name>/
-│   ├── package.json
-│   ├── src/                # frontend (React / TypeScript or vanilla JS)
-│   └── src-tauri/          # Rust backend and Tauri config
-│       └── Cargo.toml
-└── ...
+```mermaid
+flowchart LR
+    W["🗂️ Cargo workspace"] --> A["app/src<br>React or JS UI"]
+    W --> B["app/src-tauri<br>Rust backend"]
+    A <-->|IPC| B
+    B --> T["target/<br>shared build cache"]
 ```
 
----
+## 🛠️ Development
 
-## 🛠️ Getting Started
-
-### Prerequisites
-
-- **Node.js** 18 or newer (20+ recommended)
-- **Rust** 1.77 or newer ([rustup.rs](https://rustup.rs))
-- **Visual Studio C++ Build Tools** on Windows
-- **WebView2** (included in Windows 10/11)
-
-### Clone
+| Needs | Version |
+| :--- | :--- |
+| Node.js | 20+ recommended |
+| Rust | 1.77+ |
+| Visual Studio C++ Build Tools | latest |
+| WebView2 | included in Windows 10/11 |
 
 ```bash
 git clone https://github.com/minhtrong67/my-desktop-apps.git
-cd my-desktop-apps
-```
-
-### Run an app in development
-
-```bash
-cd material-calculator   # any app folder
+cd my-desktop-apps/material-calculator   # or any app folder
 npm install
-npm run tauri dev
+npm run tauri dev                        # run
+npm run tauri build                      # installer → ../target/release/bundle/
 ```
-
-### Build an installer
-
-```bash
-cd material-calculator
-npm run tauri build
-```
-
-Installers are written to `target/release/bundle/` (`nsis/` for `.exe`, `msi/` for `.msi`).
 
 ---
-
-## 📥 Download
-
-Prebuilt Windows installers for all apps are available on MEGA:
 
 <div align="center">
 
-[![Download from MEGA](https://img.shields.io/badge/⬇%20Download%20all%20apps-MEGA-D9272E?style=for-the-badge&logo=mega&logoColor=white)](https://mega.nz/folder/gQhygbSR#U1sZ5eMceyMRiswi_D58-A)
-
-</div>
-
-**How to install**
-
-1. Open the MEGA folder above and download the installer of the app you want.
-2. Run the installer (`.exe` or `.msi`).
-3. If Windows SmartScreen shows a warning, click **More info → Run anyway**. The installers are not code-signed.
-
-Installers may also be published on the [Releases](https://github.com/minhtrong67/my-desktop-apps/releases) page.
-
----
-
-## 🇻🇳 Tiếng Việt
-
-**My Tauri Apps** là bộ sưu tập ứng dụng desktop gọn nhẹ viết bằng **Tauri 2**, **Rust** và **React**, thiết kế theo **Material Design 3** và **Fluent Design**.
-
-- 🚀 Tiết kiệm RAM và dung lượng hơn so với ứng dụng Electron.
-- 🧩 Mỗi ứng dụng làm tốt một việc: máy tính, ghi chú, quản lý tệp, soạn thảo văn bản/bảng tính/CSV, trình phát nhạc và video, chỉnh sửa ảnh, v.v.
-- 🌐 Hỗ trợ song ngữ Anh - Việt ở đa số ứng dụng.
-- ⚡ Toàn bộ dự án dùng chung một **Cargo Workspace**, chia sẻ bộ nhớ đệm biên dịch và tiết kiệm hàng chục GB ổ cứng.
-
-Tải bản cài đặt Windows (`.exe`) của toàn bộ ứng dụng tại [MEGA](https://mega.nz/folder/gQhygbSR#U1sZ5eMceyMRiswi_D58-A).
-
----
-
-## 🤝 Contributing
-
-Issues and pull requests are welcome.
-
-1. Fork the repository
-2. Create a branch: `git checkout -b feature/my-feature`
-3. Commit: `git commit -m "feat: add my feature"`
-4. Push: `git push origin feature/my-feature`
-5. Open a Pull Request
-
-## 📜 License & Credits
-
-- **Author**: [minhtrong67](https://github.com/minhtrong67)
-- **AI assistance**: built with the help of Claude (Anthropic)
-- **License**: [MIT](./LICENSE)
-
-<div align="center">
-
-Built with ❤️ using Tauri 2, Rust and React
+Made by <a href="https://github.com/minhtrong67">minhtrong67</a> with AI support from Claude · <a href="./LICENSE">MIT</a>
 
 </div>
