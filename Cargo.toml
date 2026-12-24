@@ -6,13 +6,40 @@
 resolver = "2"
 members = ["*/src-tauri"]
 
-# Profiles must live here (Cargo ignores them in member crates).
+[workspace.dependencies]
+# --- Core Tauri (v2.13.x stable) ---
+tauri = { version = "2.13", features = [] }
+tauri-build = { version = "2.8", features = [] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+# --- Official Tauri Plugins ---
+tauri-plugin-opener = "2"
+tauri-plugin-dialog = "2.9"
+tauri-plugin-fs = "2.8"
+tauri-plugin-shell = "2"
+tauri-plugin-store = "2.5"
+tauri-plugin-os = "2.3"
+tauri-plugin-clipboard-manager = "2.5"
+tauri-plugin-global-shortcut = "2.4"
+tauri-plugin-http = "2.10"
+tauri-plugin-log = "2.10"
+tauri-plugin-notification = "2"
+tauri-plugin-process = "2.4"
+tauri-plugin-autostart = "2.7"
+
+# --- Profiles (Áp dụng chung cho toàn bộ workspace) ---
 [profile.dev]
 debug = 0
 
+# Tối ưu sẵn thư viện bên thứ 3 ở chế độ dev để app chạy mượt, khởi động nhanh
+[profile.dev.package."*"]
+opt-level = 2
+
+# Tối ưu cho AMD Ryzen 5 5500U & 16GB RAM: build nhanh, ít tốn RAM, file .exe siêu gọn
 [profile.release]
 opt-level = "s"
-lto = true
-codegen-units = 1
+lto = "thin"
+codegen-units = 4
 strip = true
 panic = "abort"

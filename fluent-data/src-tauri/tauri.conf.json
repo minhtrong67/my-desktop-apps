@@ -1,0 +1,73 @@
+{
+ "$schema": "https://schema.tauri.app/config/2",
+ "productName": "Fluent Data",
+ "version": "0.6.2",
+ "identifier": "com.minhtrong67.fluentdata",
+ "build": {
+  "beforeDevCommand": "pnpm dev",
+  "devUrl": "http://localhost:1420",
+  "beforeBuildCommand": "pnpm build",
+  "frontendDist": "../dist"
+ },
+ "app": {
+  "windows": [
+   {
+    "title": "Fluent Data",
+    "width": 1100,
+    "height": 720,
+    "minWidth": 640,
+    "minHeight": 420,
+    "create": false,
+    "label": "main",
+    "backgroundColor": "#202020"
+   }
+  ],
+  "security": {
+   "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src ipc: http://ipc.localhost"
+  }
+ },
+ "bundle": {
+  "active": true,
+  "targets": [
+   "nsis"
+  ],
+  "icon": [
+   "icons/icon.ico",
+   "icons/icon.png"
+  ],
+  "fileAssociations": [
+   {
+    "ext": [
+     "csv",
+     "tsv",
+     "psv"
+    ],
+    "name": "Table"
+   },
+   {
+    "ext": [
+     "json",
+     "jsonc",
+     "json5",
+     "jsonl",
+     "ndjson",
+     "geojson"
+    ],
+    "name": "JSON"
+   },
+   {
+    "ext": [
+     "md",
+     "markdown",
+     "mdx"
+    ],
+    "name": "Markdown"
+   }
+  ],
+  "windows": {
+   "nsis": {
+    "installMode": "currentUser"
+   }
+  }
+ }
+}

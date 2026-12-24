@@ -1,0 +1,9 @@
+[build]
+# Giới hạn 6 luồng chạy song song (bằng số nhân vật lý của Ryzen 5 5500U)
+# Giúp giữ mức tiêu thụ RAM ổn định dưới 16GB, tránh tràn bộ nhớ gây đơ máy
+jobs = 6
+
+[target.x86_64-pc-windows-msvc]
+# Kích hoạt phân bổ đa luồng cho linker mặc định của MSVC trên Windows
+# Không cần cài thêm tool ngoài, tương thích 100% với WebView2 và NSIS setup.exe
+rustflags = ["-C", "link-arg=/THREADS:6"]

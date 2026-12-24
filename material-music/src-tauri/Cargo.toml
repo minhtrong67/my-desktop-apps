@@ -16,8 +16,8 @@ tauri-build = { version = "2", features = [] }
 winreg = "0.52"
 
 [dependencies]
-tauri = { version = "~2.12", features = ["protocol-asset", "tray-icon"] }
-tauri-plugin-dialog = "~2.8"
+tauri = { workspace = true, features = ["protocol-asset", "tray-icon"] }
+tauri-plugin-dialog = { workspace = true }
 tauri-plugin-single-instance = "2"
 tauri-plugin-global-shortcut = "2"
 rayon = "1"

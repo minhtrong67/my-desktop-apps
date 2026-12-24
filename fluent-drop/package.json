@@ -12,14 +12,14 @@
   },
   "dependencies": {
     "@crabnebula/tauri-plugin-drag": "~2.1.0",
-    "@tauri-apps/api": "~2.12.5",
+    "@tauri-apps/api": "~2.13.0",
     "@tauri-apps/plugin-autostart": "~2.7.0",
     "lucide-react": "^1.91.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },
   "devDependencies": {
-    "@tauri-apps/cli": "~2.12.6",
+    "@tauri-apps/cli": "~2.13.1",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^6.3.1",
