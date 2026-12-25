@@ -201,22 +201,35 @@ export async function restoreSelection(id: PaneId) {
   finally { setLoading(false); refreshAll(); }
 }
 /** deletes the selected Recycle Bin items for good */
+/** Permanently deletes Recycle Bin items a few at a time, so the dialog can show the percentage and Cancel can stop it.
+ *  Never called with an empty list: for the Rust side that would mean "everything". */
+async function purgeWithProgress(ids: string[]) {
+  if (!ids.length) return;
+  let cancelled = false;
+  const stop = startOp('op.deleting', true, () => { cancelled = true; });
+  patchOp({ itemsTotal: ids.length, itemsDone: 0 });
+  const size = Math.max(1, Math.ceil(ids.length / 50));
+  try {
+    for (let i = 0; i < ids.length && !cancelled; i += size) {
+      await api.recyclePurge(ids.slice(i, i + size));
+      patchOp({ itemsDone: Math.min(ids.length, i + size) });
+    }
+  } catch (e) { toast(errText(e), 'error'); }
+  finally { stop(); refreshAll(); }
+}
+
 export async function purgeSelection(id: PaneId) {
   const sel = selectedEntries(id).filter(isBinEntry); if (!sel.length) return;
   const ok = await confirmDialog({ title: t('confirm.permTitle'), tone: 'danger', icon: Trash2, confirmIcon: Trash2, confirmLabel: t('cmd.deletePerm'),
     message: sel.length === 1 ? t('confirm.permOne', { name: sel[0].name }) : t('confirm.permMany', { n: sel.length }) });
   if (!ok) return;
-  setLoading(true);
-  try { const n = await api.recyclePurge(binIds(sel)); toast(t('bin.deleted', { n }), 'success'); } catch (e) { toast(errText(e), 'error'); }
-  finally { setLoading(false); refreshAll(); }
+  await purgeWithProgress(binIds(sel));
 }
 export async function emptyRecycle(id: PaneId) {
   const n = pane(id).entries.length; if (!n) return;
   const ok = await confirmDialog({ title: t('bin.empty'), tone: 'danger', icon: Trash2, confirmIcon: Trash2, confirmLabel: t('bin.empty'), message: t('bin.emptyAsk', { n }) });
   if (!ok) return;
-  setLoading(true);
-  try { const k = await api.recyclePurge([]); toast(t('bin.deleted', { n: k }), 'success'); } catch (e) { toast(errText(e), 'error'); }
-  finally { setLoading(false); refreshAll(); }
+  await purgeWithProgress(binIds(pane(id).entries.filter(isBinEntry)));
 }
 
 export async function navigate(id: PaneId, path: string, { push = true, silent = false, select = null }: NavOpts = {}): Promise<boolean> {
@@ -427,14 +440,14 @@ export function copyToClipboard(id: PaneId, cut: boolean) {
   const paths = [...pane(id).selected];
   if (!paths.length) return;
   S.setState({ clip: { paths, cut } });
-  toast(cut ? t('msg.cutN', { n: paths.length }) : t('msg.copiedN', { n: paths.length }), 'info', 1800);
+  toast(cut ? t('msg.cutN', { n: paths.length }) : t('msg.copiedN', { n: paths.length }), 'info');
 }
 export async function copyText(text: string) {
   try { await navigator.clipboard.writeText(text); } catch {
     const ta = document.createElement('textarea'); ta.value = text; ta.style.cssText = 'position:fixed;opacity:0;pointer-events:none';
     document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
   }
-  toast(t('msg.copied'), 'success', 1800);
+  toast(t('msg.copied'), 'success');
 }
 export function copyPaths(id: PaneId) {
   const sel = selectedEntries(id); const p = pane(id).path;
@@ -465,9 +478,9 @@ export const promptDialog = async (o: { title: string; label: string; value?: st
 };
 
 let opTimer = 0;
-const startOp = (labelKey: string) => {
-  setOp({ title: t(labelKey), name: '', done: 0, total: 0, visible: false });
-  opTimer = window.setTimeout(() => patchOp({ visible: true }), 350);
+const startOp = (labelKey: string, modal = false, onCancel?: () => void) => {
+  setOp({ title: t(labelKey), name: '', done: 0, total: 0, visible: false, modal, onCancel });
+  opTimer = window.setTimeout(() => patchOp({ visible: true }), modal ? 150 : 350);
   return () => { window.clearTimeout(opTimer); setOp(null); };
 };
 export interface FileOpEvent { done: number; total: number; name: string; phase: string; items_done: number; items_total: number }
@@ -496,7 +509,7 @@ export async function runPaste(sources: string[], dest: string, mv: boolean) {
     }
   } catch { /* keep both */ }
   setLoading(true);
-  const stop = startOp(policy === 'replace' ? 'op.replacing' : mv ? 'op.moving' : 'op.copying');
+  const stop = startOp(policy === 'replace' ? 'op.replacing' : mv ? 'op.moving' : 'op.copying', policy === 'replace'); // overwriting is shown in a dialog with its percentage
   try {
     const created = await api.pasteItems(sources, dest, mv, policy);
     pushUndo(mv ? { type: 'move', pairs: sources.map((s, i) => ({ from: s, to: created[i] })).filter((p) => p.to && p.to !== p.from) } : { type: 'create', paths: created });

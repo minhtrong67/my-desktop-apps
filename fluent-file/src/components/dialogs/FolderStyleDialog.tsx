@@ -5,7 +5,7 @@ import { useSettings } from '../../store/settings';
 import { pk, baseName } from '../../lib/paths';
 import { validHex } from '../../lib/theme';
 import { PRESETS } from '../../lib/presets.generated';
-import { GRADIENTS, SOLID_COLORS, STYLES, shadeHex, DEFAULT_C1, DEFAULT_C2, type FillMode, type FolderDesign } from '../../lib/folderDesign';
+import { GRADIENTS, LINEARS, SOLID_COLORS, STYLES, shadeHex, DEFAULT_C1, DEFAULT_C2, type FillMode, type FolderDesign } from '../../lib/folderDesign';
 import { loadEmoji, loadSet, type EmojiData, type IconSet, type VecKind } from '../../lib/iconLibs';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Buttons';
@@ -14,7 +14,7 @@ import { Slider } from '../ui/Slider';
 import { FolderIcon } from '../FolderIcon';
 
 type Tab = 'folder' | 'icon' | 'presets';
-type Coll = 'fluent' | 'emoji' | 'logo';
+type Coll = 'lucide' | 'emoji' | 'logo';
 const STEP = 96;
 const EMOJI_FONT = '"Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
 
@@ -40,7 +40,7 @@ function ColorBox({ value, onChange, label }: { value: string; onChange: (v: str
   );
 }
 
-/** One virtualised-by-pagination collection grid (Fluent System Icons). */
+/** One virtualised-by-pagination collection grid (Lucide). */
 const IconGrid = memo(function IconGrid({ kind, q, current, onPick }: { kind: VecKind; q: string; current?: string; onPick: (kind: VecKind, name: string) => void }) {
   const [set, setSet] = useState<IconSet | null>(null);
   const [limit, setLimit] = useState(STEP);
@@ -53,7 +53,7 @@ const IconGrid = memo(function IconGrid({ kind, q, current, onPick }: { kind: Ve
       {set && matches.length === 0 && <div className="col-span-full py-8 text-center text-on-surface-variant">—</div>}
       {matches.slice(0, limit).map((n) => { const v = set!.get(n); if (!v) return null; const id = kind + ':' + n; return (
         <button key={n} type="button" title={set!.label(n)} onClick={() => onPick(kind, n)} className={`ripple grid h-10 place-items-center rounded-md border ${current === id ? 'border-primary bg-primary/12' : 'border-outline-variant'}`}>
-          <svg viewBox={`0 0 ${v.w} ${v.h}`} width="22" height="22" fill="currentColor"><path d={v.path} /></svg>
+          <svg viewBox={`0 0 ${v.w} ${v.h}`} width="22" height="22" {...(v.stroke ? { fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const } : { fill: 'currentColor' })}>{v.path.split('|').map((part, i) => <path key={i} d={part} />)}</svg>
         </button>
       ); })}
     </div>
@@ -91,13 +91,13 @@ export function FolderStyleDialog() {
   const [tab, setTab] = useState<Tab>('folder');
   // parse the Material icon set while the dialog opens, so switching to the Icon tab does not stall
   const isOpen = !!p;
-  useEffect(() => { if (!isOpen) return; const id = window.setTimeout(() => void loadSet('fluent'), 200); return () => window.clearTimeout(id); }, [isOpen]);
-  const [coll, setColl] = useState<Coll>('fluent'); const [solidIcons, setSolidIcons] = useState(false);
+  useEffect(() => { if (!isOpen) return; const id = window.setTimeout(() => void loadSet('lucide'), 200); return () => window.clearTimeout(id); }, [isOpen]);
+  const [coll, setColl] = useState<Coll>('lucide');
   const [q, setQ] = useState('');
   if (p && initFor !== p) { // dialog just opened: start from the design of the first selected folder
     const init: FolderDesign = (paths.length ? styles[pk(paths[0])] : undefined) ?? {};
     setInitFor(p); setDraft({ ...init }); setQ(''); setTab('folder');
-    const i = init.icon; setColl(i?.startsWith('emoji:') ? 'emoji' : i?.startsWith('logo:') ? 'logo' : 'fluent'); setSolidIcons(!!i?.startsWith('solid:'));
+    const i = init.icon; setColl(i?.startsWith('emoji:') ? 'emoji' : i?.startsWith('logo:') ? 'logo' : 'lucide');
   }
 
   /** merge a patch into the draft; undefined removes a key */
@@ -123,7 +123,7 @@ export function FolderStyleDialog() {
 
   const pickVec = async (kind: VecKind, nm: string) => {
     const v = (await loadSet(kind)).get(nm); if (!v) return;
-    apply({ icon: `${kind}:${nm}`, vec: { p: v.path, w: v.w, h: v.h, hex: v.hex }, emoji: undefined, iconColor: kind === 'logo' ? 'brand' : cur.iconColor === 'brand' ? undefined : cur.iconColor });
+    apply({ icon: `${kind}:${nm}`, vec: { p: v.path, w: v.w, h: v.h, hex: v.hex, s: v.stroke }, emoji: undefined, iconColor: kind === 'logo' ? 'brand' : cur.iconColor === 'brand' ? undefined : cur.iconColor });
   };
   const pickEmoji = (e: string) => apply({ icon: 'emoji:' + e, emoji: e, vec: undefined, iconColor: undefined });
   const applyPreset = (id: string) => {
@@ -174,21 +174,24 @@ export function FolderStyleDialog() {
               <div className="grid grid-cols-[repeat(auto-fill,minmax(1.75rem,1fr))] gap-2" role="radiogroup">
                 {SOLID_COLORS.map((c) => <button key={c} type="button" role="radio" aria-checked={c1.toLowerCase() === c.toLowerCase()} title={c} onClick={() => pickColor(c)} className={`swatch !h-7 !w-full ${c1.toLowerCase() === c.toLowerCase() ? 'on' : ''}`} style={{ background: c }} />)}
               </div>
-              <Title>{L('Gradients', 'Gradient')}</Title>
+              <Title>{L('Linear', 'Linear')}</Title>
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(1.75rem,1fr))] gap-2">
+                {LINEARS.map((g) => <button key={g.name} type="button" title={g.name} onClick={() => apply({ fill: 'linear', color: g.c1, color2: g.c2, angle: 90 })} className="swatch !h-7 !w-full" style={{ background: `linear-gradient(180deg, ${g.c1}, ${g.c2})` }} />)}
+              </div>
+              <Title>{L('Gradient', 'Gradient')}</Title>
               <div className="grid grid-cols-[repeat(auto-fill,minmax(1.75rem,1fr))] gap-2">
                 {GRADIENTS.map((g) => <button key={g.name} type="button" title={g.name} onClick={() => apply({ fill: cur.fill === 'radial' ? 'radial' : 'linear', color: g.c1, color2: g.c2, angle: cur.angle ?? 90 })} className="swatch !h-7 !w-full" style={{ background: `linear-gradient(135deg, ${g.c1}, ${g.c2})` }} />)}
               </div>
             </>)}
 
             {tab === 'icon' && (<>
-              <Segmented ariaLabel="collection" value={coll} onChange={(v) => { setColl(v); setQ(''); }} options={[{ value: 'fluent', label: 'Fluent' }, { value: 'emoji', label: 'Emoji' }, { value: 'logo', label: 'Logo' }]} />
-              {coll === 'fluent' && <div className="mt-2"><Segmented ariaLabel="icon style" value={solidIcons ? 'solid' : 'outline'} onChange={(v) => setSolidIcons(v === 'solid')} options={[{ value: 'outline', label: L('Outline', 'Đường viền') }, { value: 'solid', label: L('Solid', 'Đặc') }]} /></div>}
+              <Segmented ariaLabel="collection" value={coll} onChange={(v) => { setColl(v); setQ(''); }} options={[{ value: 'lucide', label: 'Lucide' }, { value: 'emoji', label: 'Emoji' }, { value: 'logo', label: 'Logo' }]} />
               <div className="relative mt-3">
                 <Search className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-on-surface-variant" />
                 <input className="field !pl-8" value={q} placeholder={L('Search…', 'Tìm…')} aria-label="search" onChange={(e) => setQ(e.target.value)} />
               </div>
               <div className="mt-3">
-                {coll === 'emoji' ? <EmojiGrid q={q} current={cur.icon} onPick={pickEmoji} /> : <IconGrid kind={coll === 'logo' ? 'logo' : solidIcons ? 'solid' : 'fluent'} q={q} current={cur.icon} onPick={(k, n) => void pickVec(k, n)} />}
+                {coll === 'emoji' ? <EmojiGrid q={q} current={cur.icon} onPick={pickEmoji} /> : <IconGrid kind={coll === 'logo' ? 'logo' : 'lucide'} q={q} current={cur.icon} onPick={(k, n) => void pickVec(k, n)} />}
               </div>
               <div className="mt-4 space-y-0.5 border-t border-outline-variant pt-3">
                 <Row label={L('Icon', 'Biểu tượng')}><Button tone="tonal" small icon={Ban} label={L('Remove icon', 'Bỏ biểu tượng')} disabled={!hasIcon} onClick={() => apply({ icon: undefined, vec: undefined, emoji: undefined })} /></Row>

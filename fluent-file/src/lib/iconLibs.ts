@@ -1,7 +1,8 @@
-/* Icon collections of the Customize-folder dialog: Fluent System Icons (outline or solid) and brand logos. The glyph data is loaded with
-   dynamic import() the first time a tab needs it, so neither start-up nor normal browsing pays for thousands of icons. */
-export type VecKind = 'fluent' | 'solid' | 'logo';
-export interface VecIcon { path: string; w: number; h: number; hex?: string }
+/* Icon collections of the Customize-folder dialog: Lucide icons and brand logos. The glyph data is loaded with dynamic import() the first time
+   a tab needs it, so neither start-up nor normal browsing pays for thousands of icons. */
+export type VecKind = 'lucide' | 'logo';
+/** `stroke`: the path is drawn as lines (Lucide) and its parts are separated by | */
+export interface VecIcon { path: string; w: number; h: number; hex?: string; stroke?: boolean }
 export interface IconSet { names: string[]; search: string[]; label: (name: string) => string; get: (name: string) => VecIcon | null }
 
 const cache: Partial<Record<VecKind, Promise<IconSet>>> = {};
@@ -13,12 +14,11 @@ async function build(kind: VecKind): Promise<IconSet> {
     const names = Object.keys(LOGOS);
     return { names, search: names.map((n) => LOGOS[n][0].toLowerCase()), label: (n) => LOGOS[n]?.[0] ?? n, get: (n) => (LOGOS[n] ? { path: LOGOS[n][2], w: 24, h: 24, hex: '#' + LOGOS[n][1] } : null) };
   }
-  const data = kind === 'solid' ? (await import('./fluentSolidGlyphs.generated')).FLUENT_SOLID : (await import('./fluentGlyphs.generated')).FLUENT;
-  const names = Object.keys(data);
-  const label = (n: string) => words(n);
-  return { names, search: names.map((n) => label(n).toLowerCase()), label, get: (n) => (data[n] ? { path: data[n], w: 24, h: 24 } : null) };
+  const { LUCIDE } = await import('./lucideGlyphs.generated');
+  const names = Object.keys(LUCIDE);
+  return { names, search: names.map((n) => words(n).toLowerCase()), label: words, get: (n) => (LUCIDE[n] ? { path: LUCIDE[n], w: 24, h: 24, stroke: true } : null) };
 }
-export const loadSet = (kind: VecKind = 'fluent'): Promise<IconSet> => (cache[kind] ??= build(kind));
+export const loadSet = (kind: VecKind = 'lucide'): Promise<IconSet> => (cache[kind] ??= build(kind));
 
 export interface EmojiItem { e: string; q: string }
 export interface EmojiData { categories: { icon: string; list: EmojiItem[] }[]; all: EmojiItem[] }

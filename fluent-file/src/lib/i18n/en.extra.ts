@@ -226,7 +226,6 @@ export const enExtra: Record<string, string> = {
   "menu.scope.any": "Files and folders",
   "menu.scope.bg": "Empty space",
   "menu.none": "No custom commands yet",
-  "about.built": "Tauri 2 · Vite · React · TypeScript · Tailwind CSS · Fluent Design · Fluent System Icons",
   "folder.tab.icons": "Icons",
   "folder.tab.emoji": "Emoji",
   "folder.tab.logos": "Logos",

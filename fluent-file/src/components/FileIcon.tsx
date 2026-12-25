@@ -40,7 +40,7 @@ function Glyph({ entry, cat, size, className }: { entry: Pick<Entry, 'name'>; ca
   const gk = EXT_GLYPH[extOf(entry.name)] ?? (lower === 'dockerfile' ? 'Docker' : undefined);
   const glyph = gk ? GLYPHS[gk] : undefined;
   const big = size >= 40;
-  if (glyph) return <svg viewBox={big ? '-3 -3 30 30' : '0 0 24 24'} width={size} height={size} aria-hidden className={`flex-none ${className}`}><path d={glyph.p} fill={glyph.c} /></svg>;
+  if (glyph) return <svg viewBox={big ? '-3 -3 30 30' : '0 0 24 24'} width={size} height={size} aria-hidden className={`flex-none ${className}`} fill="none" stroke={glyph.c} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">{glyph.p.split('|').map((part, i) => <path key={i} d={part} />)}</svg>;
   const I = ICONS[cat] || File;
   if (big) return <span className={`inline-grid flex-none place-items-center ${className}`} style={{ width: size, height: size, color: `var(--k-${cat})` }}><I size={Math.round(size * 0.78)} /></span>;
   return <I size={size} className={className} style={{ color: `var(--k-${cat})` }} />;
@@ -50,6 +50,8 @@ function Glyph({ entry, cat, size, className }: { entry: Pick<Entry, 'name'>; ca
    requested first - requests of rows that scrolled away are dropped, and results live in a small LRU so memory stays flat. */
 const MAX_CACHE = 500;
 const cache = new Map<string, string | null>();
+/** forget decoded thumbnails and shell icons (the app is in the tray); they are read again from the disk cache when shown */
+export const clearImageCache = () => cache.clear();
 const remember = (k: string, v: string | null) => { cache.delete(k); cache.set(k, v); if (cache.size > MAX_CACHE) cache.delete(cache.keys().next().value as string); };
 interface Job { run: () => void; dead: boolean }
 const queue: Job[] = []; let running = 0;

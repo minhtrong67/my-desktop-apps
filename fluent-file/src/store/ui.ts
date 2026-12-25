@@ -1,9 +1,9 @@
 import { create } from 'zustand';
 import type { IconType } from '../lib/icons';
+import { t } from '../lib/i18n';
 
-/* ----------------------------------------------------------------- toasts */
-export type ToastKind = 'info' | 'success' | 'warning' | 'error';
-interface ToastItem { id: number; kind: ToastKind; msg: string; leaving?: boolean; count?: number }
+/* ----------------------------------------------------------------- errors and dialogs */
+type ToastKind = 'info' | 'success' | 'warning' | 'error';
 
 /* ------------------------------------------------------------------- menu */
 export interface MenuItem {
@@ -27,10 +27,11 @@ interface DialogSpec {
 }
 
 export type ModalName = 'settings' | 'about' | 'props' | 'search' | 'palette' | 'lightbox' | 'viewer' | 'rename' | 'folderStyle' | 'shortcuts';
-interface OpState { title: string; name: string; done: number; total: number; visible: boolean; /** scan | copy | move | clean */ phase?: string; itemsDone?: number; itemsTotal?: number }
+interface OpState { title: string; name: string; done: number; total: number; visible: boolean; /** scan | copy | move | clean */ phase?: string; itemsDone?: number; itemsTotal?: number; /** shown as a dialog in the middle of the window */ modal?: boolean; onCancel?: () => void }
 
 interface UI {
-  toasts: ToastItem[];
+  /** true while the window is hidden in the system tray: the interface is unmounted to save memory */
+  asleep: boolean;
   menu: { x: number; y: number; alignRight?: number; items: MenuItem[] } | null;
   dialog: DialogSpec | null;
   modals: Partial<Record<ModalName, unknown>>;
@@ -41,36 +42,16 @@ interface UI {
   settingsPanel: string;
 }
 export const useUI = create<UI>(() => ({
-  toasts: [], menu: null, dialog: null, modals: {}, op: null, loading: 0, dragging: null, extDrop: { active: false }, settingsPanel: 'appearance'
+  asleep: false, menu: null, dialog: null, modals: {}, op: null, loading: 0, dragging: null, extDrop: { active: false }, settingsPanel: 'appearance'
 }));
 const set = useUI.setState;
 const get = useUI.getState;
 
-let toastSeq = 1;
-const toastTimers = new Map<number, number[]>();
-/** how long a toast stays: short for good news, longer for warnings and errors, a little more for longer text; never more than 8 s */
-const toastMs = (msg: string, kind: ToastKind) => Math.min(8000, ({ info: 3000, success: 2800, warning: 4500, error: 5500 }[kind]) + Math.max(0, msg.length - 50) * 45);
-function armToast(id: number, ms: number) {
-  (toastTimers.get(id) ?? []).forEach((h) => window.clearTimeout(h));
-  const hide = window.setTimeout(() => set((s) => ({ toasts: s.toasts.map((t) => (t.id === id ? { ...t, leaving: true } : t)) })), ms);
-  const rm = window.setTimeout(() => { toastTimers.delete(id); set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })); }, ms + 260);
-  toastTimers.set(id, [hide, rm]);
+/** There are no toasts. The one thing the user must always see is a failure, so errors open a small dialog; everything else stays quiet. */
+export function toast(msg: string, kind: ToastKind = 'info') {
+  if (kind !== 'error') return;
+  void dialog({ kind: 'confirm', title: t('common.error'), message: msg, tone: 'danger', buttons: [{ id: 'ok', label: t('common.ok'), tone: 'primary' }] });
 }
-/** A toast; repeating the same message just bumps a counter on the visible one instead of stacking another card. */
-export function toast(msg: string, kind: ToastKind = 'info', ms = toastMs(msg, kind)) {
-  const same = get().toasts.find((t) => t.msg === msg && t.kind === kind && !t.leaving);
-  const id = same ? same.id : toastSeq++;
-  if (same) set((s) => ({ toasts: s.toasts.map((t) => (t.id === id ? { ...t, count: (t.count ?? 1) + 1 } : t)) }));
-  else set((s) => ({ toasts: [...s.toasts.slice(-2), { id, kind, msg }] }));
-  armToast(id, ms);
-}
-/** hovering a toast keeps it on screen; it leaves shortly after the pointer does */
-export const holdToast = (id: number, on: boolean) => { if (on) (toastTimers.get(id) ?? []).forEach((h) => window.clearTimeout(h)); else armToast(id, 1500); };
-export const dismissToast = (id: number) => {
-  (toastTimers.get(id) ?? []).forEach((h) => window.clearTimeout(h)); toastTimers.delete(id);
-  set((s) => ({ toasts: s.toasts.map((t) => (t.id === id ? { ...t, leaving: true } : t)) }));
-  window.setTimeout(() => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })), 240);
-};
 
 /** alignRight: x of the anchor's right edge - when the menu would overflow the window it opens right-aligned to it. */
 export const showMenu = (items: MenuItem[], x: number, y: number, alignRight?: number) => set({ menu: { items, x, y, alignRight } });

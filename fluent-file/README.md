@@ -43,7 +43,7 @@ Fluent File is a **free and fully open source** (MIT) file manager for Windows. 
 | | | |
 | :---: | :---: | :---: |
 | 🗂️<br>**Tabs and dual pane**<br>Several folders at once | ⚡<br>**Fast**<br>100,000 files stay smooth | ⌘<br>**Command palette**<br>`Ctrl+K` finds anything |
-| 🪟<br>**Mica, Acrylic, Acrylic Alt, Solid**<br>Light, dark, system accent | 🗑️<br>**Own Recycle Bin**<br>Restore, delete, empty | 📦<br>**Archives**<br>ZIP / RAR, extract many |
+| 🪟<br>**Mica or solid background**<br>Light, dark, system accent | 🗑️<br>**Own Recycle Bin**<br>Restore, delete, empty | 📦<br>**Archives**<br>ZIP / RAR, extract many |
 | 📥<br>**Dock**<br>A temporary shelf: drop files, drag them into any folder | 🏷️<br>**Tags and folder icons**<br>Colour tags, custom looks | 🖼️<br>**Built-in viewer**<br>Photos with basic editing, video player |
 
 ## Screenshots
@@ -96,8 +96,8 @@ Fluent File is a **free and fully open source** (MIT) file manager for Windows. 
 <summary><b>Make it yours</b></summary>
 
 - Light, dark or system theme, Windows accent colour that follows the system (or your own)
-- Background effect: **Mica** (default), **Acrylic**, **Acrylic Alt** or **Solid**
-- Ten readable fonts including bundled Inter and Roboto; solid, outline or thin icons
+- **Mica** background (on by default), or a solid opaque window
+- Installed fonts including bundled Inter and Roboto; solid, outline or thin icons
 - English and Tiếng Việt, or follow Windows
 - Editable context menu with your own commands; keyboard shortcut list in Settings
 - Optional default file manager for folders and drives (reversible; installer version only), tray mode, global shortcut `Ctrl+Alt+E`
@@ -185,4 +185,4 @@ Fluent File is released under the [MIT License](LICENSE): use it, change it, sha
 
 ## Credits
 
-Designed and developed by **minhtrong67**, built with **Claude Sonnet 5.5** (Anthropic). Icons: [Fluent System Icons](https://github.com/microsoft/fluentui-system-icons) (outline), the only icon set in the app. Fonts: [Inter](https://rsms.me/inter/) and [Roboto](https://fonts.google.com/specimen/Roboto).
+Designed and developed by **minhtrong67**, built with **Claude Sonnet 5.5** (Anthropic). Icons: [Lucide](https://lucide.dev); brand logos: [Simple Icons](https://simpleicons.org). Fonts: [Inter](https://rsms.me/inter/) and [Roboto](https://fonts.google.com/specimen/Roboto).

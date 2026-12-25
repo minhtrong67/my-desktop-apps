@@ -11,7 +11,7 @@ rust-version = "1.77"
 tauri-build = { version = "2.6", features = [] }
 
 [dependencies]
-tauri = { workspace = true, features = ["protocol-asset", "tray-icon"] }
+tauri = { version = "~2.12", features = ["protocol-asset", "tray-icon"] }
 tauri-plugin-global-shortcut = "2"
 tauri-plugin-drag = "2"
 tauri-plugin-single-instance = "2"

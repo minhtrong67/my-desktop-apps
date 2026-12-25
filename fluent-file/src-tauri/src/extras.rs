@@ -780,6 +780,7 @@ fn show_main(app: &AppHandle) {
         let _ = w.show();
         let _ = w.unminimize();
         let _ = w.set_focus();
+        let _ = app.emit_to("main", "app-shown", ()); // the page rebuilds what it released in the tray
     }
 }
 
@@ -787,6 +788,7 @@ pub fn toggle_main(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("main") {
         if w.is_visible().unwrap_or(false) && w.is_focused().unwrap_or(false) {
             let _ = w.hide();
+            let _ = app.emit_to("main", "app-hidden", ());
         } else {
             show_main(app);
         }

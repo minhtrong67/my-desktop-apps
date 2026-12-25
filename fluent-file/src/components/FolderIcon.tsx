@@ -80,7 +80,7 @@ function buildSvg(d: FolderDesign, glyphOn: boolean, compact: boolean): string {
   let glyph: JSX.Element | null = null;
   if (glyphOn) {
     const op = d.opacity ?? 1;
-    if (d.vec) glyph = <svg x={cx - box / 2} y={cy - box / 2} width={box} height={box} viewBox={`0 0 ${d.vec.w} ${d.vec.h}`} opacity={op}><path d={d.vec.p} fill={ink} /></svg>;
+    if (d.vec) glyph = <svg x={cx - box / 2} y={cy - box / 2} width={box} height={box} viewBox={`0 0 ${d.vec.w} ${d.vec.h}`} opacity={op} {...(d.vec.s ? { fill: 'none', stroke: ink, strokeWidth: 2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const } : { fill: ink })}>{d.vec.p.split('|').map((part, i) => <path key={i} d={part} />)}</svg>;
     else if (d.emoji) glyph = <text x={cx} y={cy} textAnchor="middle" dominantBaseline="central" fontSize={box * 0.86} fontFamily={EMOJI_FONT} opacity={op}>{d.emoji}</text>;
     if (glyph && d.badge && d.badge !== 'none') {
       const bc = d.badgeColor || '#ffffff', br = box * 0.72;

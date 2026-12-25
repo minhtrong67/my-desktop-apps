@@ -4,7 +4,7 @@ import { Terminal, FileText as FileIconSvg, ExternalLink, Dock, Search as Search
 import { useSettings, resolveLang } from '../../store/settings';
 import { useUI, toast } from '../../store/ui';
 import { useT } from '../../lib/i18n';
-import { fontStack, PALETTE, validHex, LIGHT_SWATCH, AUTO_SEED, DEFAULT_SEED, EFFECTS, type SwatchDef, type WindowEffect } from '../../lib/theme';
+import { fontStack, PALETTE, validHex, LIGHT_SWATCH, AUTO_SEED, DEFAULT_SEED, type SwatchDef } from '../../lib/theme';
 import { NumberField } from '../ui/NumberField';
 import { LOGOS as ABOUT_LOGOS } from '../../lib/aboutLogos.generated';
 import { MENU_DEFS, menuOn } from '../../lib/menuCatalog';
@@ -28,34 +28,6 @@ import { toggleDual, TAGS } from '../../lib/menus';
 import { APP_VERSION } from '../../lib/constants';
 
 type PanelId = 'appearance' | 'general' | 'files' | 'menu' | 'shortcuts' | 'about';
-
-/** One tile of the background-effect picker: a miniature window drawn on a colourful wallpaper, so the difference is visible at a glance. */
-function EffectPicker() {
-  const t = useT(); const effect = useSettings((x) => x.effect); const set = useSettings((x) => x.set);
-  const names: Record<WindowEffect, string> = { mica: 'Mica', acrylic: 'Acrylic', acrylicAlt: 'Acrylic Alt', solid: 'Solid' };
-  return (
-    <div className="rounded-md border border-outline-variant bg-surface p-3">
-      <p className="mb-3 px-1 text-xs text-on-surface-variant">{t('settings.d.effect')}</p>
-      <div className="grid grid-cols-2 gap-3 max-[640px]:grid-cols-1" role="radiogroup" aria-label={t('settings.effect')}>
-        {EFFECTS.map((id) => {
-          const on = effect === id;
-          return (
-            <button key={id} type="button" role="radio" aria-checked={on} onClick={() => set({ effect: id })}
-              className={`group flex h-full flex-col justify-start rounded-lg border p-2 text-left transition-colors duration-100 ${on ? 'border-primary bg-primary/8 ring-1 ring-primary' : 'border-outline-variant bg-surface-container-low hover:bg-on-surface/5'}`}>
-              <div className="fxp w-full flex-none" data-e={id} aria-hidden>
-                <i className="fxp-blob fxp-b1" /><i className="fxp-blob fxp-b2" />
-                <div className="fxp-win"><div className="fxp-bar" /><div className="fxp-body"><b className="fxp-tick" /><span><s /><s /><s /></span></div></div>
-                {on && <span className="fxp-check"><Check className="size-3.5" strokeWidth={3} /></span>}
-              </div>
-              <div className="mt-2.5 flex items-center gap-2 px-1"><span className="font-semibold">{names[id]}</span>{id === 'mica' && <span className="rounded-full bg-primary/15 px-2 py-0.5 text-xs text-primary">{t('common.default')}</span>}</div>
-              <div className="px-1 pb-1 text-xs leading-4 text-on-surface-variant">{t('settings.d.effect.' + id)}</div>
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
 
 function useFontOptions(current: string) {
   const t = useT(); const [list, setList] = useState<string[]>([]);
@@ -103,8 +75,10 @@ function Appearance() {
           </div>
         </div>
       </SectionCard>
-      <SectionCard title={t('settings.effect')} reset={["effect"]}>
-        <EffectPicker />
+      <SectionCard title={t('settings.effect')} reset={["mica"]}>
+        <SettingRow icon={Sparkles} title={t('settings.mica')} desc={t('settings.d.mica')}>
+          <Switch label={t('settings.mica')} checked={S.mica} onChange={(v) => S.set({ mica: v })} />
+        </SettingRow>
       </SectionCard>
       <SectionCard title={t('settings.iconStyle')} reset={["colorIcons", "winIcons"]}>
         <SettingRow icon={FileIconSvg} title={t('settings.winIcons')} desc={t('settings.d.winIcons')}>
@@ -454,7 +428,7 @@ function cached<T>(key: string, load: () => Promise<T>): Promise<T> {
 
 /* Settings search: every option with its panel. The text comes from the same strings the panels use, so it follows the language. */
 const SEARCH_KEYS: [PanelId, string[]][] = [
-  ['appearance', ['settings.theme', 'settings.color', 'settings.effect', 'settings.font', 'settings.uiFont', 'settings.listFont', 'settings.density', 'settings.colorIcons', 'settings.winIcons']],
+  ['appearance', ['settings.theme', 'settings.color', 'settings.mica', 'settings.font', 'settings.uiFont', 'settings.listFont', 'settings.density', 'settings.colorIcons', 'settings.winIcons']],
   ['general', ['settings.language', 'settings.windowOnStart', 'settings.restoreTabs', 'settings.startTab', 'settings.tray', 'settings.shortcut', 'settings.background', 'settings.quick', 'settings.quickRestore']],
   ['files', ['settings.appViewer', 'settings.dockEnabled', 'settings.autoExpandTree', 'settings.autoFitCols', 'settings.clearCacheBtn', 'settings.dateFmt', 'settings.timeFmt', 'settings.seconds', 'settings.defaultView', 'settings.dual', 'settings.folderSizes', 'settings.rememberLayouts', 'settings.showChecks', 'settings.showDetails', 'settings.showExt', 'settings.showHidden', 'settings.showNav', 'settings.tags', 'settings.thumbnails', 'settings.columns', 'settings.layout']],
   ['menu', ['menu.apps', 'menu.shell', 'menu.native', 'menu.custom']]

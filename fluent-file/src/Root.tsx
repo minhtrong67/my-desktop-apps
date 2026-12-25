@@ -18,7 +18,6 @@ import { FilePane } from './components/FilePane';
 import { DetailsPane } from './components/DetailsPane';
 import { SelectionBar } from './components/SelectionBar';
 import { OperationCard } from './components/OperationCard';
-import { Toaster } from './components/ui/Toaster';
 import { ContextMenu } from './components/ui/ContextMenu';
 import { AppDialog } from './components/AppDialog';
 
@@ -91,12 +90,14 @@ function DragLayer() {
 }
 
 export default function App() {
+  const asleep = useUI((s) => s.asleep);
   const t = useT();
   const dual = useSettings((s) => s.dualPane); const nav = useSettings((s) => s.showNav); const details = useSettings((s) => s.showDetails);
   const sidebarW = useSettings((s) => s.sidebarW); const [resizing, setResizing] = useState(false);
   const ready = useExplorer((s) => s.ready); const busy = useUI((s) => s.loading > 0);
   useAppEffects(); useShortcuts();
   useEffect(() => { void initExplorer().then(() => requestAnimationFrame(() => document.body.classList.remove('booting'))); }, []);
+  if (asleep) return <div className="h-full" />; // hidden in the tray
   return (
     <div className="flex h-full flex-col bg-surface-container">
       <div className={`h-0.5 flex-none overflow-hidden transition-opacity duration-150 ${busy ? 'indet bg-primary/15 opacity-100' : 'opacity-0'}`} role="progressbar" aria-hidden={!busy} aria-label={t('common.loading')} />
@@ -116,7 +117,7 @@ export default function App() {
         </div>
         {details && <DetailsPane />}
       </div>
-      <OperationCard /><Toaster /><ContextMenu /><DragLayer />
+      <OperationCard /><ContextMenu /><DragLayer />
       <AppDialog />
       <Gate name="settings"><SettingsDialog /></Gate><Gate name="props"><PropertiesDialog /></Gate><Gate name="search"><SearchDialog /></Gate><Gate name="lightbox"><Lightbox /></Gate><Gate name="viewer"><Viewer /></Gate>
       <Gate name="palette"><CommandPalette /></Gate><Gate name="rename"><RenameDialog /></Gate><Gate name="folderStyle"><FolderStyleDialog /></Gate><Gate name="shortcuts"><ShortcutsDialog /></Gate>

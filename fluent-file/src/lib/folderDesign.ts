@@ -2,11 +2,12 @@
  *  needs the big icon libraries - they are only loaded while the Customize dialog is open. */
 export type FolderStyleId = 'win11' | 'win10' | 'classic' | 'flat' | 'minimal' | 'outline' | 'glass' | 'neon';
 export type FillMode = 'solid' | 'linear' | 'radial';
-export interface Vec { p: string; w: number; h: number; hex?: string }
+/** `s`: drawn as strokes (Lucide), the parts of p separated by | */
+export interface Vec { p: string; w: number; h: number; hex?: string; s?: boolean }
 export interface FolderDesign {
   style?: FolderStyleId;
   color?: string; color2?: string; fill?: FillMode; angle?: number;
-  /** icon id as shown in the picker: "fluent:Star" or "emoji:😀" (legacy ids without ":" are ignored) */
+  /** icon id as shown in the picker: "lucide:Star" or "emoji:😀" (legacy ids without ":" are ignored) */
   icon?: string; vec?: Vec; emoji?: string;
   /** "auto" (contrast), "brand" (logo colour) or a #hex */
   iconColor?: string;
@@ -42,14 +43,18 @@ export const STYLES: { id: FolderStyleId; en: string; vi: string }[] = [
   { id: 'glass', en: 'Glass', vi: 'Kính' }, { id: 'neon', en: 'Neon', vi: 'Neon' }
 ];
 
-export const SOLID_COLORS = ['#FFC83D', '#FFB224', '#F76B15', '#E5484D', '#CE2C4B', '#E93D82', '#D6409F', '#AB4ABA', '#8E4EC6', '#5B5BD6', '#3E63DD', '#0090FF', '#05A2C2', '#12A594', '#30A46C', '#99D52A', '#A18072', '#8B8D98', '#5E6A78', '#33363D', '#D0D4DA', '#F4F4F5'];
+export const SOLID_COLORS = ['#FFC83D', '#FFB224', '#F76B15', '#E5484D', '#CE2C4B', '#E93D82', '#D6409F', '#AB4ABA', '#8E4EC6', '#5B5BD6', '#3E63DD', '#0090FF', '#05A2C2', '#12A594', '#30A46C', '#99D52A', '#A18072', '#8B8D98', '#5E6A78', '#33363D', '#D0D4DA', '#F4F4F5', '#FF8A65', '#FF6F91', '#F48FB1', '#B39DDB', '#7986CB', '#64B5F6', '#4DD0E1', '#4DB6AC', '#81C784', '#C5E1A5', '#FFF176', '#FFCC80', '#A1887F', '#795548', '#90A4AE', '#607D8B', '#455A64', '#2D2D2D', '#0078D4', '#FFFFFF'];
 export const GRADIENTS: { name: string; c1: string; c2: string }[] = [
   { name: 'Windows', c1: '#FFE9A6', c2: '#FFC83D' }, { name: 'Sunset', c1: '#FF512F', c2: '#F09819' }, { name: 'Flare', c1: '#F12711', c2: '#F5AF19' }, { name: 'Gold', c1: '#FFD200', c2: '#F7971E' },
   { name: 'Cherry', c1: '#EB3349', c2: '#F45C43' }, { name: 'Peach', c1: '#ED4264', c2: '#FFB88C' }, { name: 'Instagram', c1: '#FD1D1D', c2: '#833AB4' }, { name: 'Purple Love', c1: '#CC2B5E', c2: '#753A88' },
   { name: 'Grape', c1: '#8E2DE2', c2: '#4A00E0' }, { name: 'Aqua', c1: '#00C6FF', c2: '#0072FF' }, { name: 'Ocean', c1: '#6DD5ED', c2: '#2193B0' }, { name: 'Sky', c1: '#56CCF2', c2: '#2F80ED' },
   { name: 'Mint', c1: '#96C93D', c2: '#00B09B' }, { name: 'Mojito', c1: '#93F9B9', c2: '#1D976C' }, { name: 'Lush', c1: '#A8E063', c2: '#56AB2F' }, { name: 'Royal', c1: '#536976', c2: '#292E49' },
-  { name: 'Midnight', c1: '#414345', c2: '#232526' }, { name: 'Rose', c1: '#FF9A9E', c2: '#FF5C8D' }
+  { name: 'Midnight', c1: '#414345', c2: '#232526' }, { name: 'Rose', c1: '#FF9A9E', c2: '#FF5C8D' },
+  { name: 'Fluent', c1: '#56BAFF', c2: '#005ABE' }, { name: 'Aurora', c1: '#43E97B', c2: '#38F9D7' }, { name: 'Candy', c1: '#FF61D2', c2: '#FE9090' }, { name: 'Lagoon', c1: '#4FACFE', c2: '#00F2FE' }, { name: 'Dusk', c1: '#A18CD1', c2: '#FBC2EB' }, { name: 'Fire', c1: '#FA709A', c2: '#FEE140' }, { name: 'Forest', c1: '#134E5E', c2: '#71B280' }, { name: 'Berry', c1: '#6A11CB', c2: '#2575FC' }, { name: 'Sand', c1: '#E6DADA', c2: '#274046' }, { name: 'Coral', c1: '#FF9966', c2: '#FF5E62' }, { name: 'Night', c1: '#0F2027', c2: '#2C5364' }, { name: 'Lime', c1: '#D4FC79', c2: '#96E6A1' }, { name: 'Plum', c1: '#5F2C82', c2: '#49A09D' }, { name: 'Steel', c1: '#BDC3C7', c2: '#2C3E50' }
 ];
+/** one-colour linear fills: the same hue from light (top) to dark (bottom) */
+export const LINEARS = SOLID_COLORS.filter((c) => c.toLowerCase() !== '#ffffff').slice(0, 32).map((c) => ({ name: c, c1: shadeHex(c, 0.3), c2: shadeHex(c, -0.2) }));
+
 
 /** A ready-made look; the full list lives in presets.generated.ts (made by tools/gen-presets.mjs) with icon paths inlined. */
 export interface Preset { id: string; en: string; vi: string; design: FolderDesign }

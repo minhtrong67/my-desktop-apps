@@ -226,7 +226,6 @@ export const viExtra: Record<string, string> = {
   "menu.scope.any": "Tệp và thư mục",
   "menu.scope.bg": "Vùng trống",
   "menu.none": "Chưa có lệnh tùy chỉnh",
-  "about.built": "Tauri 2 · Vite · React · TypeScript · Tailwind CSS · Fluent Design · Fluent System Icons",
   "folder.tab.icons": "Biểu tượng",
   "folder.tab.emoji": "Emoji",
   "folder.tab.logos": "Logo",

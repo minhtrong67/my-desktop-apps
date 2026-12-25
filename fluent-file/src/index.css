@@ -299,11 +299,6 @@ kbd { font: inherit; font-size: .75rem; color: var(--on-surface-variant); }
 :root[data-fx="mica"] { --surface: rgb(255 255 255 / .5); --surface-container-low: rgb(255 255 255 / .7); --surface-container: transparent; --surface-container-high: var(--flyout); --surface-container-highest: rgb(128 128 128 / .22); --outline-variant: rgb(0 0 0 / .08); --control-hover: rgb(255 255 255 / .8); }
 :root[data-fx="mica"][data-scheme="dark"] { --surface: rgb(58 58 58 / .3); --surface-container-low: rgb(255 255 255 / .051); --outline-variant: rgb(255 255 255 / .084); --control-hover: rgb(255 255 255 / .084); }
 /* Acrylic: the system blurs the wallpaper, the page adds only a light layer on top */
-:root[data-fx="acrylic"] { --surface: rgb(255 255 255 / .34); --surface-container-low: rgb(255 255 255 / .55); --surface-container: transparent; --surface-container-high: var(--flyout); --surface-container-highest: rgb(128 128 128 / .22); --outline-variant: rgb(0 0 0 / .08); --control-hover: rgb(255 255 255 / .6); }
-:root[data-fx="acrylic"][data-scheme="dark"] { --surface: rgb(30 30 30 / .34); --surface-container-low: rgb(255 255 255 / .06); --outline-variant: rgb(255 255 255 / .09); --control-hover: rgb(255 255 255 / .09); }
-/* Acrylic Alt: the same frosted glass with a deeper tint over the whole window */
-:root[data-fx="acrylicAlt"] { --surface: rgb(255 255 255 / .34); --surface-container-low: rgb(255 255 255 / .55); --surface-container: rgb(250 250 252 / .46); --surface-container-high: var(--flyout); --surface-container-highest: rgb(128 128 128 / .22); --outline-variant: rgb(0 0 0 / .08); --control-hover: rgb(255 255 255 / .6); }
-:root[data-fx="acrylicAlt"][data-scheme="dark"] { --surface: rgb(30 30 30 / .30); --surface-container-low: rgb(255 255 255 / .06); --surface-container: rgb(8 10 16 / .42); --outline-variant: rgb(255 255 255 / .09); --control-hover: rgb(255 255 255 / .09); }
 /* menus, dropdowns, tooltips: flyout layer with a hairline edge and the Fluent flyout shadow */
 :root[data-fx]:not([data-fx="none"]) :is([role="menu"], [data-select-pop]) { border: 1px solid rgb(0 0 0 / .1); box-shadow: 0 8px 16px rgb(0 0 0 / .14), 0 0 2px rgb(0 0 0 / .12); }
 :root[data-fx]:not([data-fx="none"])[data-scheme="dark"] :is([role="menu"], [data-select-pop]) { border-color: rgb(255 255 255 / .08); box-shadow: 0 8px 16px rgb(0 0 0 / .26), 0 0 2px rgb(0 0 0 / .24); }
@@ -332,49 +327,6 @@ kbd { font: inherit; font-size: .75rem; color: var(--on-surface-variant); }
 /* document previews are always opaque so text stays crisp on every window material */
 :root { --preview-bg: #FFFFFF; --preview-fg: #1A1A1A; }
 :root[data-scheme="dark"] { --preview-bg: #1E1E1E; --preview-fg: #E8E8E8; }
-
-/* ================================================================ Settings > Background effect: miniature windows on a Windows 11 style wallpaper (blue bloom) */
-.fxp { position: relative; overflow: hidden; aspect-ratio: 16 / 6.6; border-radius: 6px; --fx-line: rgb(255 255 255 / .2); --fx-tick: var(--primary);
-  background: radial-gradient(70% 120% at 82% 8%, #5ea8f0 0%, rgb(94 168 240 / 0) 62%), radial-gradient(60% 110% at 12% 100%, #0d4fb3 0%, rgb(13 79 179 / 0) 66%), linear-gradient(160deg, #0b2f6b, #1b63c6); }
-.fxp-blob { position: absolute; border-radius: 50%; filter: blur(2px); opacity: 0; background: #bfe0ff; }
-.fxp-b1 { left: 18%; top: 22%; width: 22%; aspect-ratio: 1; opacity: 0; }
-.fxp-b2 { right: 10%; top: 34%; width: 14%; aspect-ratio: 1; opacity: 0; }
-.fxp-win { position: absolute; left: 7%; right: 7%; top: 12%; bottom: 0; display: flex; flex-direction: column; overflow: hidden; border-radius: 6px 6px 0 0; }
-.fxp-bar { flex: none; height: 15%; background: rgb(0 0 0 / .1); }
-.fxp-body { flex: 1; display: flex; gap: 6%; padding: 5% 6%; }
-.fxp-tick { flex: none; width: 2px; height: 14%; border-radius: 2px; background: var(--fx-tick); }
-.fxp-body > span { flex: 1; display: flex; flex-direction: column; gap: 9%; }
-.fxp-body s { display: block; height: 6px; border-radius: 2px; background: var(--fx-line); }
-.fxp-body s:nth-child(1) { width: 78%; } .fxp-body s:nth-child(2) { width: 52%; } .fxp-body s:nth-child(3) { width: 64%; }
-.fxp-check { position: absolute; right: 6px; top: 6px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--primary); color: var(--on-primary); box-shadow: 0 1px 3px rgb(0 0 0 / .3); }
-/* Mica: a soft tint of the wallpaper */
-.fxp[data-e="mica"] .fxp-win { background: rgb(243 243 243 / .86); }
-.fxp[data-e="mica"] .fxp-body s { background: rgb(0 0 0 / .14); }
-:root[data-scheme="dark"] .fxp[data-e="mica"] .fxp-win { background: rgb(36 40 48 / .84); }
-:root[data-scheme="dark"] .fxp[data-e="mica"] .fxp-body s { background: var(--fx-line); }
-/* Acrylic: frosted glass; two soft light shapes of the wallpaper show through it, blurred */
-.fxp[data-e="acrylic"] .fxp-blob { opacity: .85; }
-.fxp[data-e="acrylic"] .fxp-win { background: rgb(255 255 255 / .3); backdrop-filter: blur(9px); border: 1px solid rgb(255 255 255 / .3); border-bottom: 0; }
-.fxp[data-e="acrylic"] .fxp-bar { background: rgb(255 255 255 / .12); }
-.fxp[data-e="acrylic"] .fxp-body s { background: rgb(255 255 255 / .5); }
-:root[data-scheme="dark"] .fxp[data-e="acrylic"] .fxp-win { background: rgb(255 255 255 / .09); }
-:root[data-scheme="dark"] .fxp[data-e="acrylic"] .fxp-body s { background: rgb(255 255 255 / .3); }
-/* Acrylic Alt: frosted glass, deeper tint */
-.fxp[data-e="acrylicAlt"] .fxp-blob { opacity: .85; }
-.fxp[data-e="acrylicAlt"] .fxp-win { background: rgb(246 247 250 / .5); backdrop-filter: blur(9px); border: 1px solid rgb(255 255 255 / .3); border-bottom: 0; }
-.fxp[data-e="acrylicAlt"] .fxp-bar { background: rgb(0 0 0 / .08); }
-.fxp[data-e="acrylicAlt"] .fxp-body s { background: rgb(0 0 0 / .16); }
-:root[data-scheme="dark"] .fxp[data-e="acrylicAlt"] .fxp-win { background: rgb(10 12 18 / .5); }
-:root[data-scheme="dark"] .fxp[data-e="acrylicAlt"] .fxp-bar { background: rgb(0 0 0 / .25); }
-:root[data-scheme="dark"] .fxp[data-e="acrylicAlt"] .fxp-body s { background: rgb(255 255 255 / .24); }
-/* Solid: a plain opaque window, nothing behind it */
-.fxp[data-e="solid"] { background: #d9dde3; }
-.fxp[data-e="solid"] .fxp-win { left: 7%; right: 7%; background: #f3f3f3; }
-.fxp[data-e="solid"] .fxp-body s { background: rgb(0 0 0 / .14); }
-:root[data-scheme="dark"] .fxp[data-e="solid"] { background: #121316; }
-:root[data-scheme="dark"] .fxp[data-e="solid"] .fxp-win { background: #202020; }
-:root[data-scheme="dark"] .fxp[data-e="solid"] .fxp-body s { background: var(--fx-line); }
-
 
 /* Dock: the strip lights up while something is dragged over it */
 .dock-zone { transition: background-color var(--dur-fast) linear, border-color var(--dur-fast) linear; }

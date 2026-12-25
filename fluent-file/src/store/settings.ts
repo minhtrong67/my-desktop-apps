@@ -2,7 +2,7 @@ import type { FolderDesign } from '../lib/folderDesign';
 import { create } from 'zustand';
 import type { GroupBy, SortKey, TagId, ViewMode } from '../lib/types';
 import type { ShellApp } from '../lib/shell';
-import { AUTO_SEED, DEFAULT_SEED, type WindowEffect, EFFECTS } from '../lib/theme';
+import { AUTO_SEED, DEFAULT_SEED } from '../lib/theme';
 
 export interface Layout { view?: ViewMode; sortKey?: SortKey; sortDir?: 'asc' | 'desc'; groupBy?: GroupBy }
 export type ColId = 'modified' | 'created' | 'accessed' | 'type' | 'size' | 'ext' | 'attrs' | 'tags' | 'dims' | 'path';
@@ -16,8 +16,8 @@ export interface Settings {
   theme: 'light' | 'dark' | 'system';
   seed: string;
   font: string;
-  /** material behind the window: Mica (default), Mica Alt, Acrylic or Smoke */
-  effect: WindowEffect;
+  /** Mica behind the window (Windows 11); off = plain opaque background */
+  mica: boolean;
   /** how drive capacity is drawn on This PC and Home */
   driveStyle: 'bar' | 'line' | 'ring' | 'gauge' | 'blocks' | 'tile';
   /** app icon set: solid / outline (Fluent) or thin outline (Lucide); colourful sidebar icons */
@@ -107,7 +107,7 @@ function systemLang(): 'en' | 'vi' {
 export const resolveLang = (mode: 'system' | 'en' | 'vi'): 'en' | 'vi' => (mode === 'system' ? systemLang() : mode);
 
 export const DEFAULTS: Settings = {
-  theme: 'system', seed: AUTO_SEED, font: 'system', effect: 'mica', driveStyle: 'bar', colorIcons: true, winIcons: false, appViewer: false, shellHidden: [], shellApp: 'auto', nativeMenu: false, dockEnabled: true, unpinned: [], dateFmt: 'auto', dateCustom: 'dd/MM/yyyy HH:mm', timeFmt: 'auto', showSeconds: false, autoFitCols: false, sidebarW: 240, quickOrder: [], uiFont: 14, listFont: 14, startTab: 'home', startPath: '', folderSizes: true, menu: {}, customMenu: [], openApps: [], appsHidden: [], density: 'comfortable',
+  theme: 'system', seed: AUTO_SEED, font: 'system', mica: true, driveStyle: 'bar', colorIcons: true, winIcons: false, appViewer: false, shellHidden: [], shellApp: 'auto', nativeMenu: false, dockEnabled: true, unpinned: [], dateFmt: 'auto', dateCustom: 'dd/MM/yyyy HH:mm', timeFmt: 'auto', showSeconds: false, autoFitCols: false, sidebarW: 240, quickOrder: [], uiFont: 14, listFont: 14, startTab: 'home', startPath: '', folderSizes: true, menu: {}, customMenu: [], openApps: [], appsHidden: [], density: 'comfortable',
   lang: systemLang(), langMode: 'system',
   view: 'details', sortKey: 'name', sortDir: 'asc', groupBy: 'none',
   showHidden: false, showExt: true, showChecks: false, showNav: true, showDetails: false, autoExpandTree: false,
@@ -128,8 +128,7 @@ function load(): Settings {
     if (raw.uiFont === undefined && raw.fontSize) s.uiFont = ({ sm: 13, md: 14, lg: 15.5 } as Record<string, number>)[raw.fontSize as string] ?? 14;
     s.uiFont = Math.max(11, Math.min(20, Number(s.uiFont) || 14)); s.listFont = Math.max(11, Math.min(22, Number(s.listFont) || 14));
     s.menu = { ...(raw.menu || {}) };
-    { const old: Record<string, WindowEffect> = { micaAlt: 'acrylicAlt', smoke: 'solid' }; if (old[s.effect as string]) s.effect = old[s.effect as string]; } // renamed / replaced effects
-    if (!EFFECTS.includes(s.effect)) s.effect = 'mica';
+    { const e = (s as { effect?: string }).effect; if (e === 'solid' || e === 'smoke') s.mica = false; delete (s as { effect?: string }).effect; } // one switch now: Mica on or off
     { const old: Record<string, string> = { arial: 'Arial', tahoma: 'Tahoma', calibri: 'Calibri', verdana: 'Verdana', georgia: 'Georgia', trebuchet: 'Trebuchet MS', bahnschrift: 'Bahnschrift' }; if (old[s.font]) s.font = old[s.font]; if (typeof s.font !== 'string' || !s.font || s.font === 'inter' || s.font === 'roboto' || s.font.length > 80) s.font = 'system'; } // fonts are installed fonts now
     if (!['bar', 'line', 'ring', 'gauge', 'blocks', 'tile'].includes(s.driveStyle)) s.driveStyle = 'bar';
     // the accent used to default to Windows blue (#0078D4); Automatic (follow Windows) is the default now

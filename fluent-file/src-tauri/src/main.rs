@@ -142,14 +142,6 @@ fn interrupted() -> std::io::Error {
 
 /* ----------------------------------------------------------------- helpers */
 
-/// Code.exe next to the `bin\code.cmd` found on PATH (avoids going through cmd.exe).
-fn find_code() -> Option<PathBuf> {
-    std::env::split_paths(&std::env::var_os("PATH")?)
-        .map(|d| d.join("code.cmd"))
-        .filter(|p| p.is_file())
-        .filter_map(|p| Some(p.parent()?.parent()?.join("Code.exe")))
-        .find(|p| p.is_file())
-}
 /// Run helper processes without flashing a console window on Windows.
 fn quiet(mut c: Command) -> Command {
     #[cfg(windows)]
@@ -839,8 +831,9 @@ async fn open_with(tool: String, path: String) -> Result<(), String> {
             open_shell(&exe, &dir_s)
         }
         "code" => {
-            let code = find_code().ok_or_else(|| "not-found".to_string())?;
-            Command::new(code).arg(&path).spawn().map(|_| ()).map_err(|e| e.to_string())
+            let mut c = quiet(Command::new("cmd"));
+            c.args(["/C", "code", &path]);
+            if run_ok(c, &[0]) { Ok(()) } else { Err("not-found".into()) }
         }
         "notepad" => Command::new("notepad.exe")
             .arg(&path)
@@ -1471,6 +1464,7 @@ fn main() {
                 let _ = w.unminimize();
                 let _ = w.show();
                 let _ = w.set_focus();
+                let _ = app.emit_to("main", "app-shown", ());
             }
             let p = argv.get(1).map(|a| clean_arg(a)).filter(|a| Path::new(a).is_dir());
             let _ = app.emit("open-path", p);
@@ -1495,6 +1489,7 @@ fn main() {
                     if on {
                         api.prevent_close();
                         let _ = window.hide();
+                        let _ = window.emit_to("main", "app-hidden", ()); // let the page release memory while it sits in the tray
                     }
                 }
             }

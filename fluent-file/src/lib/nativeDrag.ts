@@ -40,7 +40,7 @@ async function drawIcon(path: string, isDir: boolean): Promise<HTMLCanvasElement
   const gk = EXT_GLYPH[ext]; const glyph = gk ? GLYPHS[gk] : undefined; const col = glyph?.c ?? '#8a8f98';
   g.fillStyle = '#fff'; g.beginPath(); g.roundRect(13, 4, 38, 56, 5); g.fill();
   g.strokeStyle = col; g.lineWidth = 2.5; g.stroke();
-  if (glyph) { g.save(); g.translate(17, 18); g.scale(1.2, 1.2); g.fillStyle = col; try { g.fill(new Path2D(glyph.p)); } catch { /* ignore a bad glyph */ } g.restore(); }
+  if (glyph) { g.save(); g.translate(17, 18); g.scale(1.2, 1.2); g.strokeStyle = col; g.lineWidth = 2; g.lineCap = 'round'; g.lineJoin = 'round'; try { for (const part of glyph.p.split('|')) g.stroke(new Path2D(part)); } catch { /* ignore a bad glyph */ } g.restore(); }
   else { g.fillStyle = col; g.globalAlpha = 0.25; g.fillRect(20, 20, 24, 4); g.fillRect(20, 30, 24, 4); g.fillRect(20, 40, 16, 4); }
   return c;
 }

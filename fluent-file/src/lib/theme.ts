@@ -23,10 +23,6 @@ export const LIGHT_SWATCH = new Set(['#ffb900', '#ff8c00', '#00b7c3', '#00b294',
 const SYSTEM_STACK = 'system-ui, "Segoe UI Variable Text", "Segoe UI", -apple-system, "Helvetica Neue", Arial, "Noto Sans", sans-serif';
 export const fontStack = (id: string) => (id === 'system' || !id ? SYSTEM_STACK : `"${id.replace(/["\\]/g, '')}", ${SYSTEM_STACK}`);
 
-/** Material behind the window. Mica is the default; Solid is a plain opaque background without blur. */
-export const EFFECTS = ['mica', 'acrylic', 'acrylicAlt', 'solid'] as const;
-export type WindowEffect = (typeof EFFECTS)[number];
-
 /** the UI font size (body text, px) the layout was designed for; rem-based sizes scale with the chosen value */
 const BASE_UI_FONT = 14;
 export const uiScale = (uiFont: number) => (uiFont || BASE_UI_FONT) / BASE_UI_FONT;
@@ -68,7 +64,7 @@ function accentFor(seed: string, dark: boolean): { primary: string; on: string }
   return { primary: `oklch(${L.toFixed(3)} ${Math.min(0.2, c).toFixed(3)} ${h.toFixed(1)})`, on: dark ? '#000000' : '#FFFFFF' };
 }
 
-interface ThemeInput { theme: string; seed: string; font: string; effect: WindowEffect; uiFont: number; density: string }
+interface ThemeInput { theme: string; seed: string; font: string; uiFont: number; density: string }
 
 /** Applies mode, accent colour, font, UI size and density to <html>. Returns true when dark (Smoke is always dark). */
 export function applyTheme(s: ThemeInput): boolean {

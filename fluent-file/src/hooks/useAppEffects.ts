@@ -1,9 +1,10 @@
+import { clearImageCache } from '../components/FileIcon';
 import { useEffect, useState } from 'react';
 import { Effect, EffectState } from '@tauri-apps/api/window';
 import { loadHandlers, refreshApps } from '../lib/apps';
 import { extOf } from '../lib/paths';
 import { api, appWindow, IS_TAURI, listen, onFileDrop } from '../lib/api';
-import { applyTheme, AUTO_SEED, onSystemSchemeChange, setSystemAccent, type WindowEffect } from '../lib/theme';
+import { applyTheme, AUTO_SEED, onSystemSchemeChange, setSystemAccent } from '../lib/theme';
 import { flushSettings, useSettings } from '../store/settings';
 import { addToDock } from '../store/dock';
 import { t } from '../lib/i18n';
@@ -15,18 +16,11 @@ import { restoreWindow, snapshotWindow } from '../lib/windowState';
 import type { PaneId } from '../lib/types';
 
 let fxSeq = 0; let fxChain: Promise<void> = Promise.resolve();
-/** how each window effect is asked from Windows 11 (system backdrop) and, when that is not available, the older Tauri effect */
-const BACKDROP: Record<WindowEffect, { kind: string; legacy: Effect | null }> = {
-  mica: { kind: 'mica', legacy: Effect.Mica },
-  acrylic: { kind: 'acrylic', legacy: Effect.Acrylic },
-  acrylicAlt: { kind: 'acrylic', legacy: Effect.Acrylic },
-  solid: { kind: 'none', legacy: null }
-};
 let legacyOn = false;
 
 /** Theme, language, window effect, window title/size, watcher events, native file drops and tray. */
 export function useAppEffects() {
-  const theme = useSettings((s) => s.theme); const seed = useSettings((s) => s.seed); const font = useSettings((s) => s.font); const effect = useSettings((s) => s.effect);
+  const theme = useSettings((s) => s.theme); const seed = useSettings((s) => s.seed); const font = useSettings((s) => s.font); const mica = useSettings((s) => s.mica);
   const uiFont = useSettings((s) => s.uiFont); const density = useSettings((s) => s.density); const lang = useSettings((s) => s.lang);
 
   // "Automatic" accent: follow the Windows accent colour (re-read when the window regains focus)
@@ -41,9 +35,9 @@ export function useAppEffects() {
   }, [seed]);
 
   useEffect(() => {
-    const apply = () => { const dark = applyTheme({ theme, seed, font, effect, uiFont, density }); if (appWindow) void appWindow.setTheme(theme === 'system' ? null : dark ? 'dark' : 'light').catch(() => {}); };
+    const apply = () => { const dark = applyTheme({ theme, seed, font, uiFont, density }); if (appWindow) void appWindow.setTheme(theme === 'system' ? null : dark ? 'dark' : 'light').catch(() => {}); };
     apply(); return onSystemSchemeChange(() => { if (theme === 'system') apply(); });
-  }, [theme, seed, font, effect, uiFont, density, accentTick]);
+  }, [theme, seed, font, uiFont, density, accentTick]);
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
 
   // programs for the "Open with" / TortoiseSVN menu entries: look again at start, when the window gets focus (a program may have been
@@ -62,28 +56,27 @@ export function useAppEffects() {
     const sel = p.entries.find((e) => p.selected.has(e.path)); if (sel && !sel.isDir) loadHandlers(extOf(sel.name));
   }), []);
 
-  // Material behind the window (Mica by default; Mica Alt, Acrylic and Smoke are options). Windows 11 draws Mica / Mica Alt / Acrylic itself
-  // (system backdrop); older builds get the legacy Tauri effect, and without any support the window stays solid (data-fx = none).
-  // Solid needs no backdrop: the page paints opaque colours.
+  // Mica behind the window, or a plain opaque background when switched off (data-fx = none). Windows 11 draws Mica itself (system backdrop);
+  // older builds get the legacy Tauri effect, and without any support the window stays solid.
   useEffect(() => {
     const root = document.documentElement; const win = appWindow;
     if (!win) { root.dataset.fx = 'none'; return; }
     const run = () => {
       const dark = theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-      const seq = ++fxSeq; const def = BACKDROP[effect];
+      const seq = ++fxSeq;
       fxChain = fxChain.then(async () => {
         if (seq !== fxSeq) return;
         let ok = false;
         try {
-          try { if (legacyOn) { await win.clearEffects(); legacyOn = false; } await api.setBackdrop(def.kind, dark); ok = true; }
-          catch { await win.clearEffects(); legacyOn = false; if (def.legacy) { await win.setEffects({ effects: [def.legacy], state: EffectState.Active }); legacyOn = true; ok = true; } }
+          try { if (legacyOn) { await win.clearEffects(); legacyOn = false; } await api.setBackdrop(mica ? 'mica' : 'none', dark); ok = true; }
+          catch { await win.clearEffects(); legacyOn = false; if (mica) { await win.setEffects({ effects: [Effect.Mica], state: EffectState.Active }); legacyOn = true; ok = true; } }
         } catch { /* no support */ }
-        if (seq === fxSeq) root.dataset.fx = ok && effect !== 'solid' ? effect : 'none'; // Solid (and a PC without the material) = plain opaque colours
+        if (seq === fxSeq) root.dataset.fx = ok && mica ? 'mica' : 'none';
       });
     };
     run(); // the system backdrop follows light / dark, so look again when Windows switches
     return onSystemSchemeChange(() => { if (theme === 'system') run(); });
-  }, [theme, effect]);
+  }, [theme, mica]);
 
   // window title follows the active folder
   const path = useExplorer((s) => s.panes[s.activePane].path);
@@ -127,6 +120,11 @@ export function useAppEffects() {
     void listen<FileOpEvent>('fileop', onFileOp).then((u) => offs.push(u));
     void listen<string | null>('open-path', (path) => { if (path) newTab(useExplorer.getState().activePane, path); }).then((u) => offs.push(u));
     void listen<{ id: PaneId; path: string }>('fs-changed', (p) => { void refresh(p.id); toggleTreeRefresh(p.path); }).then((u) => offs.push(u));
+    // in the tray: unmount the interface and drop image caches, so the WebView can give memory back; rebuilt from the stores when shown
+    if (appWindow) {
+      void appWindow.listen('app-hidden', () => { clearImageCache(); useUI.setState({ asleep: true, menu: null }); }).then((u) => offs.push(u));
+      void appWindow.listen('app-shown', () => { useUI.setState({ asleep: false }); }).then((u) => offs.push(u));
+    }
     void listen('tray-new-window', () => { void openNewWindow(useExplorer.getState().panes.a.path); }).then((u) => offs.push(u));
     return () => offs.forEach((u) => u());
   }, []);
