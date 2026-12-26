@@ -11,8 +11,8 @@ rust-version = "1.80"
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { workspace = true, features = ["tray-icon", "image-png"] }
-tauri-plugin-dialog = { workspace = true }
+tauri = { version = "2", features = ["tray-icon", "image-png"] }
+tauri-plugin-dialog = { version = "2" }
 tauri-plugin-autostart = "2"
 tauri-plugin-notification = "2"
 tauri-plugin-single-instance = "2"

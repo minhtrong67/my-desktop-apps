@@ -30,3 +30,11 @@ export function runThemeTransition(apply: () => void, enabled: boolean) {
     .catch(() => undefined);
   t.finished.finally(() => root.classList.remove('theme-vt')).catch(() => undefined);
 }
+
+/** Applies a change with every CSS transition switched off (window effect switch: fading all surfaces stutters). */
+export function applyInstantly(apply: () => void) {
+  const root = document.documentElement;
+  root.classList.add('no-anim');
+  apply();
+  requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('no-anim')));
+}

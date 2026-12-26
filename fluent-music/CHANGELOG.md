@@ -2,6 +2,17 @@
 
 All notable changes to Fluent Music. The format follows [Keep a Changelog](https://keepachangelog.com/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+- **Color from cover art** now sits above **Accent color**; turning it on locks the accent picker.
+- Accent color is a collapsible section.
+- Background effect is a dropdown instead of preview cards.
+
+### Fixed
+- Square pulsing frame around the logo on the loading screen.
+- Lag when switching the background effect (switch animation removed).
+
 ## [2.4.0] - 2026-12-16
 
 ### Added

@@ -4,12 +4,12 @@ version = "0.6.2"
 edition = "2021"
 
 [build-dependencies]
-tauri-build = { workspace = true }
+tauri-build = { version = "2" }
 
 [dependencies]
-serde_json = { workspace = true }
-tauri = { workspace = true, features = ["tray-icon"] }
-tauri-plugin-dialog = { workspace = true }
-tauri-plugin-opener = { workspace = true }
-tauri-plugin-autostart = { workspace = true }
+serde_json = { version = "1.0" }
+tauri = { version = "2", features = ["tray-icon"] }
+tauri-plugin-dialog = { version = "2" }
+tauri-plugin-opener = { version = "2" }
+tauri-plugin-autostart = { version = "2" }
 tauri-plugin-single-instance = "2"

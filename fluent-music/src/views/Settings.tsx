@@ -115,36 +115,80 @@ function OutputDevice() {
 }
 
 
-/** A small picture of each window effect (a mini app window over a wallpaper), so the choice is visible before it is applied */
-function MaterialPreview({ kind }: { kind: BackdropKind }) {
-  const wall = 'linear-gradient(120deg, #2f6fdc 0%, #7a4fc4 52%, #ef7f5c 100%)';
-  const dim = 'linear-gradient(120deg, #17284d 0%, #2a1a40 52%, #4a2a22 100%)';
-  const line = 'absolute h-1.5 rounded-full bg-white/35';
-  const text = (
-    <>
-      <span className="absolute left-[7%] top-[26%] w-[3px] h-2.5 rounded-full bg-primary" />
-      <span className={line} style={{ left: '17%', top: '26%', width: '46%' }} />
-      <span className={line} style={{ left: '17%', top: '42%', width: '30%' }} />
-      <span className={line} style={{ left: '17%', top: '58%', width: '38%' }} />
-    </>
-  );
-  const blobs = (
-    <>
-      <span className="absolute w-7 h-7 rounded-full bg-[#f5b72e] blur-[7px]" style={{ left: '22%', top: '34%' }} />
-      <span className="absolute w-6 h-6 rounded-full bg-[#10b981] blur-[7px]" style={{ right: '16%', top: '48%' }} />
-    </>
-  );
+/** Accent colour: a collapsible section, locked while the colour follows the cover art */
+function AccentRow() {
+  const seedColor = useStore((st) => st.settings.seedColor);
+  const locked = useStore((st) => st.settings.dynamicColor);
+  const update = useStore((st) => st.updateSettings);
+  const [expanded, setExpanded] = useState(false);
+  const open = expanded && !locked;
+  const isSystem = seedColor === SYSTEM_ACCENT;
+  const seed = isSystem ? SYSTEM_ACCENT : seedColor.toUpperCase();
+  const isCustom = !isSystem && !ACCENT_COLORS.some((c) => c.hex.toLowerCase() === seed.toLowerCase());
+  const vi = getActiveLang() === 'vi';
+
   return (
-    <span className="block h-[92px] rounded-lg overflow-hidden relative border border-card-stroke" style={{ background: kind === 'smoke' ? dim : wall }} aria-hidden>
-      {kind === 'mica' && <span className="absolute left-[7%] right-0 top-[11%] bottom-0 rounded-tl-lg bg-[#2b2b2b]/75 dark:bg-[#202020]/80 border border-white/10 overflow-hidden"><span className="absolute inset-x-0 top-0 h-3 bg-black/20" />{text}</span>}
-      {kind === 'mica-alt' && <span className="absolute left-[7%] right-[7%] top-[11%] bottom-0 rounded-t-lg bg-[#2b2b2b]/85 border border-white/10 shadow-md overflow-hidden"><span className="absolute inset-x-0 top-0 h-3 bg-black/35" />{text}<span className="absolute inset-0 -z-10 bg-black/30" /></span>}
-      {kind === 'acrylic' && <>{blobs}<span className="absolute left-[7%] right-0 top-[11%] bottom-0 rounded-tl-lg bg-white/15 backdrop-blur-[3px] border border-white/30 overflow-hidden"><span className="absolute inset-x-0 top-0 h-3 bg-white/10" />{text}</span></>}
-      {kind === 'smoke' && <span className="absolute left-[14%] right-[14%] top-[18%] bottom-[16%] rounded-lg bg-[#2a2a2a]/95 border border-white/10 shadow-[0_8px_18px_rgba(0,0,0,.5)] overflow-hidden">{text}</span>}
-    </span>
+    <div>
+      <button
+        type="button" disabled={locked} aria-expanded={open} aria-controls="accent-panel" onClick={() => setExpanded((v) => !v)}
+        onKeyDown={(e) => { if (e.key === ' ') e.stopPropagation(); /* Space must not start / pause the music here */ }}
+        className="w-full flex items-center gap-4 px-4 py-2.5 min-h-[56px] text-left outline-none transition-colors duration-fast enabled:hover:bg-subtle enabled:active:bg-subtle-2 focus-visible:bg-subtle disabled:opacity-50"
+      >
+        <span className="flex-1 min-w-0">
+          <span className="block text-body-lg text-on-surface">{tr('themeColor')}</span>
+          <span className="block text-body-md text-on-surface-variant mt-0.5">{locked ? tr('accentLocked') : tr('themeColorDesc')}</span>
+        </span>
+        {!locked && (
+          <span className="shrink-0 inline-flex items-center gap-2 text-body-lg">
+            <span className="w-4 h-4 rounded-full ring-1 ring-outline-variant" style={{ background: resolveAccent(seed) }} />
+            {isSystem ? tr('accentSystem') : colorName(seed)}
+          </span>
+        )}
+        <Icon name="expand_more" size={16} className={`shrink-0 text-on-surface-variant ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+        <div id="accent-panel" className="px-4 pt-1 pb-3">
+          <button
+            type="button" aria-pressed={isSystem} onClick={() => update({ seedColor: SYSTEM_ACCENT })}
+            className={`w-full flex items-center gap-3 rounded-lg border px-3 py-2.5 mb-3 text-left transition-colors duration-fast focus-ring ${isSystem ? 'bg-primary-container border-primary/60' : 'bg-ctl border-card-stroke hover:bg-ctl-hover'}`}
+          >
+            <span className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 text-white" style={{ background: resolveAccent(SYSTEM_ACCENT) }}><Icon name="window" size={18} /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-body-lg font-medium">{tr('accentSystem')}</span>
+              <span className="block text-body-sm text-on-surface-variant">{tr('accentSystemDesc')}</span>
+            </span>
+            {isSystem && <Icon name="check_circle" fill size={18} className="text-primary shrink-0" />}
+          </button>
+          <div className="grid grid-cols-8 gap-2.5">
+            {ACCENT_COLORS.map((c) => {
+              const on = !isSystem && c.hex.toLowerCase() === seed.toLowerCase();
+              const name = vi ? c.vi : c.en;
+              return (
+                <button
+                  key={c.hex} type="button" title={name} aria-label={name} aria-pressed={on}
+                  onClick={() => update({ seedColor: c.hex })} style={{ background: c.hex }}
+                  className={`relative aspect-square rounded-lg flex items-center justify-center transition-transform duration-fast hover:scale-105 active:scale-95 focus-ring ${on ? 'ring-2 ring-offset-2 ring-offset-surface-container-lowest ring-on-surface' : ''}`}
+                >
+                  {on && <Icon name="check" size={18} className={`animate-pop ${isLight(c.hex) ? 'text-black/80' : 'text-white'}`} />}
+                </button>
+              );
+            })}
+            <label
+              title={tr('customColor')}
+              className={`relative aspect-square rounded-lg border flex items-center justify-center cursor-default transition-transform duration-fast hover:scale-105 focus-within:outline focus-within:outline-2 ${isCustom ? 'border-transparent ring-2 ring-offset-2 ring-offset-surface-container-lowest ring-on-surface' : 'border-outline text-on-surface-variant hover:bg-subtle'}`}
+              style={isCustom ? { background: seed } : undefined}
+            >
+              <Icon name="colorize" size={16} className={isCustom ? (isLight(seed) ? 'text-black/80' : 'text-white') : ''} />
+              <input type="color" className="absolute inset-0 opacity-0 cursor-default" aria-label={tr('customColor')} value={resolveAccent(seed).toLowerCase()} onChange={(e) => update({ seedColor: e.target.value.toUpperCase() })} />
+            </label>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 
-/** Window effect picker: four cards, each with a preview, a short description and a check on the chosen one */
+/** Window effect picker: a dropdown; the description follows the chosen effect */
 function BackdropRow() {
   const kind = useStore((st) => st.settings.backdrop);
   const applied = useStore((st) => st.backdropApplied);
@@ -157,29 +201,15 @@ function BackdropRow() {
   const note = applied === 'none'
     ? tr('backdropFallback', { kind: names[kind] })
     : kind === 'mica-alt' && applied === 'mica' ? `${tr('backdropFallback', { kind: names[kind] }).split('.')[0]}. ${tr('backdropAppliedAs', { kind: names.mica })}` : '';
+  // effects this Windows build cannot draw are left out (the saved one always stays listed)
+  const options = BACKDROPS.filter((k) => ok(k) || k === kind).map((k) => ({ value: k, label: k === 'mica' ? `${names[k]} (${tr('default')})` : names[k] }));
   return (
-    <BlockRow title={tr('backdropTitle')} desc={tr('backdropDesc')}>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" role="radiogroup" aria-label={tr('backdropTitle')}>
-        {BACKDROPS.map((k) => {
-          const on = kind === k;
-          return (
-            <button
-              key={k} type="button" role="radio" aria-checked={on} onClick={() => update({ backdrop: k })} disabled={!ok(k)}
-              className={`relative text-left rounded-xl border p-2.5 transition-colors duration-fast focus-ring disabled:opacity-40 ${on ? 'border-primary bg-primary-container/60' : 'border-card-stroke bg-ctl hover:bg-ctl-hover'}`}
-            >
-              <MaterialPreview kind={k} />
-              {on && <span className="absolute top-4 right-4 w-5 h-5 rounded-full bg-primary text-on-primary flex items-center justify-center animate-pop"><Icon name="check" size={14} /></span>}
-              <span className="flex items-center gap-2 mt-2.5 px-0.5">
-                <span className="text-body-lg font-semibold">{names[k]}</span>
-                {k === 'mica' && <span className="fl-badge !bg-primary-container !text-on-primary-container">{tr('default')}</span>}
-              </span>
-              <span className="block text-body-md text-on-surface-variant mt-0.5 px-0.5">{hints[k]}</span>
-            </button>
-          );
-        })}
-      </div>
-      {note && <div className="mt-3 rounded-lg bg-warning-container text-on-surface px-3 py-2 flex gap-2 text-body-md"><Icon name="info" size={16} className="shrink-0 mt-0.5 text-warning" />{note}</div>}
-    </BlockRow>
+    <>
+      <Row title={tr('backdropTitle')} desc={hints[kind]}>
+        <Select label={tr('backdropTitle')} value={kind} onChange={(v) => update({ backdrop: v })} options={options} />
+      </Row>
+      {note && <div className="px-4 py-2.5 flex gap-2 text-body-md bg-warning-container text-on-surface"><Icon name="info" size={16} className="shrink-0 mt-0.5 text-warning" />{note}</div>}
+    </>
   );
 }
 
@@ -264,10 +294,6 @@ export function SettingsView() {
   const { all, albums, artists } = useDerived();
   const playlists = useStore((x) => x.playlists);
   const size = all.reduce((a, t) => a + t.size, 0);
-  const isSystem = s.seedColor === SYSTEM_ACCENT;
-  const seed = isSystem ? SYSTEM_ACCENT : s.seedColor.toUpperCase();
-  const isCustom = !isSystem && !ACCENT_COLORS.some((c) => c.hex.toLowerCase() === seed.toLowerCase());
-  const vi = getActiveLang() === 'vi';
 
   return (
     <div className="h-full flex flex-col">
@@ -299,56 +325,13 @@ export function SettingsView() {
             <Segmented value={s.themeMode} onChange={(v) => update({ themeMode: v })} options={[{ value: 'system', label: tr('themeSystem'), icon: 'brightness_auto' }, { value: 'light', label: tr('themeLight'), icon: 'light_mode' }, { value: 'dark', label: tr('themeDark'), icon: 'dark_mode' }]} />
           </Row>
 
-          <BlockRow
-            title={tr('themeColor')} desc={tr('themeColorDesc')}
-            aside={
-              <span className="shrink-0 inline-flex items-center gap-2 h-8 pl-2 pr-3 rounded-lg bg-ctl border border-card-stroke text-body-lg">
-                <span className="w-4 h-4 rounded-full ring-1 ring-outline-variant" style={{ background: resolveAccent(seed) }} />
-                {isSystem ? tr('accentSystem') : colorName(seed)}
-              </span>
-            }
-          >
-            <button
-              type="button" aria-pressed={isSystem} onClick={() => update({ seedColor: SYSTEM_ACCENT })}
-              className={`w-full flex items-center gap-3 rounded-lg border px-3 py-2.5 mb-3 text-left transition-colors duration-fast focus-ring ${isSystem ? 'bg-primary-container border-primary/60' : 'bg-ctl border-card-stroke hover:bg-ctl-hover'}`}
-            >
-              <span className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 text-white" style={{ background: resolveAccent(SYSTEM_ACCENT) }}><Icon name="window" size={18} /></span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-body-lg font-medium">{tr('accentSystem')}</span>
-                <span className="block text-body-sm text-on-surface-variant">{tr('accentSystemDesc')}</span>
-              </span>
-              {isSystem && <Icon name="check_circle" fill size={18} className="text-primary shrink-0" />}
-            </button>
-            <div className="grid grid-cols-8 gap-2.5">
-              {ACCENT_COLORS.map((c) => {
-                const on = !isSystem && c.hex.toLowerCase() === seed.toLowerCase();
-                const name = vi ? c.vi : c.en;
-                return (
-                  <button
-                    key={c.hex} type="button" title={name} aria-label={name} aria-pressed={on}
-                    onClick={() => update({ seedColor: c.hex })} style={{ background: c.hex }}
-                    className={`relative aspect-square rounded-lg flex items-center justify-center transition-transform duration-fast hover:scale-105 active:scale-95 focus-ring ${on ? 'ring-2 ring-offset-2 ring-offset-surface-container-lowest ring-on-surface' : ''}`}
-                  >
-                    {on && <Icon name="check" size={18} className={`animate-pop ${isLight(c.hex) ? 'text-black/80' : 'text-white'}`} />}
-                  </button>
-                );
-              })}
-              <label
-                title={tr('customColor')}
-                className={`relative aspect-square rounded-lg border flex items-center justify-center cursor-default transition-transform duration-fast hover:scale-105 focus-within:outline focus-within:outline-2 ${isCustom ? 'border-transparent ring-2 ring-offset-2 ring-offset-surface-container-lowest ring-on-surface' : 'border-outline text-on-surface-variant hover:bg-subtle'}`}
-                style={isCustom ? { background: seed } : undefined}
-              >
-                <Icon name="colorize" size={16} className={isCustom ? (isLight(seed) ? 'text-black/80' : 'text-white') : ''} />
-                <input type="color" className="absolute inset-0 opacity-0 cursor-default" aria-label={tr('customColor')} value={resolveAccent(seed).toLowerCase()} onChange={(e) => update({ seedColor: e.target.value.toUpperCase() })} />
-              </label>
-            </div>
-          </BlockRow>
+          <ToggleRow title={tr('dynamicColor')} desc={tr('dynamicColorDesc')} checked={s.dynamicColor} onChange={(v) => update({ dynamicColor: v })} />
+          <AccentRow />
 
           <Row title={tr('textSize')} desc={tr('textSizeDesc')}>
             <Segmented value={s.textSize} onChange={(v) => update({ textSize: v })} options={[{ value: 'small', label: tr('sizeSmall') }, { value: 'medium', label: tr('sizeMedium') }, { value: 'large', label: tr('sizeLarge') }]} />
           </Row>
           <BackdropRow />
-          <ToggleRow title={tr('dynamicColor')} desc={tr('dynamicColorDesc')} checked={s.dynamicColor} onChange={(v) => update({ dynamicColor: v })} />
         </Section>}
 
         {/* Playback */}

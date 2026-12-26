@@ -11,14 +11,14 @@ name = "material_theme_builder_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
-tauri-build = { workspace = true, features = [] }
+tauri-build = { version = "2", features = [] }
 
 # Keep the minor version of every Tauri crate identical to its npm counterpart in package.json
 # (the CLI refuses to start when they differ, and a shared workspace Cargo.lock may pin older crates).
 [dependencies]
-tauri = { workspace = true, features = [] }
-tauri-plugin-dialog = { workspace = true }
-tauri-plugin-fs = { workspace = true }
-tauri-plugin-opener = { workspace = true }
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = { version = "2" }
+tauri-plugin-fs = { version = "2" }
+tauri-plugin-opener = { version = "2" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

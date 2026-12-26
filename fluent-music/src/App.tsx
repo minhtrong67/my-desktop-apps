@@ -25,7 +25,7 @@ const Dialogs = lazy(() => import('./components/Dialogs').then((m) => ({ default
 import { useCurrent, useStore } from './lib/store';
 import { engine } from './lib/audio';
 import { applyBackdropAttr, applyTextSize, applyTheme, isDarkMode, setForceDark, setNativeAccent, systemAccentHex, tweenTheme } from './lib/theme';
-import { runThemeTransition } from './lib/themeTransition';
+import { applyInstantly, runThemeTransition } from './lib/themeTransition';
 import { seedFromCover } from './lib/cover';
 import { launchArgs, setBackdrop, setCloseToTray, systemAccent } from './lib/tauri';
 import { enterMini, exitMini, win } from './lib/window';
@@ -59,6 +59,8 @@ function CurrentView() {
 export default function App() {
   const themeApplied = useRef(false);
   const lastKey = useRef('');
+  const lastSmoke = useRef<boolean | null>(null);
+  const coverSeed = useRef<string | null>(null);
   const ready = useStore((s) => s.ready);
   const settings = useStore((s) => s.settings);
   const showQueue = useStore((s) => s.showQueue);
@@ -118,7 +120,10 @@ export default function App() {
   // Fluent theme (system / custom accent, or the accent taken from the cover art)
   useEffect(() => {
     let alive = true;
-    setForceDark(settings.backdrop === 'smoke');
+    const smoke = settings.backdrop === 'smoke';
+    const materialChanged = lastSmoke.current !== smoke;
+    lastSmoke.current = smoke;
+    setForceDark(smoke);
     const apply = (seed: string, animate = false) => {
       runThemeTransition(() => applyTheme(seed, settings.themeMode), animate && themeApplied.current);
       themeApplied.current = true;
@@ -126,12 +131,20 @@ export default function App() {
     // the colour of the song: a short blend (no full-window transition, which stutters when it runs on every song)
     const blend = (seed: string) => { tweenTheme(seed, settings.themeMode); themeApplied.current = true; };
     try { localStorage.setItem('app-theme', JSON.stringify({ seed: settings.seedColor, mode: settings.themeMode, backdrop: settings.backdrop, text: settings.textSize, accent: systemAccentHex() })); } catch { /* ignore */ }
-    const key = `${settings.seedColor}|${settings.themeMode}|${settings.backdrop === 'smoke'}`;
+    const key = `${settings.seedColor}|${settings.themeMode}`;
     const dynamic = settings.dynamicColor && !!current;
     // with dynamic colour the previous song's colour stays until the new artwork has been read
-    if (!dynamic || key !== lastKey.current || !themeApplied.current) apply(settings.seedColor, key !== lastKey.current);
+    const colorChanged = key !== lastKey.current;
+    if (materialChanged && themeApplied.current) {
+      // Smoke forces the dark palette: swap it at once (no animation), keeping the colour of the song
+      applyInstantly(() => applyTheme((dynamic && coverSeed.current) || settings.seedColor, settings.themeMode));
+    } else if (!dynamic || colorChanged || !themeApplied.current) apply(settings.seedColor, colorChanged);
     lastKey.current = key;
-    if (dynamic) seedFromCover(current!).then((hex) => alive && blend(hex ?? settings.seedColor));
+    if (dynamic) seedFromCover(current!).then((hex) => {
+      if (!alive) return;
+      coverSeed.current = hex ?? settings.seedColor;
+      blend(coverSeed.current);
+    });
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
     const onChange = () => settings.themeMode === 'system' && apply(settings.seedColor);
     mq.addEventListener('change', onChange);
@@ -150,7 +163,7 @@ export default function App() {
       const dark = isDarkMode(settings.themeMode);
       void setBackdrop(settings.backdrop, dark).then((applied) => {
         if (!alive) return;
-        applyBackdropAttr(settings.backdrop, applied);
+        applyInstantly(() => applyBackdropAttr(settings.backdrop, applied));
         useStore.setState({ backdropApplied: applied });
       });
     };
@@ -322,7 +335,7 @@ export default function App() {
   }, []);
 
   if (!ready) {
-    return <div className="h-full flex flex-col items-center justify-center gap-4"><div className="relative"><span className="splash-ring" /><Logo size={72} /></div><LoadingIndicator size={40} /><div className="text-body-md text-on-surface-variant">{tr('loading')}</div></div>;
+    return <div className="h-full flex flex-col items-center justify-center gap-4"><Logo size={72} /><LoadingIndicator size={40} /><div className="text-body-md text-on-surface-variant">{tr('loading')}</div></div>;
   }
 
   if (mini) return (<div key={lang} className="h-full"><MiniPlayer /><ContextMenu /><Snackbar /><GlobalTooltip /></div>);
